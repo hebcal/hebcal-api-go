@@ -70,9 +70,10 @@ type Server struct {
 	// Yahrzeit holds the saved Yahrzeit + Anniversary calendars served under
 	// /v3/. Nil (no database configured) answers those 503.
 	Yahrzeit yahrzeitdb.Store
-	// DownloadLimiter caps how many PDF and CSV downloads run at once, shedding the
-	// overflow with 503 so a flood cannot grow the heap into swap. Nil (the
-	// zero value) leaves the routes unlimited; main sets it from the config.
+	// DownloadLimiter caps how many downloads (PDF, CSV and iCalendar) run at
+	// once, shedding the overflow with 429 so a flood cannot grow the heap into
+	// swap. Nil (the zero value) leaves the routes unlimited; main sets it from
+	// the config.
 	DownloadLimiter *httpx.Limiter
 	// MCP serves the /mcp Model Context Protocol endpoint (www.hebcal.com/mcp).
 	// main sets it from internal/service/mcp; when nil the route answers 404.
@@ -143,25 +144,26 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("/h/", mw.Serve(s.shortURL))
 	mux.HandleFunc("/s/", mw.Serve(s.shortURL))
 	mux.HandleFunc("/o/", mw.Serve(s.shortURL))
-	// The PDF and CSV calendars: download.hebcal.com's downloads and
-	// www.hebcal.com's /holidays/ holiday calendars, both routed here by
+	// The PDF, CSV and iCalendar calendars: download.hebcal.com's downloads
+	// and www.hebcal.com's /holidays/ holiday calendars, both routed here by
 	// Varnish. Nothing else under /holidays/ belongs to this service -- the
 	// HTML pages there are served elsewhere, and pdfHoliday answers them 404.
 	//
-	// A download comes in three URL shapes, each serving .pdf and .csv:
-	// /v4/<protobuf>/<name>, the legacy /v2/h/<base64 query>/<name> (which
-	// production answers with a 301 to the /v4/ form; this service renders it
-	// instead), and the classic /hebcal/index.cgi/<name>?<query>, older than
-	// both and still crawled. The holiday .ics form of each shape is handled
-	// elsewhere and answered 404 here; a personal Yahrzeit + Anniversary
-	// calendar under any of them (v=yahrzeit) is served by yahrzeitDownload.
+	// A download comes in three URL shapes, each serving .pdf, .csv and .ics:
+	// /v4/<protobuf>/<name>, the legacy /v2/h/<base64 query>/<name> (rendered
+	// directly rather than redirected to the /v4/ form), and the classic
+	// /hebcal/index.cgi/<name>?<query>, older than both and still crawled.
+	// download picks the format by extension; a personal Yahrzeit +
+	// Anniversary calendar under any of them (v=yahrzeit) is served by
+	// yahrzeitDownload.
 	//
-	// Every download route -- both formats, all three URL shapes, and the
-	// holiday PDFs -- shares one concurrency limiter: the cap is on total
-	// simultaneous work, not per route or per format. A CSV costs roughly half
-	// a PDF in CPU, so it holds a slot like any other request. Wrapped inside
-	// mw.Serve so a shed 503 is still logged and counted like any other
-	// response.
+	// Every download route -- all three formats, all three URL shapes, the
+	// Yahrzeit calendars (/v3/ once its row is read), the holiday PDFs and
+	// the zmanim feeds above -- shares one concurrency limiter: the cap is on
+	// total simultaneous work, not per route or per format. A CSV costs
+	// roughly half a PDF in CPU, so it holds a slot like any other request.
+	// Wrapped inside mw.Serve so a shed 429 is still logged and counted like
+	// any other response.
 	limited := func(h http.HandlerFunc) http.HandlerFunc {
 		return mw.Serve(s.DownloadLimiter.Wrap(h))
 	}
@@ -179,8 +181,10 @@ func (s *Server) Routes() http.Handler {
 	// path, which serves nothing else here.
 	mux.HandleFunc("/yahrzeit/yahrzeit.cgi/", calendar)
 	// Saved Yahrzeit + Anniversary calendars, /v3/<id>/<name>.ics (or .csv),
-	// whose parameters live in the MySQL database rather than the URL.
-	mux.HandleFunc("/v3/", limited(s.yahrzeitSaved))
+	// whose parameters live in the MySQL database rather than the URL. Not
+	// wrapped in limited: yahrzeitSaved takes its slot after the database
+	// lookup, so a request waiting on MySQL holds none.
+	mux.HandleFunc("/v3/", mw.Serve(s.yahrzeitSaved))
 	mux.HandleFunc("/holidays/", limited(s.pdfHoliday))
 	// The static calendars cmd/hebcal-static-ical writes weekly into
 	// DocumentRoot/ical, sent precompressed when a .br or .gz copy is on

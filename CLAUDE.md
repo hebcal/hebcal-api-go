@@ -879,6 +879,10 @@ Things that are not obvious:
   `hebcal.mysql.user`/`dbname`, or a database that does not answer within
   7 s → 503 + `Retry-After: 30`, so Varnish's 24 h grace serves the stale
   copy. The cause goes to the access log's `msg`, not the body.
+- **The download slot is taken after the lookup.** `/v3/` is mounted
+  without `limited(...)`; `yahrzeitSaved` wraps only its `yahrzeitDownload`
+  call in `DownloadLimiter`, so a request waiting on a slow database holds
+  no slot a PDF/CSV/ICS render needs. `TestYahrzeitSavedLookupHoldsNoSlot`.
 - **Connection:** `-ini` (default `/etc/hebcal-dot-com.ini`) is read once at
   startup by `config.ReadINI`, a flat key=value reader -- only the five
   `hebcal.mysql.*` keys are used, so no INI dependency. The pool is

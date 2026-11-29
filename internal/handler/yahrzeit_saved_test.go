@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -10,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/hebcal/hebcal-api-go/internal/httpx"
 	"github.com/hebcal/hebcal-api-go/internal/repository/yahrzeitdb"
 )
 
@@ -233,5 +235,51 @@ func TestYahrzeitSavedUnknownExtension(t *testing.T) {
 	}
 	if n := len(mem.Touched()); n != 0 {
 		t.Errorf("%d downloads recorded", n)
+	}
+}
+
+// blockingStore holds Get for one id until release is closed, standing in for
+// a database that is slow to answer.
+type blockingStore struct {
+	*yahrzeitdb.Memory
+	id      string
+	entered chan struct{}
+	release chan struct{}
+}
+
+func (b *blockingStore) Get(ctx context.Context, id string) (*yahrzeitdb.Row, error) {
+	if id == b.id {
+		close(b.entered)
+		<-b.release
+	}
+	return b.Memory.Get(ctx, id)
+}
+
+// TestYahrzeitSavedLookupHoldsNoSlot: a /v3/ request waiting on the database
+// holds no download slot, so with a single slot another calendar is still
+// served rather than shed with 429.
+func TestYahrzeitSavedLookupHoldsNoSlot(t *testing.T) {
+	app, _, mem := savedServer(t)
+	store := &blockingStore{Memory: mem, id: herzlID,
+		entered: make(chan struct{}), release: make(chan struct{})}
+	app.Yahrzeit = store
+	app.DownloadLimiter = httpx.NewLimiter(1, 50*time.Millisecond)
+	srv := httptest.NewServer(app.Routes())
+	t.Cleanup(srv.Close)
+
+	slow := make(chan int, 1)
+	go func() {
+		resp, _ := get(t, srv, "/v3/"+herzlID+"/herzl.ics")
+		slow <- resp.StatusCode
+	}()
+	<-store.entered // the first request is now inside the lookup
+
+	resp, body := get(t, srv, "/v3/"+goldaID+"/golda_meir.ics")
+	if resp.StatusCode != http.StatusOK {
+		t.Errorf("second request during a slow lookup: status %d: %s", resp.StatusCode, body)
+	}
+	close(store.release)
+	if code := <-slow; code != http.StatusOK {
+		t.Errorf("slow request: status %d", code)
 	}
 }

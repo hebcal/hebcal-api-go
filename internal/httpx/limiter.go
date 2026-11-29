@@ -9,12 +9,12 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promauto"
 )
 
-// downloadShedTotal counts download requests (PDF and CSV) refused because the
+// downloadShedTotal counts download requests (PDF, CSV and iCalendar) refused because the
 // service was already at its concurrency limit, so an operator can see load-shedding happening in
 // /metrics rather than inferring it from latency.
 var downloadShedTotal = promauto.NewCounter(prometheus.CounterOpts{
 	Name: "download_shed_total",
-	Help: "Download (PDF and CSV) requests rejected with 429 because the concurrency limit was reached",
+	Help: "Download (PDF, CSV and iCalendar) requests rejected with 429 because the concurrency limit was reached",
 })
 
 // downloadInflight is the number of download requests holding a slot right now. It is
@@ -24,7 +24,7 @@ var downloadShedTotal = promauto.NewCounter(prometheus.CounterOpts{
 // heap cannot be attributed under concurrency, and ReadMemStats stops the world.
 var downloadInflight = promauto.NewGauge(prometheus.GaugeOpts{
 	Name: "download_inflight",
-	Help: "Download requests (PDF and CSV) currently holding a concurrency slot",
+	Help: "Download requests (PDF, CSV and iCalendar) currently holding a concurrency slot",
 })
 
 // Limiter bounds how many wrapped handlers run at once and sheds the overflow

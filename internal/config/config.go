@@ -30,8 +30,8 @@ const (
 	// for replacement. A check is one stat(2); the file is rebuilt weekly and
 	// nothing needs the new rows within minutes.
 	DefaultGeonamesPoll = 10 * time.Minute
-	// DefaultDownloadMaxConcurrency caps how many PDF and CSV downloads run at once. An
-	// unbounded flood grows the heap past physical RAM and the box swaps, which
+	// DefaultDownloadMaxConcurrency caps how many downloads (PDF, CSV and
+	// iCalendar) run at once. An unbounded flood grows the heap past physical RAM and the box swaps, which
 	// is what turned 50ms requests into the 10-25s durations seen in production.
 	//
 	// Sized from measurement, not churn: one concurrent render holds ~25-37 MiB
@@ -84,8 +84,8 @@ type Config struct {
 	// hebcal.mysql.* keys only. Without it (or them) the saved Yahrzeit
 	// calendars under /v3/ answer 503 and nothing else is affected.
 	INIFile string
-	// DownloadMaxConcurrency caps how many PDF and CSV downloads run simultaneously; the
-	// overflow is shed with 429 rather than queued into swap. Zero disables the
+	// DownloadMaxConcurrency caps how many downloads (PDF, CSV and iCalendar)
+	// run simultaneously; the overflow is shed with 429 rather than queued into swap. Zero disables the
 	// cap. See DefaultDownloadMaxConcurrency.
 	DownloadMaxConcurrency int
 	// DownloadQueueTimeout is how long a download request waits for a free render slot
@@ -128,7 +128,7 @@ func Load() *Config {
 		"site-wide hebcal-dot-com.ini holding the hebcal.mysql.* settings (for the saved Yahrzeit calendars)")
 	flag.IntVar(&cfg.DownloadMaxConcurrency, "download-max-concurrency",
 		envIntOr("DOWNLOAD_MAX_CONCURRENCY", DefaultDownloadMaxConcurrency),
-		"max PDF and CSV downloads served at once; the overflow is shed with 429 (0 disables the cap)")
+		"max downloads (PDF, CSV, iCalendar) served at once; the overflow is shed with 429 (0 disables the cap)")
 	flag.DurationVar(&cfg.DownloadQueueTimeout, "download-queue-timeout", DefaultDownloadQueueTimeout,
 		"how long a download request waits for a free render slot before it is shed with 429")
 	flag.Parse()

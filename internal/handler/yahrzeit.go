@@ -108,6 +108,9 @@ func (s *Server) yahrzeitCSV(w http.ResponseWriter, r *http.Request, cal *yahrze
 // Every request that finds its calendar records the access, 304s included:
 // the first marks the calendar downloaded, which keeps it from being pruned
 // as abandoned.
+//
+// The route is not wrapped in the download limiter; this handler takes a slot
+// itself, after the lookup, so that a slow database does not tie up slots.
 func (s *Server) yahrzeitSaved(w http.ResponseWriter, r *http.Request) {
 	if !downloadMethodAllowed(w, r) {
 		return
@@ -148,7 +151,12 @@ func (s *Server) yahrzeitSaved(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteNotFoundText(w, errors.New("Query overrides v= with a non-Yahrzeit calendar"))
 		return
 	}
-	s.yahrzeitDownload(w, r, req)
+	// The download slot is taken only now, for generating and writing the
+	// calendar: a request waiting on the database (up to its 7 s timeout)
+	// holds no slot that a PDF, CSV or iCalendar render could use.
+	s.DownloadLimiter.Wrap(func(w http.ResponseWriter, r *http.Request) {
+		s.yahrzeitDownload(w, r, req)
+	})(w, r)
 }
 
 // savedIDForMessage is what a malformed /v3/ path named in place of an id,
