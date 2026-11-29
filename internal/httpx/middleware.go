@@ -54,6 +54,7 @@ var routeGroups = []struct{ label, prefix string }{
 	{"cal-dl", "/export"},
 	{"cal-dl", "/hebcal/index.cgi"},
 	{"cal-dl", "/v4"},
+	{"hebcal-json", "/hebcal"},
 	{"yahrzeit", "/v3"},
 	{"yahrzeit", "/v2/y"},
 	{"yahrzeit", "/yahrzeit/yahrzeit.cgi"},
