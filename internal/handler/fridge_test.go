@@ -86,9 +86,6 @@ func TestFridgeCSPNonce(t *testing.T) {
 		if got := resp.Header.Get("X-XSS-Protection"); got != "0" {
 			t.Errorf("X-XSS-Protection = %q", got)
 		}
-		if got := resp.Header.Get("X-Content-Type-Options"); got != "nosniff" {
-			t.Errorf("X-Content-Type-Options = %q", got)
-		}
 		seen[nonce] = true
 	}
 	if len(seen) != 2 {

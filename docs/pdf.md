@@ -232,7 +232,7 @@ rest. Four things about it are not obvious:
   (`Params.PerEventCampaign`).
 - **60 days of `Cache-Control`, and none on a refusal.** The header is set only
   once the URL is accepted, so the 404, 400 and 410 go out uncached; and a
-  holiday PDF carries `nosniff` but no `Access-Control-Allow-Origin`. That is
+  holiday PDF carries no `Access-Control-Allow-Origin`. That is
   why the two routes have separate error mappings (`writeDownloadError` and
   `writeHolidayError`): the download path's 410 is cacheable and names the
   year, the holiday path's is neither.
@@ -247,15 +247,12 @@ ordinal ("12. Tewet" where `lg=de` wants it), without the year.
 ### Response headers
 
 A rendered PDF carries `Cache-Control: public, max-age=1209600, s-maxage=1209600`
-(14 days), `Access-Control-Allow-Origin: *`, `X-Content-Type-Options: nosniff`,
-and a weak `ETag`. The response codes divide by whether the Cache-Control
+(14 days), `Access-Control-Allow-Origin: *` and a weak `ETag`. The response codes divide by whether the Cache-Control
 survives: 200 and the out-of-range 410 keep it (the 410 because that year never
 comes into range); the no-events 400 drops it, and so does the unknown-location
 404, because a missing location may be added later and pinning the 404 in
 Varnish for two weeks is worse than a cache miss. `pdfDownload` and
-`writeDownloadError` implement that. `X-Content-Type-Options` comes free from
-Go's `http.Error` on the error paths but is set explicitly on the 200, which
-uses `w.Write`.
+`writeDownloadError` implement that.
 
 **CORS differs by format.** The PDF 200 sends `Access-Control-Allow-Origin: *`
 because www.hebcal.com's `print-iframe.ejs` loads the PDF cross-origin from

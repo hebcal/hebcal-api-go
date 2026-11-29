@@ -24,7 +24,7 @@ import (
 // /hebcal/index.cgi/<name>.pdf?<query> (see internal/service/download/cgi.go).
 //
 // The response carries a 14-day Cache-Control (dropped only on the empty-events
-// 400), CORS and nosniff. Without these Varnish and browsers do not cache the
+// 400) and CORS. Without these Varnish and browsers do not cache the
 // PDF.
 func (s *Server) pdfDownload(w http.ResponseWriter, r *http.Request) {
 	if !downloadMethodAllowed(w, r) {
@@ -38,7 +38,6 @@ func (s *Server) pdfDownload(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Cache-Control", httpx.CacheControl14Days)
 	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("X-Content-Type-Options", "nosniff")
 
 	// The ETag is a pure function of the request, so a
 	// conditional request can be answered 304 before the (expensive) render. A
@@ -54,11 +53,10 @@ func (s *Server) pdfDownload(w http.ResponseWriter, r *http.Request) {
 // pdfHoliday renders /holidays/hebcal-<year>.pdf.
 //
 // The response headers differ from the /v4/ handler: a 60-day Cache-Control, no
-// CORS header (www.hebcal.com sets that only for the cfg= API responses), and
-// nosniff, which www sets on every response. The Cache-Control goes on after
+// CORS header (www.hebcal.com sets that only for the cfg= API responses). The
+// Cache-Control goes on after
 // the URL has been accepted, so the 404, 400 and 410 are not cached.
 func (s *Server) pdfHoliday(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("X-Content-Type-Options", "nosniff")
 	if !downloadMethodAllowed(w, r) {
 		return
 	}

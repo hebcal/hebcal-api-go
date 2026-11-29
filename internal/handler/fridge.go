@@ -52,7 +52,6 @@ func (s *Server) fridgeShabbat(w http.ResponseWriter, r *http.Request) {
 	jsutil.TrimTrailingWhitespace(q)
 	isCSV := q.Get("cfg") == "csv"
 	h := w.Header()
-	h.Set("X-Content-Type-Options", "nosniff")
 	if isCSV {
 		httpx.SetCORS(w)
 	}

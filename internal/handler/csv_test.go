@@ -27,10 +27,9 @@ func TestCSVResponse(t *testing.T) {
 		t.Fatalf("status = %d, want 200: %s", resp.StatusCode, body)
 	}
 	for header, want := range map[string]string{
-		"Content-Type":           "text/x-csv; charset=utf-8",
-		"Content-Disposition":    `attachment; filename="hebcal_2026_new_york.csv"`,
-		"Cache-Control":          httpx.CacheControl14Days,
-		"X-Content-Type-Options": "nosniff",
+		"Content-Type":        "text/x-csv; charset=utf-8",
+		"Content-Disposition": `attachment; filename="hebcal_2026_new_york.csv"`,
+		"Cache-Control":       httpx.CacheControl14Days,
 	} {
 		if got := resp.Header.Get(header); got != want {
 			t.Errorf("%s = %q, want %q", header, got, want)

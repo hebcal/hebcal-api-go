@@ -11,7 +11,7 @@ import (
 
 // csvDownload renders one download calendar as an Outlook-compatible CSV file.
 //
-// Its headers are the PDF's -- a 14-day Cache-Control, CORS, nosniff and a weak
+// Its headers are the PDF's -- a 14-day Cache-Control, CORS and a weak
 // ETag answered before the calendar is generated -- plus a Content-Disposition
 // that saves the file under the name in the URL. Its errors are the PDF's too,
 // except that a calendar with no events is a header row rather than a 400.
@@ -26,7 +26,6 @@ func (s *Server) csvDownload(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Cache-Control", httpx.CacheControl14Days)
-	w.Header().Set("X-Content-Type-Options", "nosniff")
 	if s.writeETag(w, r) {
 		return
 	}

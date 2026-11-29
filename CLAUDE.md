@@ -274,6 +274,8 @@ download.hebcal.com any more.
   here, crawlers reach `/shabbat` and `/converter` on it too; a request there
   without a supported `cfg` -- 501 on www.hebcal.com -- is answered `421
   Misdirected Request` (`writeUnsupportedCfg`, by `Host`).
+  Both Varnish configurations set `X-Content-Type-Options: nosniff` on every
+  response, so no handler here sets it.
 
 ## Testing
 

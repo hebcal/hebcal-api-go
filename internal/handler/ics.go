@@ -15,7 +15,7 @@ import (
 // /export/ query strings.
 //
 // Its headers are the PDF's -- a 14-day Cache-Control and a weak ETag answered
-// before any events are generated, nosniff -- plus a Content-Disposition that
+// before any events are generated -- plus a Content-Disposition that
 // saves the file unless the request is a subscription. A subscription too long
 // for calendar applications is cut, which makes it depend on the week, so the
 // ETag is checked a second time with the week in it. A calendar with no events
@@ -33,7 +33,6 @@ func (s *Server) icsDownload(w http.ResponseWriter, r *http.Request) {
 	}
 	h := w.Header()
 	h.Set("Cache-Control", httpx.CacheControl14Days)
-	h.Set("X-Content-Type-Options", "nosniff")
 	variant := req.Variant()
 	if s.etagFresh(w, r, variant) {
 		return

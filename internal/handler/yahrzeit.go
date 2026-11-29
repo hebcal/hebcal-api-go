@@ -36,7 +36,6 @@ func (s *Server) yahrzeitDownload(w http.ResponseWriter, r *http.Request, req *y
 		reqlog.FromContext(r.Context()).SetQuery(req.RawQuery)
 	}
 	h := w.Header()
-	h.Set("X-Content-Type-Options", "nosniff")
 	ext := req.Ext()
 	if ext != ".ics" && ext != ".csv" {
 		writeUnknownExtension(w, ext)

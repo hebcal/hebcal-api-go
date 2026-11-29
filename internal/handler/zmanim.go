@@ -169,7 +169,6 @@ func (s *Server) zmanimFeed(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h := w.Header()
-	h.Set("X-Content-Type-Options", "nosniff")
 	if s.DB == nil {
 		httpx.WritePlainError(w, dbUnavailable())
 		return

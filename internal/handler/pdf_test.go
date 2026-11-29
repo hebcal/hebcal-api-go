@@ -68,7 +68,7 @@ func inflateAll(doc []byte) []byte {
 	return out.Bytes()
 }
 
-// The PDF response carries a 14-day Cache-Control, CORS and nosniff on a
+// The PDF response carries a 14-day Cache-Control and CORS on a
 // rendered calendar, and a weak ETag that answers a conditional request with
 // 304 before the render runs. The out-of-range 410 is cacheable too (that year
 // never comes into range); the unknown-location 404 is deliberately not (a
@@ -116,9 +116,6 @@ func TestPDFCacheHeaders(t *testing.T) {
 		}
 		if got := resp.Header.Get("Access-Control-Allow-Origin"); got != "*" {
 			t.Errorf("Access-Control-Allow-Origin = %q, want *", got)
-		}
-		if got := resp.Header.Get("X-Content-Type-Options"); got != "nosniff" {
-			t.Errorf("X-Content-Type-Options = %q, want nosniff", got)
 		}
 		if got := resp.Header.Get("Content-Type"); got != "application/pdf" {
 			t.Errorf("Content-Type = %q", got)
@@ -209,7 +206,7 @@ func TestFallbackStatusCodes(t *testing.T) {
 }
 
 // The holiday calendars are cached for 60 days rather than the download path's
-// 14, carry nosniff but no CORS header (www.hebcal.com sets that only on the
+// 14, carry no CORS header (www.hebcal.com sets that only on the
 // cfg= API responses), and answer a conditional request before rendering. The
 // refusals are not cached: Cache-Control is set only after the URL is accepted.
 func TestHolidayPDFResponse(t *testing.T) {
@@ -222,9 +219,6 @@ func TestHolidayPDFResponse(t *testing.T) {
 	}
 	if got := resp.Header.Get("Cache-Control"); got != httpx.CacheControl60Days {
 		t.Errorf("Cache-Control = %q, want %q", got, httpx.CacheControl60Days)
-	}
-	if got := resp.Header.Get("X-Content-Type-Options"); got != "nosniff" {
-		t.Errorf("X-Content-Type-Options = %q, want nosniff", got)
 	}
 	if got := resp.Header.Get("Access-Control-Allow-Origin"); got != "" {
 		t.Errorf("Access-Control-Allow-Origin = %q, want none on www", got)

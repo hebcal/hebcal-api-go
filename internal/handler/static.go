@@ -100,7 +100,6 @@ func (s *Server) serveStatic(w http.ResponseWriter, r *http.Request, rel, cacheC
 	h := w.Header()
 	h.Set("Cache-Control", cacheControl)
 	h.Set("Last-Modified", info.ModTime().UTC().Format(http.TimeFormat))
-	h.Set("X-Content-Type-Options", "nosniff")
 	if notModified(r, info.ModTime()) {
 		w.WriteHeader(http.StatusNotModified)
 		return

@@ -203,7 +203,6 @@ func (s *Server) hebcalICS(w http.ResponseWriter, r *http.Request, req *hebcalap
 		h.Del("ETag")
 		h.Set("Cache-Control", "max-age=86400")
 	}
-	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Content-Type", "text/calendar; charset=utf-8")
 	h.Set("Content-Disposition", attachment(req.DownloadFilename()+".ics"))
 	w.Write(res.Body)
@@ -219,7 +218,6 @@ func (s *Server) hebcalCSV(w http.ResponseWriter, r *http.Request, req *hebcalap
 		writeDownloadError(w, err)
 		return
 	}
-	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Content-Type", "text/x-csv; charset=utf-8")
 	h.Set("Content-Disposition", attachment(req.DownloadFilename()+".csv"))
 	w.Write(csvsvc.Render(cal))

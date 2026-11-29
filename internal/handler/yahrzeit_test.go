@@ -121,7 +121,7 @@ func TestYahrzeitHeaders(t *testing.T) {
 	const url = "/export/x.ics?v=yahrzeit&t1=Yahrzeit&n1=Theodor+Herzl&y1=1904&m1=7&d1=3"
 	resp, body := getICS(t, url)
 	h := resp.Header
-	if h.Get("ETag") == "" || h.Get("X-Content-Type-Options") != "nosniff" {
+	if h.Get("ETag") == "" {
 		t.Errorf("headers: %v", h)
 	}
 	// A personal calendar is not for a shared cache to keep.
