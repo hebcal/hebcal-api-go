@@ -36,8 +36,8 @@ func hebcalItems(t *testing.T, out map[string]any) []map[string]any {
 func TestHebcalGating(t *testing.T) {
 	srv := testServerWithDB(t)
 	for _, path := range []string{
-		"/hebcal?v=1&year=2027",         // no cfg: the HTML page, not ours
-		"/hebcal?v=1&cfg=rss&year=2027", // not ported
+		"/hebcal?v=1&year=2027",          // no cfg: the HTML page, not ours
+		"/hebcal?v=1&cfg=html&year=2027", // the HTML page too
 	} {
 		resp, body := get(t, srv, path)
 		if resp.StatusCode != http.StatusNotImplemented {

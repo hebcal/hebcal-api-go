@@ -91,15 +91,20 @@ func EventLinkFrom(rawURL string, hyear int, campaign, source, medium string, il
 			strings.HasPrefix(u.Path, "/sedrot/") ||
 			strings.HasPrefix(u.Path, "/omer/"))
 	if !shortenable {
-		// appendIsraelAndTracking sets i=on for any www.hebcal.com URL, not
-		// only a shortenable one, but no event carries such a URL: the only
-		// links that reach here are the external Sefaria and dafyomi.org pages
-		// the daily-learning series produce, which take full utm_* parameters
-		// and no i.
-		if source == "" {
+		// The external pages (Sefaria, dafyomi.org) the daily-learning series
+		// link to take full utm_* parameters, crediting hebcal.com unless a
+		// source is given. Another hebcal.com page -- an RSS feed's own page
+		// for an event without one -- asks for the Israel schedule on an
+		// Israel calendar, and is credited only to a source that is given.
+		raw := u.RawQuery
+		if u.Host == "www.hebcal.com" {
+			if il {
+				raw = setParam(raw, "i", "on")
+			}
+		} else if source == "" {
 			source = utmSource
 		}
-		u.RawQuery = appendParams(u.RawQuery,
+		u.RawQuery = appendParams(raw,
 			[2]string{"utm_source", source},
 			[2]string{"utm_medium", medium},
 			[2]string{"utm_campaign", campaign})
@@ -138,6 +143,32 @@ func EventLinkFrom(rawURL string, hyear int, campaign, source, medium string, il
 	}
 	u.RawQuery = appendParams(q.Encode(), [2]string{"us", us}, [2]string{"um", um}, [2]string{"uc", campaign})
 	return u.String()
+}
+
+// setParam gives key the value v in a raw query string: in place of its
+// first occurrence, dropping any others, or appended when absent.
+func setParam(raw, key, v string) string {
+	pair := url.QueryEscape(key) + "=" + url.QueryEscape(v)
+	var out []string
+	found := false
+	for _, p := range strings.Split(raw, "&") {
+		if p == "" {
+			continue
+		}
+		k, _, _ := strings.Cut(p, "=")
+		if uk, err := url.QueryUnescape(k); err == nil && uk == key {
+			if !found {
+				out = append(out, pair)
+				found = true
+			}
+			continue
+		}
+		out = append(out, p)
+	}
+	if !found {
+		out = append(out, pair)
+	}
+	return strings.Join(out, "&")
 }
 
 // appendParams adds parameters to a query string in the order given, skipping

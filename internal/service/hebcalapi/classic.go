@@ -31,7 +31,7 @@ func Response(r *Request, events []event.CalEvent, learning []readings.Item,
 		func(it *readings.Item, hd hdate.HDate) (item, bool) { return r.learningItem(it, hd), true })
 
 	body := jsutil.OrderedObj{
-		{Key: "title", Val: r.title(items)},
+		{Key: "title", Val: r.itemsTitle(items)},
 		{Key: "date", Val: jsutil.ISOString(now)},
 		{Key: "version", Val: config.APIVersion},
 	}
@@ -61,10 +61,18 @@ type item struct {
 	obj jsutil.OrderedObj
 }
 
-// title is "Hebcal <place>" followed by the calendar's span: a multi-year
+// itemsTitle is the title of a calendar of items.
+func (r *Request) itemsTitle(items []item) string {
+	if len(items) == 0 {
+		return r.titleFor(0, hdate.HDate{}, hdate.HDate{})
+	}
+	return r.titleFor(len(items), items[0].hd, items[len(items)-1].hd)
+}
+
+// titleFor is "Hebcal <place>" followed by the calendar's span: a multi-year
 // span, a Hebrew year, or else the Gregorian years, month and year, or year
-// the items cover.
-func (r *Request) title(items []item) string {
+// covered by n items from first to last.
+func (r *Request) titleFor(n int, first, last hdate.HDate) string {
 	o := &r.Opts
 	title := "Hebcal"
 	switch {
@@ -83,11 +91,11 @@ func (r *Request) title(items []item) string {
 	switch {
 	case year != 0 && o.NumYears > 1 && !month:
 		return fmt.Sprintf("%s %d-%d", title, year, year+o.NumYears-1)
-	case year != 0 && (o.IsHebrewYear || len(items) == 0):
+	case year != 0 && (o.IsHebrewYear || n == 0):
 		return fmt.Sprintf("%s %d", title, year)
-	case len(items) > 0:
-		sy, sm, _ := items[0].hd.ProlepticGreg()
-		ey, em, _ := items[len(items)-1].hd.ProlepticGreg()
+	case n > 0:
+		sy, sm, _ := first.ProlepticGreg()
+		ey, em, _ := last.ProlepticGreg()
 		switch {
 		case sy != ey:
 			return fmt.Sprintf("%s %d-%d", title, sy, ey)

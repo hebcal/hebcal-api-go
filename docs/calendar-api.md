@@ -2,12 +2,12 @@
 
 `internal/service/hebcalapi` and `internal/handler/hebcal.go` serve
 www.hebcal.com's `/hebcal` for `cfg=json` (classic-API items), `fc`
-(FullCalendar.io objects), `ics`, `csv`, and the two old embeddable scripts
-`e` and `e2`. It is a port of `hebcalApp()` and its renderers
+(FullCalendar.io objects), `ics`, `csv`, `rss` (see [rss.md](rss.md)), and
+the two old embeddable scripts `e` and `e2`. It is a port of `hebcalApp()` and its renderers
 (`src/hebcal.js`), `makeHebcalOptions()` and its range clamp
 (`src/calendar.js`), `eventToClassicApiObject()` (`@hebcal/rest-api`) and
-`eventToFullCalendar()` (`src/fullcalendar.js`). `cfg=rss` and the HTML page
-(no `cfg`) stay on hebcal-web; here they are 501.
+`eventToFullCalendar()` (`src/fullcalendar.js`). The HTML page (no `cfg`)
+stays on hebcal-web; here it is 501.
 
 **One query parser, the existing renderers.** Every format reads the query
 through `hebcalapi.Parse`. `json`, `fc`, `e` and `e2` are rendered in
@@ -37,7 +37,8 @@ hebcal-web's w53 logs plus a random 5,000 of the ~99,000 JSON ones -- 7,113
 of the 7,124 served agree, the rest JSON divergences 1, 4, 5 and 6 below;
 and `tools/hebcal-cases.txt` (196 URLs: every `cfg` across locales, Israel,
 24-hour countries, ZIP, lat/long, Hebrew years and months, ranges, learning
-series, subscription titles and errors) agrees throughout. Run it again
+series, subscription titles and errors; plus 102 RSS cases, [rss.md](rss.md))
+agrees throughout. Run it again
 before changing the package.
 
 Things that are not obvious:
@@ -64,6 +65,8 @@ Things that are not obvious:
   (`Server.fallback`): `/hebcal/v3/`, `/hebcal.ics`, `/hebcal1/`, as
   hebcal-web's router matches them. `/hebcal/index.cgi/<name>.<ext>` is the
   download route. All of it is one latency label, `hebcal-api`.
+- **`rss`** caches as `json` does and is 410 outside the supported years
+  like `ics`; its guids, links and known differences are in [rss.md](rss.md).
 - **Errors**: JSON for `json` and `fc`, plain text for the rest (hebcal-web
   sends an HTML error page there); none is cached.
 - **Years**: no `year` is this year in New York (`model.NowNewYork`). With no

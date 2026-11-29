@@ -164,16 +164,18 @@ func newQuery(raw url.Values) query {
 		q = withDefaults(in)
 	}
 	for k, v := range q {
-		if cleanKeys[k] && v != "" {
-			q[k] = strings.Map(func(r rune) rune {
-				if strings.ContainsRune("<>&\"'`", r) {
-					return -1
-				}
-				return r
-			}, v)
-		}
+		q[k] = cleanValue(k, v)
 	}
 	return q
+}
+
+// cleanValue drops the characters <>&"'` from the value of a parameter the
+// options read.
+func cleanValue(k, v string) string {
+	if !cleanKeys[k] {
+		return v
+	}
+	return jsutil.CleanQueryValue(v)
 }
 
 // withDefaults lays the query over the website form's defaults, which a

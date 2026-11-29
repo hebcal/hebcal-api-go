@@ -193,6 +193,9 @@ func (s *Server) Routes() http.Handler {
 	// DocumentRoot/ical, sent precompressed when a .br or .gz copy is on
 	// disk. Reading a file is cheap, so these hold no download slot.
 	mux.HandleFunc("/ical/", mw.Serve(s.staticICal))
+	// The website's RSS feeds; the rest of /sedrot/ and /etc/ is not ours.
+	mux.HandleFunc("/sedrot/", mw.Serve(s.sedrotRss))
+	mux.HandleFunc("/etc/", mw.Serve(s.etcRss))
 	mux.HandleFunc("/favicon.ico", mw.Serve(s.favicon))
 	// Anything else beginning /hebcal -- /hebcal/v3/, /hebcal.ics, /hebcal1/
 	// -- is the calendar API too, as the website has always matched it.

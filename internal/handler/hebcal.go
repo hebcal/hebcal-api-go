@@ -14,6 +14,7 @@ import (
 	"github.com/hebcal/hebcal-api-go/internal/service/download"
 	"github.com/hebcal/hebcal-api-go/internal/service/hebcalapi"
 	"github.com/hebcal/hebcal-api-go/internal/service/ical"
+	"github.com/hebcal/hebcal-api-go/internal/service/rssfeed"
 )
 
 // cacheControl9Hours is the Cache-Control of a JSON calendar for "this
@@ -27,12 +28,14 @@ const cacheControl6Hours = "public, max-age=21600, s-maxage=21600"
 const maxHebcalICSEvents = ical.MaxSubscriptionEvents + 1
 
 // hebcalFormats are the cfg values /hebcal serves. Every other one -- the
-// RSS feed and the HTML page among them -- is 501.
-var hebcalFormats = map[string]bool{"json": true, "fc": true, "e": true, "e2": true, "csv": true, "ics": true}
+// HTML page among them -- is 501.
+var hebcalFormats = map[string]bool{"json": true, "fc": true, "e": true, "e2": true,
+	"csv": true, "ics": true, "rss": true}
 
 // hebcal implements GET /hebcal: the website's calendar as classic-API JSON
 // (cfg=json), FullCalendar.io events (fc), an iCalendar file (ics), an
-// Outlook CSV file (csv), or one of two old embeddable scripts (e, e2).
+// Outlook CSV file (csv), an RSS feed (rss), or one of two old embeddable
+// scripts (e, e2).
 //
 // Every format reads the query the same way (hebcalapi.Parse). JSON and fc
 // errors are JSON, the rest plain text; none is cached.
@@ -50,7 +53,7 @@ func (s *Server) hebcal(w http.ResponseWriter, r *http.Request) {
 	}
 	cfg := q.Get("cfg")
 	if !hebcalFormats[cfg] {
-		writeUnsupportedCfg(w, r, "Only cfg=json, fc, ics, csv, e and e2 are supported by this endpoint")
+		writeUnsupportedCfg(w, r, "Only cfg=json, fc, ics, csv, rss, e and e2 are supported by this endpoint")
 		return
 	}
 	writeError := httpx.WritePlainError
@@ -79,7 +82,7 @@ func (s *Server) hebcal(w http.ResponseWriter, r *http.Request) {
 			req.Opts.NumYears = hebcalapi.LegacyJSYears
 		}
 		fallthrough
-	case "ics":
+	case "ics", "rss":
 		if req.OutOfRange() {
 			writeError(w, &model.HTTPError{Status: http.StatusGone,
 				Message: "No calendar for year " + strconv.Itoa(req.Opts.Year)})
@@ -113,6 +116,8 @@ func (s *Server) hebcal(w http.ResponseWriter, r *http.Request) {
 		s.hebcalICS(w, r, req)
 	case "csv":
 		s.hebcalCSV(w, r, req)
+	case "rss":
+		s.hebcalRSS(w, r, req, now)
 	default:
 		s.hebcalItems(w, r, req, cfg, writeError)
 	}
@@ -221,4 +226,40 @@ func (s *Server) hebcalCSV(w http.ResponseWriter, r *http.Request, req *hebcalap
 	h.Set("Content-Type", "text/x-csv; charset=utf-8")
 	h.Set("Content-Disposition", attachment(req.DownloadFilename()+".csv"))
 	w.Write(csvsvc.Render(cal))
+}
+
+// hebcalRSS answers cfg=rss: the calendar as an RSS feed whose items link to
+// their pages, or to the calendar page for that day.
+func (s *Server) hebcalRSS(w http.ResponseWriter, r *http.Request, req *hebcalapi.Request, now time.Time) {
+	ctx := r.Context()
+	events, err := req.Generate()
+	if err != nil {
+		httpx.WritePlainError(w, err)
+		return
+	}
+	learning, err := s.hebcalLearning(ctx, req)
+	if err != nil {
+		httpx.WritePlainError(w, err)
+		return
+	}
+	memos, err := s.ICS.TorahMemos(ctx, events, req.Opts.IL)
+	if err != nil {
+		s.Logger.Warn("torah memo lookup failed: " + err.Error())
+		httpx.WritePlainError(w, model.Unavailable("Torah reading service is not available"))
+		return
+	}
+	page, self := req.PageURLs(r.URL.RawQuery)
+	feed := &rssfeed.Feed{
+		Locale:       req.Locale,
+		Location:     req.Location,
+		IL:           req.Opts.IL,
+		Clock:        req.Clock,
+		MainURL:      page,
+		Source:       "api",
+		EventPubDate: true,
+		BuildDate:    now,
+		TorahMemos:   memos,
+	}
+	ch := feed.Channel(req.Title(events), "", self, rssfeed.Language(req.Locale), feed.Items(events, learning))
+	writeRSS(w, ch)
 }

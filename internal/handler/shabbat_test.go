@@ -7,12 +7,13 @@ import (
 	"testing"
 )
 
-// TestShabbatGating verifies the 501 scope gate: only cfg=json is implemented.
+// TestShabbatGating verifies the 501 scope gate: only cfg=json and cfg=r are
+// implemented.
 func TestShabbatGating(t *testing.T) {
 	srv := testServerWithDB(t)
 	for _, path := range []string{
 		"/shabbat?geonameid=5128581",                   // cfg missing
-		"/shabbat?cfg=r&geonameid=5128581&leyning=off", // unsupported cfg
+		"/shabbat?cfg=j&geonameid=5128581&leyning=off", // a widget, not ours
 		"/shabbat?cfg=i&geonameid=5128581",
 	} {
 		resp, body := get(t, srv, path)

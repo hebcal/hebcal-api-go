@@ -66,6 +66,8 @@ var routeGroups = []struct{ label, prefix string }{
 	{"converter-csv", "/converter/csv"},
 	{"shabbat-json", "/shabbat"},
 	{"shabbat-fridge", "/shabbat/fridge.cgi"},
+	{"rss", "/sedrot"},
+	{"rss", "/etc"},
 	{"zmanim", "/zmanim"},
 	{"zmanim", "/zmanim2"},
 	{"zmanim", "/sunrs"},
@@ -82,6 +84,7 @@ var routeGroups = []struct{ label, prefix string }{
 // other extension, which that handler answers 404, is "other". The calendar
 // API is "hebcal-api" whatever its format, and on any path beginning /hebcal
 // that no other group claims (/hebcal/v3/, /hebcal.ics), as it is served.
+// /shabbat's RSS feed (cfg=r) is "shabbat-rss", apart from its JSON.
 func routeLabel(r *http.Request) string {
 	path := r.URL.Path
 	label, best := "other", 0
@@ -108,6 +111,9 @@ func routeLabel(r *http.Request) string {
 	}
 	if label == "other" && strings.HasPrefix(path, "/hebcal") {
 		return "hebcal-api"
+	}
+	if label == "shabbat-json" && r.URL.Query().Get("cfg") == "r" {
+		return "shabbat-rss"
 	}
 	return label
 }
@@ -230,7 +236,8 @@ func negotiateEncoding(r *http.Request) string {
 func compressibleType(contentType string) bool {
 	return strings.HasPrefix(contentType, "text/") ||
 		strings.HasPrefix(contentType, "application/json") ||
-		strings.HasPrefix(contentType, "application/xml")
+		strings.HasPrefix(contentType, "application/xml") ||
+		strings.HasPrefix(contentType, "application/rss+xml")
 }
 
 // Middleware wraps route handlers with the response processing every route

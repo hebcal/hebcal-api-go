@@ -312,3 +312,38 @@ func DefaultCandleMinsFor(loc *geodb.Location) int {
 	zl := loc.ZmanimLocation()
 	return hebcal.IsraelCandleLightingMins(&zl)
 }
+
+// GeoQuery names a location as the website's page URLs do, followed by its
+// elevation setting: "zip=02138&ue=off", "geonameid=281184&ue=on", or
+// "geo=pos&latitude=…&longitude=…[&elev=…]&tzid=…[&city-typeahead=…]&ue=off".
+// cityTypeahead is the place name typed for a latitude/longitude.
+func GeoQuery(loc *geodb.Location, cityTypeahead string, useElevation bool) string {
+	v := [][2]string{}
+	switch {
+	case loc.Geo == "zip" && loc.Zip != "":
+		v = append(v, [2]string{"zip", loc.Zip})
+	case loc.Geo == "pos" || loc.GeonameID == 0:
+		v = append(v, [2]string{"geo", "pos"},
+			[2]string{"latitude", strconv.FormatFloat(loc.Latitude, 'f', -1, 64)},
+			[2]string{"longitude", strconv.FormatFloat(loc.Longitude, 'f', -1, 64)})
+		if loc.Elevation > 0 {
+			v = append(v, [2]string{"elev", strconv.Itoa(loc.Elevation)})
+		}
+		v = append(v, [2]string{"tzid", loc.TimeZoneID})
+		if name := strings.TrimSpace(cityTypeahead); name != "" {
+			v = append(v, [2]string{"city-typeahead", name})
+		}
+	default:
+		v = append(v, [2]string{"geonameid", strconv.Itoa(loc.GeonameID)})
+	}
+	ue := "off"
+	if useElevation {
+		ue = "on"
+	}
+	v = append(v, [2]string{"ue", ue})
+	parts := make([]string, len(v))
+	for i, kv := range v {
+		parts[i] = url.QueryEscape(kv[0]) + "=" + url.QueryEscape(kv[1])
+	}
+	return strings.Join(parts, "&")
+}

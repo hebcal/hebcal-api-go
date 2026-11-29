@@ -25,6 +25,9 @@ are in [docs/](docs/); [CLAUDE.md](CLAUDE.md) indexes them.
 - [**Jewish calendar**](#jewish-calendar) (`/hebcal?cfg=json|fc|ics|csv|e|e2`) — holidays,
   Torah portions, candle-lighting, daily learning and more for a year, month
   or date range, as classic-API items with their Torah readings
+- [**RSS feeds**](#rss-feeds) — `/shabbat?cfg=r`, `/hebcal?cfg=rss`, the
+  weekly Torah reading (`/sedrot/*.xml`), today's Hebrew date, Daf Yomi and
+  Mishna Yomi (`/etc/*.xml`)
 - [**Geolocation**](#geolocation) (`/geo`) — resolve query parameters to a
   location
 - [**Geo autocomplete**](#geo-autocomplete) (`/complete`) — city/ZIP typeahead
@@ -154,8 +157,8 @@ solar calculations are backed by [hebcal/noaa-go](https://github.com/hebcal/noaa
 
 - `GET|HEAD /shabbat?cfg=json&…` — candle-lighting, the weekly Torah
   portion, havdalah and the other events of one Shabbat week for a
-  location. `cfg=json` is required (501
-  otherwise). `OPTIONS` returns a CORS preflight; other methods return
+  location. `cfg=json` is required (`cfg=r` is the [RSS form](#rss-feeds);
+  501 otherwise). `OPTIONS` returns a CORS preflight; other methods return
   `405`. Requires the geonames/zips databases (503 otherwise).
   - **Date** — the week containing the given day, in this order of
     precedence: `dt=YYYY-MM-DD`, `date=YYYY-MM-DD`, `start=YYYY-MM-DD`
@@ -275,10 +278,31 @@ altogether.
   `hebcal_<year>_<place>.ics|csv` (`ics` holds at most 2,400 events); `e`
   and `e2` are two old embeddable scripts (`DefineEvent(...)` lines, and
   `HEBCAL.eraw2`) covering two years. A year outside 1752-2499 (Hebrew
-  5513-6260) is 410 for `ics`, `e` and `e2`. `cfg=rss` and the HTML page
-  (no `cfg`) stay on hebcal-web and are 501 here. Any other path beginning
+  5513-6260) is 410 for `ics`, `rss`, `e` and `e2`. `rss` is described
+  under [RSS feeds](#rss-feeds). The HTML page (no `cfg`) stays on
+  hebcal-web and is 501 here. Any other path beginning
   `/hebcal` (`/hebcal/v3/`, `/hebcal.ics`) is the same API, as on the
   website; `/hebcal/index.cgi/<name>.<ext>` is the download route.
+
+### RSS feeds
+
+RSS 2.0, the guids matching what hebcal-web served (see
+[docs/rss.md](docs/rss.md)):
+
+- `GET|HEAD /shabbat?cfg=r&…` — the `/shabbat` week as items, cached like
+  `cfg=json`. `pubDate=0` dates every item by the build.
+- `GET|HEAD /hebcal?cfg=rss&…` — the [calendar API](#jewish-calendar)'s
+  events.
+- `GET|HEAD /sedrot/index[-<lang>].xml`, `/sedrot/israel[-<lang>].xml` — the
+  week's Torah readings (Diaspora, Israel), expiring when Shabbat ends.
+- `GET|HEAD /etc/hdate-<lang>.xml`, `/etc/dafyomi-<lang>.xml`,
+  `/etc/myomi-<lang>.xml` — today's Hebrew date, Daf Yomi and Mishna Yomi,
+  expiring at midnight New York time.
+
+The dated feeds take `dt=YYYY-MM-DD` (400 if unreadable); an unknown
+language in a file name is a 404, and anything else under `/sedrot/` and
+`/etc/` is the website's (404 here). Torah readings come from readings-svc
+(503 without it).
 
 ### Geolocation
 

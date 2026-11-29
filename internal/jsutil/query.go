@@ -41,3 +41,14 @@ func TrimTrailingWhitespace(q url.Values) {
 		}
 	}
 }
+
+// CleanQueryValue drops the characters <>&"'` from a query value, as the
+// website does to every parameter its options read.
+func CleanQueryValue(v string) string {
+	return strings.Map(func(r rune) rune {
+		if strings.ContainsRune("<>&\"'`", r) {
+			return -1
+		}
+		return r
+	}, v)
+}

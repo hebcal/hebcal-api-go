@@ -66,6 +66,7 @@ not, and several record a comparison harness to re-run first.
 | Static `/ical/` calendars, static file serving | `internal/service/staticcal`, `cmd/hebcal-static-ical`, `handler.serveStatic` | [docs/static-ical.md](docs/static-ical.md) |
 | Calendar API (`/hebcal?cfg=json\|fc\|ics\|csv\|e\|e2`) | `internal/service/hebcalapi`, `internal/handler/hebcal.go` | [docs/calendar-api.md](docs/calendar-api.md) |
 | `/converter`, `/zmanim`, `/shabbat`, `/geo`, `/complete` | `internal/service/{converter,zmanim,shabbat,location}` | [docs/json-apis.md](docs/json-apis.md) |
+| RSS feeds (`/shabbat?cfg=r`, `/hebcal?cfg=rss`, `/sedrot/*.xml`, `/etc/{hdate,dafyomi,myomi}-*.xml`) | `pkg/rss`, `internal/service/rssfeed`, `internal/handler/rss.go` | [docs/rss.md](docs/rss.md) |
 | Fridge page | `internal/service/fridge` | [docs/fridge.md](docs/fridge.md) |
 | readings-svc client | `internal/repository/readings` | [docs/readings-svc.md](docs/readings-svc.md) |
 | MCP server | `internal/service/mcp` | [docs/mcp.md](docs/mcp.md) |
@@ -245,7 +246,7 @@ For a ported route, the bar is parity with what production served; see
 
 This service is live, and Varnish routes 100% of the traffic to it: the PDF,
 CSV, iCalendar (holiday, Yahrzeit with `/v3/` included, zmanim and static),
-JSON and MCP routes are all served from here. There is no Node.js backend for
+JSON, RSS and MCP routes are all served from here. There is no Node.js backend for
 download.hebcal.com any more.
 
 ### Runtime requirements
@@ -267,7 +268,7 @@ download.hebcal.com any more.
   api host (installed by hebcal-devops' `cloud-config/web-api.yaml`, mode 0640
   root:www-data). Without it, `/v3/` answers 503 and Varnish serves stale
   copies; nothing else is affected.
-- **Varnish** sends all of download.hebcal.com, and the API, MCP and
+- **Varnish** sends all of download.hebcal.com, and the API, RSS, MCP and
   `/holidays/hebcal-*.pdf` URLs of www.hebcal.com, to **port 8082**. Nothing
   else under `/holidays/` is ours, and this service answers it 404. A 503
   from here carries `Retry-After`. Since all of download.hebcal.com arrives

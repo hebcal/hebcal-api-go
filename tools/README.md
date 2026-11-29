@@ -115,7 +115,8 @@ lat/long locations.
 ## hebcal-compare.py
 
 Compares `/hebcal` -- every `cfg` this service serves (`json`, `fc`, `ics`,
-`csv`, `e`, `e2`) -- with hebcal-web's:
+`csv`, `rss`, `e`, `e2`) -- and the other RSS feeds (`/shabbat?cfg=r`,
+`/sedrot/…xml`, `/etc/…xml`; [docs/rss.md](../docs/rss.md)) with hebcal-web's:
 
 ```sh
 python3 tools/hebcal-compare.py tools/hebcal-cases.txt
@@ -123,8 +124,9 @@ python3 tools/hebcal-compare.py tools/hebcal-cases.txt
 
 It expects this service on 8082 with a readings-svc
 (`node ../readings-svc/index.js -s /tmp/readings.sock`, passed as
-`-readings-socket`) and `node src/app-www.js` on 8080 (`GO` and `NODE`
-override them). Each body is parsed by format into a header and items, and
+`-readings-socket`) and `TZ=America/New_York node src/app-www.js` on 8080
+(`GO` and `NODE` override them; the zone is production's, and the RSS guids
+and expiry depend on it). Each body is parsed by format into a header and items, and
 items are compared as sets, since no format promises an order. A feed and a
 CSV are rendered by the download feeds' renderers here, so the parts those
 write their own way are masked with the other documented divergences (the

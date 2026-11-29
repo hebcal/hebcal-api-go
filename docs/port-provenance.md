@@ -11,7 +11,11 @@ more code is ported.
   `src/converter.js`, `src/zmanim.js` and `src/shabbat.js`;
 - the **calendar API** — `www.hebcal.com/hebcal?cfg=json|fc|ics|csv|e|e2`
   (and any other path beginning `/hebcal`), ported from `src/hebcal.js` and
-  `src/calendar.js`; `cfg=rss` and the HTML page stay on hebcal-web;
+  `src/calendar.js`; the HTML page stays on hebcal-web;
+- the **RSS feeds** — `/shabbat?cfg=r`, `/hebcal?cfg=rss`, `/sedrot/*.xml`,
+  `/etc/hdate-*.xml`, `/etc/{dafyomi,myomi}-*.xml` — ported from
+  `src/rss.js`, `src/rssCommon.js`, `src/parshaRss.js`, `src/dafYomiRss.js`,
+  `hdateXml` in `src/hdate.js` and their views;
 - the **fridge page** — `www.hebcal.com/shabbat/fridge.cgi`, a year of
   candle-lighting times as an HTML page or `cfg=csv`, ported from
   `src/fridge.js` and `views/fridge.ejs`. It is the one HTML page here;
@@ -344,6 +348,30 @@ this is an addition rather than a parity target. `ceilMinute` /
 | `omerObj` | the classic API's `omer` member; the words from hebcal-go's `OmerEvent.AnaBekoachWord` etc. (`@hebcal/core` `omer.ts`) |
 | `isoWithOffset` | `Zmanim.formatISOWithTimeZone()` / `timeZoneOffset()` |
 | `LeyningRange` | the events `getLeyningForHoliday()` would answer for |
+
+## `pkg/rss/`, `internal/service/rssfeed/`, `internal/handler/rss.go` — `src/rss.js`, `src/rssCommon.js`, `src/parshaRss.js`, `src/dafYomiRss.js`, `src/hdate.js`
+
+| Go | JS source |
+|---|---|
+| `rss.Channel`, `rss.Item`, `rss.Marshal` | the RSS 2.0 skeleton in `eventsToRss2()` (`src/rss.js`), `views/hdate-xml.ejs`, `views/dafyomi-rss.ejs` |
+| `rss.Date` | `Date.toUTCString()` |
+| `rssfeed.Feed.Channel`, `Copyright`, `Language` | `eventsToRss2()`: title, `localeMap`, copyright year |
+| `rssfeed.Feed.Items`, `item`, `eventEntry`, `learningEntry`, `memo` | `eventToRssItem2()` (`src/rss.js`), `getLinkAndGuid()` (`src/rssCommon.js`), `makeEventMemo`-style memo choice |
+| `rssfeed.HolidayDescription` | `getHolidayDescription()` |
+| `rssfeed.Sedrot`, `SedrotEvents`, `sedrotMemo`, `dayMonthYear` | `parshaRss()` (`src/parshaRss.js`) |
+| `rssfeed.HebrewDate`, `hdateMonthArg` | `hdateXml()` (`src/hdate.js`) + `views/hdate-xml.ejs` |
+| `rssfeed.Learning` | `dafYomiRss()` (`src/dafYomiRss.js`) + `views/dafyomi-rss.ejs` |
+| `handler.sedrotRss`, `handler.etcRss`, `feedDay`, `feedLang`, `writeFeed` | the `/sedrot/*.xml` and `/etc/*.xml` routes in `src/router.js`, `expiresSaturdayNight()`, the midnight `Expires` |
+| `handler.shabbatRSS`, `pubDateOff` | `shabbatApp()`'s `cfg=r` branch (`src/shabbat.js`) |
+| `shabbat.PageQuery`, `havdalahDegAsked` | `makeGeoUrlArgs()` / `urlArgs` for the Shabbat page (`src/urlArgs.js`) |
+| `shabbat.FeedTitle` | `'Shabbat Times for ' + compactLocationName` (`src/shabbat.js`) |
+| `location.GeoQuery` | the location half of `makeGeoUrlArgs()` (also the fridge page's) |
+| `handler.hebcalRSS` | `renderRss()` (`src/hebcal.js`) |
+| `hebcalapi.Request.PageURLs`, `pageQuery`, `orderedQuery` | `urlArgs()` + `urlArgsObj()` over the query `makeHebcalOptions()` rewrote (`src/urlArgs.js`, `src/calendar.js`) |
+| `hebcalapi.Request.Title`, `titleFor` | `getCalendarTitle()` |
+| `download.EventLinkFrom` (non-shortened www.hebcal.com branch) | `appendIsraelAndTracking()` (`@hebcal/rest-api`) |
+| `model.Names.MonthsAfterDay` | dayjs `format('D MMMM')` (genitive in ru, uk, pl) |
+| `jsutil.CleanQueryValue` | `cleanQuery()`'s character strip |
 
 ## `internal/service/fridge/`, `internal/handler/fridge.go` — `src/fridge.js`, `views/fridge.ejs`
 

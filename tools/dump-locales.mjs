@@ -22,6 +22,7 @@ await importFromWeb('src/dayjs-locales.js');
 const out = {};
 for (const lc of locales) {
   const months = [];
+  const monthsAfterDay = [];
   const monthsShort = [];
   const weekdays = [];
   for (let m = 0; m < 12; m++) {
@@ -29,13 +30,15 @@ for (const lc of locales) {
     // spelling a page title wants.
     const d = dayjs(new Date(2026, m, 15)).locale(lc);
     months.push(d.format('MMMM'));
+    // after a day number some locales decline the month ("15 ноября")
+    monthsAfterDay.push(d.format('D MMMM').replace(/^15 /, ''));
     monthsShort.push(d.format('MMM'));
   }
   const sunday = dayjs('2026-01-04').locale(lc); // a Sunday
   for (let i = 0; i < 7; i++) {
     weekdays.push(sunday.add(i, 'day').format('dddd'));
   }
-  out[lc] = {months, monthsShort, weekdays};
+  out[lc] = {months, monthsAfterDay, monthsShort, weekdays};
 }
 
 if (!process.argv.includes('--go')) {
@@ -60,8 +63,11 @@ const lines = [
   'type CalendarNames struct {',
   '\t// Months are the full Gregorian month names used in a page title.',
   '\tMonths [12]string',
+  '\t// MonthsAfterDay are the same names as written after a day number',
+  '\t// ("29 ноября"), declined where the language declines them.',
+  '\tMonthsAfterDay [12]string',
   '\t// MonthsShort are the abbreviated names used in the Gregorian date range',
-  '\t// beneath a Hebrew-month title, and the fridge page's date column.',
+  '\t// beneath a Hebrew-month title, and the fridge page\'s date column.',
   '\tMonthsShort [12]string',
   '\t// Weekdays are the column headings, Sunday first.',
   '\tWeekdays [7]string',
@@ -77,6 +83,7 @@ for (const lc of locales) {
   const v = out[lc];
   lines.push(`\t${JSON.stringify(lc)}: {`);
   lines.push(`\t\tMonths:      [12]string{${list(v.months)}},`);
+  lines.push(`\t\tMonthsAfterDay: [12]string{${list(v.monthsAfterDay)}},`);
   lines.push(`\t\tMonthsShort: [12]string{${list(v.monthsShort)}},`);
   lines.push(`\t\tWeekdays:    [7]string{${list(v.weekdays)}},`);
   lines.push('\t},');

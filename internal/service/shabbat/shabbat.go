@@ -103,8 +103,8 @@ func WeekRange(dt model.GregDate, isToday bool, tzid string, now time.Time) (mod
 }
 
 // Options builds the hebcal.Options for the Shabbat week from the
-// request: location, date range, candle-lighting and Havdalah, and the fast
-// start and end times.
+// request: location, date range, candle-lighting and Havdalah, Kiddush
+// Levana, and the fast start and end times.
 func Options(loc *geodb.Location, il bool, start, end model.GregDate,
 	q url.Values) hebcal.Options {
 	zloc := loc.ZmanimLocation()
@@ -121,6 +121,9 @@ func Options(loc *geodb.Location, il bool, start, end model.GregDate,
 	}
 	model.SetCandleHavdalah(&opts, q.Get, location.DefaultCandleMinsFor(loc), loc.IsIsrael())
 	model.SetFastTimes(&opts, q.Get)
+	// The week shows the last night for Kiddush Levana (the Maharil's
+	// reckoning) unless Havdalah is switched off.
+	opts.KiddushLevanaMaharil = !opts.SuppressHavdalah
 	return opts
 }
 
@@ -546,6 +549,8 @@ func categoriesOf(ev event.CalEvent, desc string, flags event.Flags) (string, st
 			return "zmanim", "achilasChametz"
 		case hebcal.BiurChametz:
 			return "zmanim", "biurChametz"
+		case hebcal.KiddushLevana:
+			return "zmanim", "kiddushLevana"
 		}
 	}
 	// special cases

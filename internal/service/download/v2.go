@@ -96,10 +96,10 @@ var (
 	}
 )
 
-// geoKeysToRemove reports which location parameters to drop: `geo` names which
+// GeoKeysToRemove reports which location parameters to drop: `geo` names which
 // one of several location forms in the query is the live one, and the rest are
 // dropped before anything reads them.
-func geoKeysToRemove(geo string) []string {
+func GeoKeysToRemove(geo string) []string {
 	switch geo {
 	case "":
 		return nil
@@ -133,7 +133,7 @@ func allGeoKeysExcept(keep string) []string {
 // spellings. (A rewrite of falsy maj/min/nx/mod/mf/ss to "off" is not needed
 // here: on() already reads "0" and "off" alike as false.)
 func (q v2Query) normalize() {
-	for _, key := range geoKeysToRemove(q["geo"]) {
+	for _, key := range GeoKeysToRemove(q["geo"]) {
 		delete(q, key)
 	}
 	// Havdalah: an explicit tzeit, or an M=off carrying no offset, both mean

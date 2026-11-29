@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/hebcal/hebcal-go/event"
@@ -14,10 +16,15 @@ import (
 	"github.com/hebcal/hebcal-api-go/internal/model"
 	"github.com/hebcal/hebcal-api-go/internal/repository/readings"
 	"github.com/hebcal/hebcal-api-go/internal/service/location"
+	"github.com/hebcal/hebcal-api-go/internal/service/rssfeed"
 	"github.com/hebcal/hebcal-api-go/internal/service/shabbat"
+	"github.com/hebcal/hebcal-api-go/pkg/geodb"
 )
 
-// shabbat implements GET /shabbat (cfg=json only).
+// shabbat implements GET /shabbat: the week's candle-lighting, Havdalah,
+// portion and holidays as classic-API JSON (cfg=json) or an RSS feed (cfg=r).
+// The two read the query and cache the same way; JSON errors are JSON, the
+// feed's plain text.
 func (s *Server) shabbat(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	jsutil.TrimTrailingWhitespace(q)
@@ -32,23 +39,29 @@ func (s *Server) shabbat(w http.ResponseWriter, r *http.Request) {
 		httpx.MethodNotAllowed(w, r.Method, "GET, HEAD, OPTIONS")
 		return
 	}
-	w.Header().Set("Content-Type", httpx.ContentTypeJSON)
-
-	// Scope gate: only cfg=json is implemented (421 on download.hebcal.com).
-	if q.Get("cfg") != "json" {
-		writeUnsupportedCfg(w, r, "Only cfg=json is supported by this endpoint")
+	// Scope gate: the HTML page and the widgets are not ours (421 on
+	// download.hebcal.com).
+	cfg := q.Get("cfg")
+	if cfg != "json" && cfg != "r" {
+		writeUnsupportedCfg(w, r, "Only cfg=json and cfg=r are supported by this endpoint")
 		return
+	}
+	writeError := httpx.WriteJSONError
+	if cfg == "r" {
+		writeError = httpx.WritePlainError
+	} else {
+		w.Header().Set("Content-Type", httpx.ContentTypeJSON)
 	}
 	leyningParam := q.Get("leyning")
 	leyningOff := leyningParam == "off" || leyningParam == "0"
 	if s.DB == nil {
-		httpx.WriteJSONError(w, dbUnavailable())
+		writeError(w, dbUnavailable())
 		return
 	}
 
 	loc, err := location.FromQuery(s.DB, q)
 	if err != nil {
-		httpx.WriteJSONError(w, err)
+		writeError(w, err)
 		return
 	}
 	if loc == nil {
@@ -58,21 +71,21 @@ func (s *Server) shabbat(w http.ResponseWriter, r *http.Request) {
 			loc = s.DB.LookupGeoname(5128581)
 		}
 		if loc == nil {
-			httpx.WriteJSONError(w, model.BadRequest("Location is required"))
+			writeError(w, model.BadRequest("Location is required"))
 			return
 		}
 	}
 
 	dt, isToday, err := shabbat.QueryDate(q)
 	if err != nil {
-		httpx.WriteJSONError(w, err)
+		writeError(w, err)
 		return
 	}
 	// A calendar is only served for years the PDF routes would serve; an
 	// explicit date outside that Gregorian range is a 400 here, not an empty
 	// week. "Today" is always in range, so only a requested date is checked.
 	if !isToday && !model.YearIsSupported(dt.Year, false) {
-		httpx.WriteJSONError(w, model.BadRequest("Gregorian year %d out of range", dt.Year))
+		writeError(w, model.BadRequest("Gregorian year %d out of range", dt.Year))
 		return
 	}
 	// One clock reading picks the week; Expires is then derived from that
@@ -80,7 +93,7 @@ func (s *Server) shabbat(w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
 	start, end, err := shabbat.WeekRange(dt, isToday, loc.TimeZoneID, now)
 	if err != nil {
-		httpx.WriteJSONError(w, err)
+		writeError(w, err)
 		return
 	}
 
@@ -91,18 +104,18 @@ func (s *Server) shabbat(w http.ResponseWriter, r *http.Request) {
 	// /shabbat validates the locale and rejects an unknown name; the other
 	// JSON routes accept any lg and quietly fall back to English.
 	if !model.LocaleSupported(lg) {
-		httpx.WriteJSONError(w, model.BadRequest("Locale '%s' not found", lg))
+		writeError(w, model.BadRequest("Locale '%s' not found", lg))
 		return
 	}
 	locale := model.AliasLocale(lg)
 	opts := shabbat.Options(loc, il, start, end, q)
 	events, err := hebcal.HebrewCalendar(&opts)
 	if err != nil {
-		httpx.WriteJSONError(w, model.BadRequest("%s", err.Error()))
+		writeError(w, model.BadRequest("%s", err.Error()))
 		return
 	}
 	if len(events) == 0 {
-		httpx.WriteJSONError(w, model.BadRequest("Bad request: no events"))
+		writeError(w, model.BadRequest("Bad request: no events"))
 		return
 	}
 	// Deliberately after the empty check: asking for Yom Tov only in a week
@@ -139,6 +152,11 @@ func (s *Server) shabbat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if cfg == "r" {
+		s.shabbatRSS(w, r, q, events, loc, il, locale, &opts)
+		return
+	}
+
 	// Torah readings come from the readings-svc sidecar, fetched only once a
 	// body is actually going out. They are part of that body, so a failure
 	// there is a failure of this request rather than something to paper over
@@ -150,7 +168,7 @@ func (s *Server) shabbat(w http.ResponseWriter, r *http.Request) {
 			s.Logger.Warn("leyning lookup failed: " + err.Error())
 			// WriteJSONError drops the validators and freshness set above,
 			// which describe the body we are no longer sending.
-			httpx.WriteJSONError(w, model.Unavailable("Torah reading service is not available"))
+			writeError(w, model.Unavailable("Torah reading service is not available"))
 			return
 		}
 	}
@@ -158,6 +176,47 @@ func (s *Server) shabbat(w http.ResponseWriter, r *http.Request) {
 	hdp := q.Get("hdp") == "1"
 	body := shabbat.Response(events, loc, il, locale, lg, hdp, queryClock(q), leyningByDate)
 	writeShabbatBody(w, q, body)
+}
+
+// shabbatRSS answers cfg=r: the week as an RSS feed. Each item is dated by
+// its event unless pubDate=0, the form the page's own feed link takes.
+func (s *Server) shabbatRSS(w http.ResponseWriter, r *http.Request, q url.Values,
+	events []event.CalEvent, loc *geodb.Location, il bool, locale string, opts *hebcal.Options) {
+	memos, err := s.ICS.TorahMemos(r.Context(), events, il)
+	if err != nil {
+		s.Logger.Warn("torah memo lookup failed: " + err.Error())
+		httpx.WritePlainError(w, model.Unavailable("Torah reading service is not available"))
+		return
+	}
+	page := shabbat.PageQuery(loc, q, opts)
+	feed := &rssfeed.Feed{
+		Locale:       locale,
+		Location:     loc,
+		IL:           il,
+		Clock:        queryClock(q),
+		MainURL:      shabbat.PageURL + "?" + page,
+		EventPubDate: !pubDateOff(q),
+		BuildDate:    model.NowNewYork(),
+		TorahMemos:   memos,
+	}
+	ch := feed.Channel(shabbat.FeedTitle(loc, locale), "",
+		shabbat.PageURL+"?cfg=r&"+page+"&pubDate=0", rssfeed.Language(locale), feed.Items(events, nil))
+	writeRSS(w, ch)
+}
+
+// pubDateOff reads pubDate as a number, the way a loose comparison with 0
+// does: present and empty, or zero.
+func pubDateOff(q url.Values) bool {
+	v, ok := q["pubDate"]
+	if !ok || len(v) == 0 {
+		return false
+	}
+	s := strings.TrimSpace(v[0])
+	if s == "" {
+		return true
+	}
+	f, err := strconv.ParseFloat(s, 64)
+	return err == nil && f == 0
 }
 
 // queryClock reads the h12 override, or event.ClockAuto when the request does

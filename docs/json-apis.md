@@ -1,6 +1,10 @@
 # The JSON APIs
 
-`/converter`, `/zmanim` (`cfg=json`), `/shabbat`, `/geo` and `/complete`. The calendar API (`/hebcal?cfg=json`) has [its own page](calendar-api.md).
+`/converter`, `/zmanim` (`cfg=json`), `/shabbat`, `/geo` and `/complete`. The calendar API (`/hebcal?cfg=json`) has [its own page](calendar-api.md), and `/shabbat?cfg=r`, the RSS form of `/shabbat`, is in [rss.md](rss.md).
+
+`/shabbat` includes the week's **Latest Kiddush Levana** (Maharil's
+opinion, category `zmanim`, subcat `kiddushLevana`) whenever Havdalah is
+on, as the calendar form does.
 
 ## Known differences from hebcal-web
 
@@ -17,6 +21,10 @@
 - `/shabbat` honors `date=` and `start=` as ways of pinning the week;
   hebcal-web reads only `dt=` and `gy`/`gm`/`gd` there and quietly falls
   back to today for the others.
+- `/shabbat` answers an unreadable `dt` (`dt=44352`, `dt=DD/MM/YYYY`) 400;
+  hebcal-web quietly served this week. Kept on purpose.
+- hebcal-web added Kiddush Levana only when the query named a location;
+  here the New York default gets it too.
 - `/shabbat` with `yto=on` and no Yom Tov in the week returns `200` and an
   empty `items` array; hebcal-web applies the filter before its own
   "no events" check and answers `400`.

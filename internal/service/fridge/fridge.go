@@ -16,6 +16,7 @@ import (
 
 	"github.com/hebcal/hebcal-api-go/internal/jsutil"
 	"github.com/hebcal/hebcal-api-go/internal/model"
+	"github.com/hebcal/hebcal-api-go/internal/service/location"
 	"github.com/hebcal/hebcal-api-go/internal/service/shabbat"
 	zmanimsvc "github.com/hebcal/hebcal-api-go/internal/service/zmanim"
 	"github.com/hebcal/hebcal-api-go/pkg/geodb"
@@ -311,32 +312,9 @@ func (c *Calendar) BaseURL(q url.Values) string {
 	loc := c.Location
 	var b strings.Builder
 	b.WriteString("/shabbat/fridge.cgi?")
-	sep := ""
+	b.WriteString(location.GeoQuery(loc, q.Get("city-typeahead"), c.Options.UseElevation))
 	add := func(k, v string) {
-		b.WriteString(sep + k + "=" + url.QueryEscape(v))
-		sep = "&"
-	}
-	switch {
-	case loc.Geo == "zip" && loc.Zip != "":
-		add("zip", loc.Zip)
-	case loc.Geo == "pos" || loc.GeonameID == 0:
-		add("geo", "pos")
-		add("latitude", formatFloat(loc.Latitude))
-		add("longitude", formatFloat(loc.Longitude))
-		if loc.Elevation > 0 {
-			add("elev", strconv.Itoa(loc.Elevation))
-		}
-		add("tzid", loc.TimeZoneID)
-		if name := strings.TrimSpace(q.Get("city-typeahead")); name != "" {
-			add("city-typeahead", name)
-		}
-	default:
-		add("geonameid", strconv.Itoa(loc.GeonameID))
-	}
-	if c.Options.UseElevation {
-		add("ue", "on")
-	} else {
-		add("ue", "off")
+		b.WriteString("&" + k + "=" + url.QueryEscape(v))
 	}
 	if c.IL && !loc.IsIsrael() {
 		add("i", "on")

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 # Compares /hebcal on this service (GO, default :8082) with hebcal-web's (NODE,
-# default :8080), for every cfg this service serves: json, fc, ics, csv, e, e2.
+# default :8080), for every cfg this service serves: json, fc, ics, csv, rss,
+# e, e2 -- and the other RSS feeds: /shabbat?cfg=r, /sedrot/*.xml and
+# /etc/{hdate,dafyomi,myomi}-*.xml.
 #
 #   python3 tools/hebcal-compare.py <file> [result.json]
 #
@@ -30,7 +32,8 @@
 # the links' tracking parameters, the Omer's location UID, LOCATION and alarm) and the
 # e/e2 timestamp; Yom Kippur Katan's emoji, which hebcal-go leaves out; and the
 # series name hebcal-go leaves off a daily-learning title in e/e2.
-import csv, io, json, os, re, sys, urllib.parse, urllib.request, urllib.error, collections
+import csv, datetime, io, json, os, re, sys, urllib.parse, urllib.request, urllib.error, collections
+import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 
 GO = os.environ.get('GO', 'http://127.0.0.1:8082')
@@ -62,7 +65,7 @@ def parse_json(body):
 
 
 STRICT = os.environ.get('STRICT') == '1'
-SERVED = {'json', 'fc', 'ics', 'csv', 'e', 'e2'}
+SERVED = {'json', 'fc', 'ics', 'csv', 'e', 'e2', 'rss'}
 TRACKING = {'us', 'um', 'uc', 'utm_source', 'utm_medium', 'utm_campaign'}
 URL = re.compile(r'https?://[^\s\\"]+')
 
@@ -145,8 +148,49 @@ def parse_e2(body):
         return {'_raw': text[:200]}, []
 
 
+BARE_AMP = re.compile(r'&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)')
+RSS_NS = {'atom': 'http://www.w3.org/2005/Atom', 'geo': 'http://www.w3.org/2003/01/geo/wgs84_pos#'}
+
+
+def parse_rss(body):
+    """An RSS feed as its channel header and items. hebcal-web writes titles
+    and descriptions unescaped, so a bare & is escaped before parsing."""
+    try:
+        root = ET.fromstring(BARE_AMP.sub('&amp;', body).encode('utf-8'))
+    except ET.ParseError as e:
+        return {'_raw': 'XML: %s %s' % (e, body[:200])}, None
+    ch = root.find('channel')
+    if ch is None:
+        return {'_raw': body[:200]}, None
+    head = {}
+    for el in ch:
+        if el.tag == 'item':
+            continue
+        if el.tag == '{%s}link' % RSS_NS['atom']:
+            head['self'] = el.get('href')
+        elif el.tag != 'lastBuildDate':
+            head[el.tag] = (el.text or '').strip()
+    build = (ch.findtext('lastBuildDate') or '').strip()
+    items = []
+    for el in ch.findall('item'):
+        it = {}
+        for f in el:
+            tag = f.tag.replace('{%s}' % RSS_NS['geo'], 'geo:')
+            it[tag] = (f.text or '').strip()
+            if f.tag == 'guid':
+                it['guid.isPermaLink'] = f.get('isPermaLink')
+        # an item dated by the build of its feed changes with every fetch
+        if it.get('pubDate') == build:
+            it['pubDate'] = 'BUILD'
+        it['_rss'] = True
+        items.append(it)
+    return head, items
+
+
 def parse(cfg, body):
     """A body as (header, items) for its format."""
+    if cfg == 'rss':
+        return parse_rss(body)
     if cfg == 'json':
         obj = parse_json(body)
         if not isinstance(obj, dict):
@@ -195,8 +239,16 @@ NOT_LEARNING = {'holiday', 'parashat', 'roshchodesh', 'candles', 'havdalah',
                 'zmanim', 'omer', 'mevarchim', 'molad', 'hebdate'}
 
 
+I_ON = re.compile(r'([?&])i=on(&|$)')
+
+
 def masked(k, x, y):
     """True for a field difference that is a documented divergence."""
+    # RSS: an Israel calendar's links ask for the Israel schedule here even
+    # without a location (hebcal-web reads Israel from the location only)
+    if k == 'link' and '_rss' in x and isinstance(x.get(k), str) and \
+            I_ON.sub(lambda m: m.group(1) if m.group(2) else '', x[k]).rstrip('?&') == y.get(k):
+        return True
     cat = y.get('category') or x.get('category')
     if k == 'leyning' and x.get(k) is None and cat not in NOT_LEARNING:
         return True
@@ -216,8 +268,44 @@ def masked(k, x, y):
     return minute_apart(x.get(k), y.get(k))
 
 
+ANCHOR = re.compile(r'#(\d{8})-(.*)$')
+
+
+def unshift_guid_dates(go, node):
+    """hebcal-web dates an untimed item's guid anchor (and the dt= of an item
+    without a page) by the New York midnight of its day read in the
+    location's zone -- the day before, west of New York. Here they carry the
+    event's own date. An anchor's dates are moved together, so a two-day Rosh
+    Chodesh stays two items."""
+    def dates(items):
+        d = collections.defaultdict(set)
+        for it in items:
+            m = ANCHOR.search(it.get('guid') or '')
+            if m:
+                d[m.group(2)].add(m.group(1))
+        return d
+    def next_day(d):
+        return (datetime.date(int(d[:4]), int(d[4:6]), int(d[6:])) + datetime.timedelta(days=1)).strftime('%Y%m%d')
+    want, have = dates(go), dates(node)
+    shifted = {k for k, v in have.items() if v != want.get(k) and {next_day(d) for d in v} == want.get(k)}
+    dash = lambda d: '%s-%s-%s' % (d[:4], d[4:6], d[6:])
+    for it in node:
+        m = ANCHOR.search(it.get('guid') or '')
+        if not m or m.group(2) not in shifted:
+            continue
+        old = m.group(1)
+        new = next_day(old)
+        for k in ('guid', 'link'):
+            if it.get(k):
+                it[k] = it[k].replace('#' + old + '-', '#' + new + '-').replace('dt=' + dash(old), 'dt=' + dash(new))
+
+
 def item_key(it):
     # what an item is, independent of the fields that may differ
+    if '_rss' in it:
+        # the guid's day and anchor; a title's clock time may be a minute off
+        guid = it.get('guid') or ''
+        return (it.get('category'), guid.split('#')[-1] if '#' in guid else TIME.sub('T', it.get('title') or ''))
     if 'UID' in it:
         start = next((v for k, v in it.items() if k.startswith('DTSTART')), '')
         return (start[:10], it.get('SUMMARY'))
@@ -249,6 +337,8 @@ def classify(a, ia, b, ib):
         b.pop(k, None)
     for k in sorted(set(a) | set(b)):
         if a.get(k) != b.get(k):
+            if not STRICT and k == 'link' and masked(k, dict(a, _rss=1), b):
+                continue
             out.append(('header.' + k, (a.get(k), b.get(k))))
     if ia is None or ib is None:
         if ia != ib:
@@ -278,8 +368,14 @@ def classify(a, ia, b, ib):
 
 
 def query_cfg(path):
-    q = urllib.parse.parse_qs(urllib.parse.urlsplit(path).query)
-    return (q.get('cfg') or [''])[0]
+    u = urllib.parse.urlsplit(path)
+    q = urllib.parse.parse_qs(u.query)
+    cfg = (q.get('cfg') or [''])[0]
+    if u.path.startswith('/shabbat'):
+        return 'rss' if cfg == 'r' else ''
+    if u.path.startswith(('/sedrot/', '/etc/')):
+        return 'rss' if u.path.endswith('.xml') else ''
+    return cfg
 
 
 def compare(path):
@@ -306,6 +402,26 @@ def compare(path):
         if hg.get(h) != hn.get(h):
             out.append(('http.' + h, (hg.get(h), hn.get(h))))
     (a, ia), (b, ib) = parse(cfg, bg), parse(cfg, bn)
+    if not STRICT and re.match(r'/sedrot/(index|israel)-(s|ashkenazi|ashkenazi_romanian)\.xml', path) and ia and ib:
+        # dayjs has no such locale, so hebcal-web names the month in Hebrew
+        for it in ia + ib:
+            it['title'] = re.sub(r' - (\d+) \S+ (\d{4})$', r' - \1 M \2', it.get('title', ''))
+            it['guid'] = re.sub(r'-(\d+)(?:-[a-z]+)?-(\d{4})$', r'-\1-M-\2', it.get('guid', ''))
+    if not STRICT and cfg == 'rss' and ia and ib:
+        unshift_guid_dates(ia, ib)
+    if not STRICT and path.startswith('/shabbat') and ia and ib and \
+            not re.search(r'[?&](geonameid|zip|city|latitude|lat|geo)=', path):
+        # hebcal-web adds Kiddush Levana only for a location the query names,
+        # not for its New York default
+        ia[:] = [it for it in ia if it.get('category') != 'zmanim']
+    if not STRICT and re.match(r'/etc/(dafyomi|myomi)-(s|ashkenazi|ashkenazi_romanian)\.xml', path) and ia and ib:
+        # the same dayjs fallback names the weekday and month in Hebrew there
+        for it in ia + ib:
+            it['description'] = 'DATE'
+    if not STRICT and re.match(r'/etc/hdate-he-x-nonikud\.xml', path, re.I) and ia and ib:
+        # the date in Hebrew letters here, digits and a Hebrew month there
+        for it in ia + ib:
+            it['title'] = it['description'] = 'HEBREW-DATE'
     return path, out + classify(a, ia, b, ib)
 
 
