@@ -24,13 +24,13 @@ func (o OrderedObj) MarshalJSON() ([]byte, error) {
 		if i > 0 {
 			buf.WriteByte(',')
 		}
-		k, err := json.Marshal(kv.Key)
+		k, err := marshal(kv.Key)
 		if err != nil {
 			return nil, err
 		}
 		buf.Write(k)
 		buf.WriteByte(':')
-		v, err := json.Marshal(kv.Val)
+		v, err := marshal(kv.Val)
 		if err != nil {
 			return nil, err
 		}
@@ -43,12 +43,22 @@ func (o OrderedObj) MarshalJSON() ([]byte, error) {
 // Marshal marshals without HTML escaping and without a trailing newline,
 // matching JSON.stringify.
 func Marshal(v interface{}) []byte {
+	b, err := marshal(v)
+	if err != nil {
+		panic(err)
+	}
+	return b
+}
+
+// marshal is Marshal returning its error. OrderedObj's members go through it
+// too: json.Marshal would escape <, > and & inside them ("\u0026"), which
+// the outer encoder's SetEscapeHTML(false) cannot undo.
+func marshal(v interface{}) ([]byte, error) {
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)
 	enc.SetEscapeHTML(false)
 	if err := enc.Encode(v); err != nil {
-		panic(err)
+		return nil, err
 	}
-	b := buf.Bytes()
-	return bytes.TrimSuffix(b, []byte{'\n'})
+	return bytes.TrimSuffix(buf.Bytes(), []byte{'\n'}), nil
 }

@@ -147,7 +147,7 @@ func (s *Server) checkMelacha(w http.ResponseWriter, q url.Values,
 		{Key: "isAssurBemlacha", Val: assur},
 	}
 	body := jsutil.OrderedObj{
-		{Key: "date", Val: now.UTC().Format("2006-01-02T15:04:05.000Z")},
+		{Key: "date", Val: jsutil.ISOString(now)},
 		{Key: "version", Val: config.APIVersion},
 		{Key: "location", Val: locObj},
 		{Key: "status", Val: status},

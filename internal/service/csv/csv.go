@@ -74,6 +74,12 @@ func (s *Service) Prepare(ctx context.Context, u *url.URL) (*Calendar, error) {
 	}
 	missing := download.UnsupportedSeries(msg)
 	params.Opts.NumYears = download.NumYears(msg, params, len(missing))
+	return s.Generate(ctx, params, missing)
+}
+
+// Generate builds the calendar of resolved Params: hebcal-go's events and the
+// readings-svc rows of the daily-learning series in missing.
+func (s *Service) Generate(ctx context.Context, params *download.Params, missing []string) (*Calendar, error) {
 	events, err := download.GenerateCalEvents(params)
 	if err != nil {
 		return nil, model.Internal("render: %s", err.Error())

@@ -1,26 +1,44 @@
-# The calendar API (`/hebcal?cfg=json`)
+# The calendar API (`/hebcal`)
 
 `internal/service/hebcalapi` and `internal/handler/hebcal.go` serve
-www.hebcal.com's `/hebcal?cfg=json`: the calendar the website's form builds,
-as classic-API items. It is a port of `hebcalApp()` / `renderJson()`
+www.hebcal.com's `/hebcal` for `cfg=json` (classic-API items), `fc`
+(FullCalendar.io objects), `ics`, `csv`, and the two old embeddable scripts
+`e` and `e2`. It is a port of `hebcalApp()` and its renderers
 (`src/hebcal.js`), `makeHebcalOptions()` and its range clamp
-(`src/calendar.js`) and `eventToClassicApiObject()` (`@hebcal/rest-api`), and
-it shares almost everything else: events from `download.GenerateCalEvents`,
-the readings-svc learning rows merged by `download.MergeLearning` (also the
-CSV's and the holiday feeds'), candle and Havdalah options from
+(`src/calendar.js`), `eventToClassicApiObject()` (`@hebcal/rest-api`) and
+`eventToFullCalendar()` (`src/fullcalendar.js`). `cfg=rss` and the HTML page
+(no `cfg`) stay on hebcal-web; here they are 501.
+
+**One query parser, the existing renderers.** Every format reads the query
+through `hebcalapi.Parse`. `json`, `fc`, `e` and `e2` are rendered in
+`hebcalapi` from `download.GenerateCalEvents`; `ics` and `csv` are not
+rendered here at all: `Request.DownloadParams` turns the request into the
+`download.Params` a `/v4/` URL decodes to, and the download feeds' own
+`ical.Service` and `csv.Service.Generate` take it from there. So a `/hebcal`
+feed or CSV is written exactly as a download one is -- VTIMEZONE, the
+default colour, the `ical-<title>` tracking campaign, the Omer's location UID
+and nightfall alarm, CSV quoting only where needed, the empty-calendar
+placeholder -- and where that differs from hebcal-web's `/hebcal` output the
+download renderer's way is kept on purpose, not chased byte for byte. The
+rest is shared too: the readings-svc learning rows merged by
+`download.MergeLearning`, candle and Havdalah options from
 `model.SetCandleHavdalah` (also `/shabbat`'s), locations from
 `location.FromQuery`, links from `download.EventLinkFrom`, the molad from
-`shabbat.MoladObj`, and the response through `writeShabbatBody` (JSONP).
-Every other `cfg` (the HTML page, `ics`, `csv`, `rss`, `fc`, `e`, `e2`) stays
-on hebcal-web; here it is a 501.
+`shabbat.MoladObj`, a weekly portion's Torah text for `fc` from
+`ical.Service.TorahMemos` (the feeds' per-year cache), and JSONP for `json`
+through `writeShabbatBody`.
 
-**Measured, not assumed.** `tools/hebcal-json-compare.py` fetches a list of
-URLs from this service and a local hebcal-web and compares status, error
-message, header and every item field, masking the divergences listed below
-(`STRICT=1` shows them). Over a random 20,000 of the ~99,000 distinct
-production URLs in hebcal-web's `w53/hebcal-cfg-json` (November 2026),
-19,911 agree and the rest are those divergences. Run it again before
-changing the package.
+**Measured, not assumed.** `tools/hebcal-compare.py` fetches a list of URLs
+from this service and a local hebcal-web and compares status, error message,
+`Content-Disposition`, header and every item, items matched as sets (no
+format promises an order), masking the divergences listed below (`STRICT=1`
+shows them). November 2026: all 2,356 distinct non-JSON production URLs in
+hebcal-web's w53 logs plus a random 5,000 of the ~99,000 JSON ones -- 7,113
+of the 7,124 served agree, the rest JSON divergences 1, 4, 5 and 6 below;
+and `tools/hebcal-cases.txt` (196 URLs: every `cfg` across locales, Israel,
+24-hour countries, ZIP, lat/long, Hebrew years and months, ranges, learning
+series, subscription titles and errors) agrees throughout. Run it again
+before changing the package.
 
 Things that are not obvious:
 
@@ -42,11 +60,19 @@ Things that are not obvious:
   `/learning` for the eight series without a Go schedule. Either failing is a
   503; `leyning=off` skips the first. **No timed event has a reading**, the
   Chanukah candles included, and **no daily-learning row does**.
+- **Every path beginning `/hebcal`** that no other route claims is this API
+  (`Server.fallback`): `/hebcal/v3/`, `/hebcal.ics`, `/hebcal1/`, as
+  hebcal-web's router matches them. `/hebcal/index.cgi/<name>.<ext>` is the
+  download route. All of it is one latency label, `hebcal-api`.
+- **Errors**: JSON for `json` and `fc`, plain text for the rest (hebcal-web
+  sends an HTML error page there); none is cached.
 - **Years**: no `year` is this year in New York (`model.NowNewYork`). With no
   `year`, `year=now` or `month=now` the answer has a 9-hour `Cache-Control`
-  and an ETag that includes the date; an explicit year or a `start`/`end`
-  gets 7 days. A Gregorian year over 9999 or a Hebrew year
-  over 13760 is a 400; daily learning is dropped outside
+  (6 hours for `ics`) and an ETag that includes the date; an explicit year
+  or a `start`/`end` gets 7 days, and `fc` always does. `ics`, `e` and `e2`
+  answer a year outside `model.YearIsSupported` 410, `No calendar for year
+  N` (`Request.OutOfRange`); `json` and `csv` render it. A Gregorian year
+  over 9999 or a Hebrew year over 13760 is a 400; daily learning is dropped outside
   `model.YearIsSupported`, and links outside Hebrew 5513-6260. A
   `start`/`end` range is capped by the estimated event count (3,600, hard cap
   5,400 events).
@@ -57,7 +83,25 @@ Things that are not obvious:
 - **Hebrew dates link nowhere**, and a zero UTC offset is written `-00:00`
   (`isoWithOffset`), as the classic API always has.
 - **Kiddush Levana has no memo**, as in the CSV.
-- **An unknown `lg` is a 400**, `Locale 'x' not found`, as on `/shabbat`.
+- **An unknown `lg` is a 400**, `Locale 'x' not found`, as on `/shabbat`
+  (hebcal-web adds "; did you forget to import @hebcal/locales?").
+- **`fc`** needs `start` and `end` (400 `Please specify required parameter
+  'start'`). A weekly portion's description is its Torah reading
+  (readings-svc's `/torahMemo`; 503 when it does not answer); anything else
+  has its own memo, else the holiday description in English, else the event
+  it belongs to. Candle-lighting and Havdalah have none.
+- **`ics`** is always a file to save, `hebcal_<year>[h][_<month>]_<place>.ics`
+  (`Request.DownloadFilename`), cut to its first 2,400 events
+  (`Feed.Truncate`, which also names the calendar after what is kept). An
+  empty calendar is the download feeds' one-event placeholder, a 200, where
+  hebcal-web answers 400 `No events`.
+- **`csv`** is the download CSV of the same calendar, saved under the same
+  name with `.csv`.
+- **`e` and `e2`** always cover two years (`LegacyJSYears`; a `start`/`end`
+  range is left as it is). Each line is the event's full title -- with its
+  time for a timed event, except Chanukah's candles, which carry none -- and
+  its page untracked: the full URL in `e`, a path for hebcal.com in `e2`. A
+  Hebrew date links nowhere.
 
 Known differences from hebcal-web (masked by the comparison script):
 
@@ -76,6 +120,18 @@ Known differences from hebcal-web (masked by the comparison script):
 5. Time zones: tzf against geo-tz for a lat/long with no `tzid` (the West
    Bank is Asia/Hebron here, so not Israel: 12-hour clock, no `i=on`), and
    tzdata 2026f (Havana).
-6. Junk: a longitude with trailing garbage is a 400; `/hebcal/v3/` and other
-   suffixed paths are 404; `year=0` is this year; a calendar before
-   Gregorian 100 has holidays without readings.
+6. Junk: a longitude with trailing garbage is a 400; `year=0` is this year;
+   a calendar before Gregorian 100 has holidays without readings; an `end`
+   before `start` is an empty calendar (hebcal-web fails with "Invalid typed
+   array length").
+7. `ics` and `csv` are the download renderers' (see above): PRODID,
+   no X-LOTUS-CHARSET, the default colour, VTIMEZONE, the links' tracking
+   (`uc=ical-…` rather than `us=api&um=icalendar`), the Omer's location UID,
+   LOCATION and alarm, the empty-calendar placeholder; CSV commas kept in a
+   subject or description ([csv.md](csv.md)).
+8. Yom Kippur Katan has no emoji in `fc` (hebcal-go gives it none;
+   @hebcal/core's default is ✡️).
+9. `e`/`e2` daily-learning titles are the brief ones ("Menachot 49", not
+   "Daf Yomi: Menachot 49"; readings-svc's titles for its eight series):
+   hebcal-go's learning events render without the series name. The fix
+   belongs in github.com/hebcal/learning.

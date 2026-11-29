@@ -22,7 +22,7 @@ are in [docs/](docs/); [CLAUDE.md](CLAUDE.md) indexes them.
   Torah readings come from the
   [readings-svc](https://github.com/hebcal/readings-svc) sidecar (see
   [Torah readings](#torah-readings))
-- [**Jewish calendar**](#jewish-calendar) (`/hebcal?cfg=json`) — holidays,
+- [**Jewish calendar**](#jewish-calendar) (`/hebcal?cfg=json|fc|ics|csv|e|e2`) — holidays,
   Torah portions, candle-lighting, daily learning and more for a year, month
   or date range, as classic-API items with their Torah readings
 - [**Geolocation**](#geolocation) (`/geo`) — resolve query parameters to a
@@ -268,7 +268,17 @@ altogether.
   defaults apply; cookies are never read. `mm` (Hebrew-month pages) is
   ignored. Torah readings come from readings-svc like `/shabbat`'s (a 503
   when it does not answer), and so do the eight daily-learning series with no
-  Go schedule. Only `cfg=json` is served: any other `cfg` is 501.
+  Go schedule.
+- The same query with another `cfg`: `fc` is FullCalendar.io event objects
+  (`start` and `end` required); `ics` an iCalendar file and `csv` an Outlook
+  CSV file, rendered as the download feeds are and saved as
+  `hebcal_<year>_<place>.ics|csv` (`ics` holds at most 2,400 events); `e`
+  and `e2` are two old embeddable scripts (`DefineEvent(...)` lines, and
+  `HEBCAL.eraw2`) covering two years. A year outside 1752-2499 (Hebrew
+  5513-6260) is 410 for `ics`, `e` and `e2`. `cfg=rss` and the HTML page
+  (no `cfg`) stay on hebcal-web and are 501 here. Any other path beginning
+  `/hebcal` (`/hebcal/v3/`, `/hebcal.ics`) is the same API, as on the
+  website; `/hebcal/index.cgi/<name>.<ext>` is the download route.
 
 ### Geolocation
 

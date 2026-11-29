@@ -112,6 +112,26 @@ the port was measured with: every year of the window in both calendars, every
 language, the candle-lighting and Havdalah options, ZIP, legacy-city and
 lat/long locations.
 
+## hebcal-compare.py
+
+Compares `/hebcal` -- every `cfg` this service serves (`json`, `fc`, `ics`,
+`csv`, `e`, `e2`) -- with hebcal-web's:
+
+```sh
+python3 tools/hebcal-compare.py tools/hebcal-cases.txt
+```
+
+It expects this service on 8082 with a readings-svc
+(`node ../readings-svc/index.js -s /tmp/readings.sock`, passed as
+`-readings-socket`) and `node src/app-www.js` on 8080 (`GO` and `NODE`
+override them). Each body is parsed by format into a header and items, and
+items are compared as sets, since no format promises an order. A feed and a
+CSV are rendered by the download feeds' renderers here, so the parts those
+write their own way are masked with the other documented divergences (the
+header lists them; `STRICT=1` shows them). `hebcal-cases.txt` varies the
+location, locale, schedule, year and learning series across every `cfg`; a
+list of production URLs works the same way, one path per line.
+
 ## ics-goldens.sh, dump-kl-dates.mjs
 
 `ics-goldens.sh` regenerates `internal/service/ical/testdata` -- the golden feeds

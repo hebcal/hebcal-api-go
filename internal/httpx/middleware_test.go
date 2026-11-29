@@ -345,7 +345,7 @@ func TestRouteLabel(t *testing.T) {
 		"/h/passover": "redir", "/o": "redir", "/s/5786/12": "redir",
 		"/v2/h/abc/x.pdf": "cal-pdf", "/export/x.csv": "cal-csv", "/hebcal/index.cgi/x.ics": "cal-ics",
 		"/v4/abc/x.pdf": "cal-pdf", "/v4/abc/x.csv": "cal-csv", "/v4/abc/x.ics": "cal-ics",
-		"/v4/abc/x.txt": "other", "/v4/": "other", "/hebcal": "hebcal-json",
+		"/v4/abc/x.txt": "other", "/v4/": "other", "/hebcal": "hebcal-api",
 		"/v3/01abc/x.ics": "yahrzeit", "/v2/y/abc/x.ics": "yahrzeit", "/yahrzeit/yahrzeit.cgi/x.ics": "yahrzeit",
 		"/mcp": "mcp", "/holidays/hebcal-2026.pdf": "holiday-pdf",
 		"/converter": "converter", "/converter/": "converter", "/converter/csv": "converter-csv",
@@ -353,7 +353,7 @@ func TestRouteLabel(t *testing.T) {
 		"/zmanim": "zmanim", "/zmanim2": "zmanim", "/sunrs": "zmanim",
 		"/ical/x.ics": "static", "/favicon.ico": "static", "/robots.txt": "static",
 		"/": "other", "/ping": "other", "/shabbatx": "other", "/v2/z": "other",
-		"/hebcalx": "other",
+		"/hebcalx": "hebcal-api", "/hebcal/v3/": "hebcal-api", "/hebcal.ics": "hebcal-api",
 	} {
 		r := httptest.NewRequest("GET", path, nil)
 		if got := routeLabel(r); got != want {

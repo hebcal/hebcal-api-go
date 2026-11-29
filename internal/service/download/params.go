@@ -348,7 +348,20 @@ func setLocation(p *Params, loc *geodb.Location, msg *downloadpb.Download) error
 		zl.Elevation = 0
 	}
 	p.Opts.Location = &zl
-	p.LocationName = zl.Name
+	p.SetLocationNames(loc)
+	p.Opts.CandleLighting = true
+	if loc.IsIsrael() {
+		p.Opts.IL = true
+		applyIsraelCandleMins(&p.Opts, msg.CandleLightingMins != nil, int(msg.GetCandleLightingMins()), location.DefaultCandleMinsFor(loc))
+	}
+	return nil
+}
+
+// SetLocationNames records how a resolved location is named and told apart:
+// its full and short names, the geonameid or ZIP code, the Place a timed
+// event's UID ends with, and its plain-ASCII name.
+func (p *Params) SetLocationNames(loc *geodb.Location) {
+	p.LocationName = loc.Name
 	p.LocationShortName = loc.ShortName()
 	switch {
 	case loc.GeonameID != 0:
@@ -358,7 +371,7 @@ func setLocation(p *Params, loc *geodb.Location, msg *downloadpb.Download) error
 	}
 	p.Place = p.GeoID
 	if p.Place == "" {
-		p.Place = jsutil.MakeAnchor(zl.Name)
+		p.Place = jsutil.MakeAnchor(loc.Name)
 	}
 	if p.CityName == "" {
 		p.CityName = loc.ShortName()
@@ -366,12 +379,6 @@ func setLocation(p *Params, loc *geodb.Location, msg *downloadpb.Download) error
 	// Only the geonames rows carry an asciiname; a ZIP location has none, and
 	// its short name is already ASCII ("Palo Alto", "Washington, DC").
 	p.CityNameAscii = loc.Asciiname
-	p.Opts.CandleLighting = true
-	if loc.IsIsrael() {
-		p.Opts.IL = true
-		applyIsraelCandleMins(&p.Opts, msg.CandleLightingMins != nil, int(msg.GetCandleLightingMins()), location.DefaultCandleMinsFor(loc))
-	}
-	return nil
 }
 
 // majorHolidayMask is what "major holidays" selects. It includes

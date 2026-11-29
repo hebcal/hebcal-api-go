@@ -58,6 +58,13 @@ func (s *Service) torahMemos(ctx context.Context, events []event.CalEvent, il bo
 	return all, nil
 }
 
+// TorahMemos is the Torah reading text of every event among events that has
+// one, from the same per-year cache the feeds use. A *ReadingsError reports a
+// reading that could not be had.
+func (s *Service) TorahMemos(ctx context.Context, events []event.CalEvent, il bool) (TorahMemos, error) {
+	return s.torahMemos(ctx, events, il)
+}
+
 // yearMemos is one Hebrew year's readings, from the cache or readings-svc.
 func (s *Service) yearMemos(ctx context.Context, hyear int, il bool) (TorahMemos, error) {
 	s.cacheOnce.Do(func() {

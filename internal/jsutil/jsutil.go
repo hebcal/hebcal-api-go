@@ -80,6 +80,12 @@ func IsoDateString(gy int, gm time.Month, gd int) string {
 	}
 }
 
+// ISOString formats an instant as JavaScript's Date.prototype.toISOString
+// does: UTC, milliseconds and a Z ("2026-11-29T21:26:56.828Z").
+func ISOString(t time.Time) string {
+	return t.UTC().Format("2006-01-02T15:04:05.000Z")
+}
+
 // SmartApostrophe converts straight apostrophes to U+2019, the same
 // substitution applied to event titles ("Sh'vat" => "Sh’vat").
 func SmartApostrophe(s string) string {

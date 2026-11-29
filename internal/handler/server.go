@@ -194,7 +194,9 @@ func (s *Server) Routes() http.Handler {
 	// disk. Reading a file is cheap, so these hold no download slot.
 	mux.HandleFunc("/ical/", mw.Serve(s.staticICal))
 	mux.HandleFunc("/favicon.ico", mw.Serve(s.favicon))
-	mux.HandleFunc("/", mw.Serve(s.notFound))
+	// Anything else beginning /hebcal -- /hebcal/v3/, /hebcal.ics, /hebcal1/
+	// -- is the calendar API too, as the website has always matched it.
+	mux.HandleFunc("/", mw.Serve(s.fallback))
 	return s.withBackend(forbidDotSegments(mux, mw.Serve(s.forbidden)))
 }
 
@@ -263,6 +265,16 @@ func (s *Server) robots(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", httpx.ContentTypeText)
 	w.Header().Set("Cache-Control", httpx.CacheControl1Day)
 	io.WriteString(w, robotsTxt)
+}
+
+// fallback answers a path no other route claims: the calendar API for any
+// path beginning /hebcal, 404 for the rest.
+func (s *Server) fallback(w http.ResponseWriter, r *http.Request) {
+	if strings.HasPrefix(r.URL.Path, "/hebcal") {
+		s.hebcal(w, r)
+		return
+	}
+	s.notFound(w, r)
 }
 
 func (s *Server) notFound(w http.ResponseWriter, r *http.Request) {

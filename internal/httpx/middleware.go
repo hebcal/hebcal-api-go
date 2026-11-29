@@ -56,7 +56,7 @@ var routeGroups = []struct{ label, prefix string }{
 	{"cal", "/export"},
 	{"cal", "/hebcal/index.cgi"},
 	{"cal", "/v4"},
-	{"hebcal-json", "/hebcal"},
+	{"hebcal-api", "/hebcal"},
 	{"yahrzeit", "/v3"},
 	{"yahrzeit", "/v2/y"},
 	{"yahrzeit", "/yahrzeit/yahrzeit.cgi"},
@@ -79,7 +79,9 @@ var routeGroups = []struct{ label, prefix string }{
 // group (including "/ping", which the caller skips) is "other". A calendar
 // download is labelled by its extension -- "cal-csv", "cal-ics" or "cal-pdf",
 // the same suffixes the download handler dispatches on -- and one with any
-// other extension, which that handler answers 404, is "other".
+// other extension, which that handler answers 404, is "other". The calendar
+// API is "hebcal-api" whatever its format, and on any path beginning /hebcal
+// that no other group claims (/hebcal/v3/, /hebcal.ics), as it is served.
 func routeLabel(r *http.Request) string {
 	path := r.URL.Path
 	label, best := "other", 0
@@ -103,6 +105,9 @@ func routeLabel(r *http.Request) string {
 		default:
 			return "other"
 		}
+	}
+	if label == "other" && strings.HasPrefix(path, "/hebcal") {
+		return "hebcal-api"
 	}
 	return label
 }

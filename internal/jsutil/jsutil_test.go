@@ -167,3 +167,10 @@ func TestQueryUnescape(t *testing.T) {
 		}
 	}
 }
+
+func TestMarshalNoHTMLEscapeInOrderedObj(t *testing.T) {
+	v := []OrderedObj{{{Key: "u&", Val: OrderedObj{{Key: "link", Val: "a?b=1&c=<2>"}}}}}
+	if got, want := string(Marshal(v)), `[{"u&":{"link":"a?b=1&c=<2>"}}]`; got != want {
+		t.Errorf("Marshal = %s, want %s", got, want)
+	}
+}

@@ -144,7 +144,7 @@ func Response(events []event.CalEvent, loc *geodb.Location, il bool, locale, lg 
 	clock event.ClockFormat, leyning map[string][]readings.Item) jsutil.OrderedObj {
 	body := jsutil.OrderedObj{
 		{Key: "title", Val: title(events, loc)},
-		{Key: "date", Val: time.Now().UTC().Format("2006-01-02T15:04:05.000Z")},
+		{Key: "date", Val: jsutil.ISOString(time.Now())},
 		{Key: "version", Val: config.APIVersion},
 		{Key: "location", Val: location.ToPlainObj(loc, true)}, // /shabbat always includes elevation
 	}

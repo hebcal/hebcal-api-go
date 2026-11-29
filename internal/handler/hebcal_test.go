@@ -37,13 +37,91 @@ func TestHebcalGating(t *testing.T) {
 	srv := testServerWithDB(t)
 	for _, path := range []string{
 		"/hebcal?v=1&year=2027",         // no cfg: the HTML page, not ours
-		"/hebcal?v=1&cfg=ics&year=2027", // other formats are not ported
-		"/hebcal?v=1&cfg=e2&year=2027",
+		"/hebcal?v=1&cfg=rss&year=2027", // not ported
 	} {
 		resp, body := get(t, srv, path)
 		if resp.StatusCode != http.StatusNotImplemented {
 			t.Errorf("%s: status = %d, want 501 (%s)", path, resp.StatusCode, body)
 		}
+	}
+}
+
+// Expected bodies below are hebcal-web's answers for the same URLs. Omer
+// days and Hebrew dates have no Torah reading, so no readings-svc is needed.
+func TestHebcalFormats(t *testing.T) {
+	srv := testServerWithDB(t)
+	const q = "?v=1&o=on&start=2026-04-10&end=2026-04-10"
+	for _, c := range []struct {
+		path, ctype, disposition, body string
+	}{
+		{"/hebcal" + q + "&cfg=fc", "application/json", "",
+			`[{"title":"8th day of the Omer","start":"2026-04-10","allDay":true,"className":"omer","hebrew":"עומר יום 8","url":"https://hebcal.com/o/5786/8?us=js&um=fc","emoji":"⑧"}]`},
+		{"/hebcal" + q + "&cfg=e", "text/javascript", "",
+			`DefineEvent(20260410,"8th day of the Omer","https://www.hebcal.com/omer/5786/8","",0,0);`},
+		{"/hebcal" + q + "&cfg=e2", "text/javascript", "",
+			"HEBCAL.eraw2=[\n" + `{"d":20260410,"s":"8th day of the Omer","u":"/omer/5786/8"}];`},
+		{"/hebcal" + q + "&cfg=csv&geonameid=281184", "text/x-csv", `attachment; filename="hebcal_2026_jerusalem.csv"`,
+			"Candle lighting,4/10/2026,18:24,4/10/2026,18:24,false,,4,Jerusalem\r\n"},
+		{"/hebcal" + q + "&cfg=ics&geonameid=281184", "text/calendar", `attachment; filename="hebcal_2026_jerusalem.ics"`,
+			"SUMMARY:8th day of the Omer\r\n"},
+		// every path beginning /hebcal is the calendar API
+		{"/hebcal/v3/" + q + "&cfg=e2", "text/javascript", "", `"s":"8th day of the Omer"`},
+		{"/hebcal.ics" + q + "&cfg=ics", "text/calendar", `attachment; filename="hebcal_2026.ics"`, "SUMMARY:8th day of the Omer"},
+	} {
+		resp, body := get(t, srv, c.path)
+		if resp.StatusCode != 200 {
+			t.Errorf("%s: status = %d (%s)", c.path, resp.StatusCode, body)
+			continue
+		}
+		if ct := resp.Header.Get("Content-Type"); !strings.HasPrefix(ct, c.ctype) {
+			t.Errorf("%s: Content-Type = %q", c.path, ct)
+		}
+		if cd := resp.Header.Get("Content-Disposition"); cd != c.disposition {
+			t.Errorf("%s: Content-Disposition = %q, want %q", c.path, cd, c.disposition)
+		}
+		if cc := resp.Header.Get("Cache-Control"); !strings.Contains(cc, "max-age=604800") {
+			t.Errorf("%s: Cache-Control = %q, want 7 days for a start/end range", c.path, cc)
+		}
+		if !strings.Contains(body, c.body) {
+			t.Errorf("%s: body lacks %q:\n%s", c.path, c.body, body)
+		}
+	}
+}
+
+func TestHebcalFormatErrors(t *testing.T) {
+	srv := testServerWithDB(t)
+	for _, c := range []struct {
+		path   string
+		status int
+		body   string
+	}{
+		{"/hebcal?v=1&cfg=fc&maj=on", 400, `{"error":"Please specify required parameter 'start'"}` + "\n"},
+		{"/hebcal?v=1&cfg=fc&maj=on&start=2026-01-01", 400, `{"error":"If one of 'start' or 'end' is specified, both are required"}` + "\n"},
+		{"/hebcal?v=1&cfg=ics&maj=on&year=3000", 410, "No calendar for year 3000\n"},
+		{"/hebcal?v=1&cfg=e2&maj=on&year=1700", 410, "No calendar for year 1700\n"},
+		{"/hebcal?v=1&cfg=csv&year=abc", 400, "Sorry, invalid year abc\n"},
+		{"/hebcal?v=1&cfg=ics&maj=on&geonameid=999999999", 404, "Sorry, can't find geonameid: 999999999\n"},
+	} {
+		resp, body := get(t, srv, c.path)
+		if resp.StatusCode != c.status || body != c.body {
+			t.Errorf("%s: %d %q, want %d %q", c.path, resp.StatusCode, body, c.status, c.body)
+		}
+		if cc := resp.Header.Get("Cache-Control"); cc != "" {
+			t.Errorf("%s: an error is cached: %q", c.path, cc)
+		}
+	}
+}
+
+// A year=now feed changes when the year does: a short Cache-Control and an
+// ETag that names the day.
+func TestHebcalICSThisYear(t *testing.T) {
+	srv := testServerWithDB(t)
+	resp, body := get(t, srv, "/hebcal?v=1&cfg=ics&o=on")
+	if resp.StatusCode != 200 || !strings.Contains(body, "BEGIN:VEVENT") {
+		t.Fatalf("status %d: %s", resp.StatusCode, body)
+	}
+	if cc := resp.Header.Get("Cache-Control"); cc != "public, max-age=21600, s-maxage=21600" {
+		t.Errorf("Cache-Control = %q", cc)
 	}
 }
 
@@ -84,6 +162,37 @@ func TestHebcalLocationCandles(t *testing.T) {
 		if _, ok := candles["link"]; ok {
 			t.Errorf("candle lighting has a link: %v", candles)
 		}
+	}
+}
+
+// bhb=on adds the three Monday-Thursday-Monday fasts after Sukkot, even
+// with no other holiday category selected; without it there are none.
+func TestHebcalBehab(t *testing.T) {
+	srv := testServerWithDB(t)
+	const q = "/hebcal?v=1&cfg=json&leyning=off&start=2026-10-15&end=2026-10-30"
+	behab := func(path string) []map[string]any {
+		out, _ := hebcalJSON(t, srv, path, 200)
+		var found []map[string]any
+		for _, it := range hebcalItems(t, out) {
+			if it["title"] == "Ta’anit BeHaB" {
+				found = append(found, it)
+			}
+		}
+		return found
+	}
+	got := behab(q + "&bhb=on")
+	if len(got) != 3 {
+		t.Fatalf("bhb=on: %d BeHaB items, want 3: %v", len(got), got)
+	}
+	want := map[string]any{"date": "2026-10-19", "hdate": "8 Cheshvan 5787", "category": "holiday",
+		"subcat": "fast", "title_orig": "Ta'anit BeHaB", "hebrew": "תענית בה״ב"}
+	for k, v := range want {
+		if got[0][k] != v {
+			t.Errorf("bhb=on: first item %s = %v, want %v", k, got[0][k], v)
+		}
+	}
+	if got := behab(q); len(got) != 0 {
+		t.Errorf("no bhb: BeHaB items = %v", got)
 	}
 }
 

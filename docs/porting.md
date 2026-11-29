@@ -19,7 +19,7 @@ A port is done when it matches what production served for the same URL, and
    goldens replaced `app.context.mysql` with a JSON file.
 2. **Sweep many URLs, not a few.** Hand-picked URLs all set the same options.
    Take real URLs from a production access log (`tools/ics-urls.py`,
-   `tools/hebcal-json-compare.py` over a random 20,000) plus a cases file that
+   `tools/hebcal-compare.py` over production `/hebcal` URLs) plus a cases file that
    covers every locale family, Israel, ZIP, legacy `city=`, lat/long (and a
    high-latitude place such as Tromsø), Hebrew years and months, daily learning,
    and both pre-1900 and far-future years. Commit the cases file next to the
@@ -53,6 +53,24 @@ A port is done when it matches what production served for the same URL, and
 - **Legacy URLs are still crawled.** Decode the old spellings (`/v2/`, CGI
   `;`-separated or double-encoded queries, `city=`, degrees/minutes) into the
   current request so there is one code path. Don't add a second decoder.
+
+## Keep the code small: reuse, then libraries, then write it
+
+The goal is the least code to maintain. Before writing anything, look in this
+order:
+
+1. **What this repository already has.** A port of another `cfg` or URL shape
+   should feed the existing renderer (`ical`, `csv`, `download`) rather than
+   grow a second copy; refactor the existing code so it can be called from the
+   new place (split a `Prepare` into decode + `Generate`, export a lookup,
+   parameterise a medium) instead of duplicating it. Shared helpers live in
+   `model` and `jsutil`.
+2. **The Go standard library, or a well-maintained module.** `strings.Join`,
+   not a private `joinSpace`; `slices`, `maps`, `strconv`, `time` before a
+   loop of our own. A small helper that a library already provides is code to
+   maintain for nothing.
+3. Only then a helper here -- in `jsutil` when it is a JavaScript semantic
+   (below), so the next port finds it.
 
 ## JavaScript semantics that are easy to lose
 

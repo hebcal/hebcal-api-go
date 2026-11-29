@@ -9,8 +9,9 @@ more code is ported.
 - the Hebcal.com **REST APIs** — `/converter`, `/zmanim`, `/shabbat`, `/geo`,
   `/complete` — ported from [hebcal-web](https://github.com/hebcal/hebcal-web)'s
   `src/converter.js`, `src/zmanim.js` and `src/shabbat.js`;
-- the **calendar API** — `www.hebcal.com/hebcal?cfg=json`, ported from
-  `src/hebcal.js` and `src/calendar.js`;
+- the **calendar API** — `www.hebcal.com/hebcal?cfg=json|fc|ics|csv|e|e2`
+  (and any other path beginning `/hebcal`), ported from `src/hebcal.js` and
+  `src/calendar.js`; `cfg=rss` and the HTML page stay on hebcal-web;
 - the **fridge page** — `www.hebcal.com/shabbat/fridge.cgi`, a year of
   candle-lighting times as an HTML page or `cfg=csv`, ported from
   `src/fridge.js` and `views/fridge.ejs`. It is the one HTML page here;
@@ -321,6 +322,15 @@ this is an addition rather than a parity target. `ceilMinute` /
 | Go | JS source |
 |---|---|
 | `handler.hebcal` | `hebcalApp()` + `renderJson()` (`src/hebcal.js`); `longCacheCtrl()` for the 7-day / 9-hour Cache-Control; no `processCookieAndQuery` (deliberate) |
+| `Server.fallback` | the router's `rpath.startsWith('/hebcal')` (`src/router.js`) |
+| `handler.hebcalICS`, `Feed.Truncate` | `renderIcal()`: `makeIcalOpts()` + `makeIcalendar()`, `maxEventsIcsSub`; rendered by `internal/service/ical` (the download feeds' renderer) |
+| `handler.hebcalCSV`, `csv.Service.Generate` | `renderCsv()`: `eventsWithParshaToCsv()` (`src/parshaCommon.js`); rendered by `internal/service/csv` |
+| `Request.OutOfRange` | `checkYearRange()` |
+| `Request.DownloadFilename` | `getDownloadFilename()` (`@hebcal/rest-api`) |
+| `Request.DownloadParams`, `download.Params.SetLocationNames` | the options `makeIcalendar()` / `eventToCsv()` read from `makeHebcalOptions()` |
+| `FullCalendar`, `fcEvent`, `fcDescription`, `fcLearning` | `renderFullCalendar()` + `eventToFullCalendar()` (`src/fullcalendar.js`), `makeEventMemo()` (`src/eventMemo.js`) |
+| `ical.Service.TorahMemos`, `TorahMemos.For` | `makeTorahMemoText()` (`src/torahMemo.js`), through readings-svc's `/torahMemo` |
+| `LegacyJS`, `fullTitle`, `shortenURL`, `LegacyJSYears` | `renderLegacyJavascript()`, `shortenUrl()` (`src/common.js`), `options.numYears = 2` |
 | `formDefaults`, `withDefaults` | `hebcalFormDefaults`, minus the cookie |
 | `newQuery` | `cleanQuery()` (`src/cleanQuery.js`) |
 | `Parse`, `parseOptions` | `makeHebcalOptions()` (`src/calendar.js`) |
@@ -330,7 +340,7 @@ this is an addition rather than a parity target. `ceilMinute` /
 | `estimateEventsPerYear`, `maxRangeYears`, `clampRange` | `estimateEventsPerYear()`, `maxRangeYears()`, `clampDateRange()` |
 | `finishYear` | `makeHebcalOptions()`'s year/month → `@hebcal/core` options, `getNumYears()` |
 | `Response`, `title` | `myEventsToClassicApi()` + `eventsToClassicApi()` (`@hebcal/rest-api`), `getCalendarTitle()` |
-| `newItem`, `memo`, `link`, `itemLeyning` | `eventToClassicApiObject()` (`@hebcal/rest-api`), with the readings from readings-svc rather than `getLeyningForHoliday()` / `getLeyningForParshaHaShavua()` |
+| `newItem`, `memo`, `memoIn`, `link`, `learningLink`, `itemLeyning` | `eventToClassicApiObject()` (`@hebcal/rest-api`), with the readings from readings-svc rather than `getLeyningForHoliday()` / `getLeyningForParshaHaShavua()` |
 | `omerObj` | the classic API's `omer` member; the words from hebcal-go's `OmerEvent.AnaBekoachWord` etc. (`@hebcal/core` `omer.ts`) |
 | `isoWithOffset` | `Zmanim.formatISOWithTimeZone()` / `timeZoneOffset()` |
 | `LeyningRange` | the events `getLeyningForHoliday()` would answer for |
@@ -382,10 +392,12 @@ by design). `summary.go` `ShabbatTorahReading` ←
 
 These keep their `JavaScript …` phrasing because the semantics *are* the
 contract (the package is literally named `jsutil`). `ParseInt` / `ParseFloat` /
-`IsoDateString` ← JS `parseInt` / `Number.parseFloat` / `Date.toISOString`.
+`IsoDateString` / `ISOString` ← JS `parseInt` / `Number.parseFloat` /
+`Date.toISOString` (the date part, and the whole instant).
 `SmartApostrophe` ← `@hebcal/core`'s event-title apostrophe. `MakeAnchor` ←
 `@hebcal/rest-api` `makeAnchor()` (CSV filename slug). `json.go` `OrderedObj` ←
-JS object key order (zmanim `ALL_TIMES`, classic-API items, `/geo`). `query.go`
+JS object key order (zmanim `ALL_TIMES`, classic-API items, `/geo`), and
+`Marshal` ← `JSON.stringify` (no HTML escaping, nested objects included). `query.go`
 `QueryGet` / `QueryEmpty` / `IsOn` ← JS `undefined`/falsy conventions and the
 `booleanOpts` loop in `src/calendar.js`. `Unescape` ← JS `unescape()` (the
 Latin-1 second layer of a doubly-encoded legacy query); `QueryUnescape` ←

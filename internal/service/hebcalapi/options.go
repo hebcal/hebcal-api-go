@@ -50,6 +50,11 @@ type Request struct {
 	Leyning bool
 	// HeDateParts is hdp=1.
 	HeDateParts bool
+	// Euro is euro=on: day before month in a CSV's dates.
+	Euro bool
+	// Query is the request's parameters as the options were read from them:
+	// one value each, the form's defaults laid under a query without v=1.
+	Query map[string]string
 
 	yearNow       bool // no year in the URL, or year=now / month=now
 	month         int  // 1-12, or 0
@@ -191,7 +196,7 @@ func Parse(raw url.Values, db *geodb.DB, now time.Time) (*Request, error) {
 	yearOrig, yearOrigSet := raw["year"]
 	monthOrig := raw.Get("month")
 	q := newQuery(raw)
-	r := &Request{}
+	r := &Request{Query: q}
 	if err := r.parseOptions(q, db, now); err != nil {
 		return nil, err
 	}
@@ -332,6 +337,7 @@ func (r *Request) parseOptions(q query, db *geodb.DB, now time.Time) error {
 	o.YomKippurKatan = on["ykk"]
 	o.Molad = on["molad"]
 	r.YomTovOnly = on["yto"]
+	r.Euro = on["euro"]
 	o.UseElevation = on["ue"]
 	o.Yizkor = on["yzkr"]
 	o.ShabbatMevarchim = on["mvch"]

@@ -18,7 +18,6 @@ import (
 	"github.com/hebcal/hebcal-api-go/internal/model"
 	"github.com/hebcal/hebcal-api-go/internal/repository/readings"
 	"github.com/hebcal/hebcal-api-go/internal/service/download"
-	"github.com/hebcal/hebcal-api-go/pkg/downloadpb"
 	"github.com/hebcal/hebcal-api-go/pkg/geodb"
 	"github.com/hebcal/hebcal-api-go/pkg/icalendar"
 )
@@ -85,13 +84,16 @@ func (s *Service) now() time.Time {
 	return time.Now()
 }
 
-// Request is a decoded feed URL.
+// Request is a feed request: the calendar and what its query string says
+// beyond it.
 type Request struct {
-	Msg    *downloadpb.Download
 	Params *download.Params
 	Query  *download.ICSQuery
 	// Missing lists the daily-learning series readings-svc has to supply.
 	Missing []string
+	// GeoPos is a location given by latitude and longitude, whose GEO lines
+	// report the coordinates as the request spelled them.
+	GeoPos bool
 }
 
 // Parse decodes an .ics download URL in any of its shapes. Its errors carry
@@ -109,7 +111,7 @@ func (s *Service) Parse(ctx context.Context, u *url.URL) (*Request, error) {
 	}
 	missing := download.UnsupportedSeries(msg)
 	params.Opts.NumYears = download.NumYears(msg, params, len(missing))
-	return &Request{Msg: msg, Params: params, Query: q, Missing: missing}, nil
+	return &Request{Params: params, Query: q, Missing: missing, GeoPos: msg.GetGeoPos()}, nil
 }
 
 // Variant is what a feed depends on that its URL does not say: the year a
@@ -210,7 +212,7 @@ func (s *Service) options(r *Request, events []event.CalEvent, items []readings.
 	if loc := p.Opts.Location; loc != nil {
 		o.Location = loc
 		o.Latitude, o.Longitude = loc.Latitude, loc.Longitude
-		if lat, long, ok := q.Coordinates(); ok && r.Msg.GetGeoPos() {
+		if lat, long, ok := q.Coordinates(); ok && r.GeoPos {
 			o.Latitude, o.Longitude = lat, long
 		}
 		o.GeoID = p.GeoID
@@ -276,6 +278,14 @@ func (s *Service) Limit(f *Feed) bool {
 	}
 	f.entries = kept
 	return true
+}
+
+// Truncate keeps the feed's first n events; the title names what is kept.
+func (f *Feed) Truncate(n int) {
+	if len(f.entries) > n {
+		f.entries = f.entries[:n]
+		f.span = span{f.entries[0].e.Date, f.entries[n-1].e.Date, n}
+	}
 }
 
 // Marshal writes the feed, stamping every event with the current time. A

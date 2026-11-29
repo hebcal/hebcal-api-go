@@ -283,7 +283,7 @@ func Memo(ev event.CalEvent, o *Options) string {
 			memo = download.RenderSubject(linked, o.Locale, false)
 		}
 	}
-	if torah := torahMemo(ev, flags, o); torah != "" {
+	if torah := o.TorahMemos.For(ev); torah != "" {
 		memo = appendParagraph(memo, torah)
 	}
 	if flags.Has(event.HebrewDate) {
@@ -324,11 +324,12 @@ func ownMemo(ev event.CalEvent, flags event.Flags, o *Options) string {
 const noReading = event.OmerCount | event.ShabbatMevarchim | event.Molad |
 	event.User | event.HebrewDate | download.LearningFlags
 
-func torahMemo(ev event.CalEvent, flags event.Flags, o *Options) string {
+// For is the Torah reading text of an event, "" for one without a reading.
+func (m TorahMemos) For(ev event.CalEvent) string {
 	if !hasReading(ev) {
 		return ""
 	}
-	return o.TorahMemos.lookup(ev.Date(), uidDesc(ev))
+	return m.lookup(ev.Date(), uidDesc(ev))
 }
 
 // hasReading reports whether an event can have a Torah reading to append:

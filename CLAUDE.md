@@ -64,7 +64,7 @@ not, and several record a comparison harness to re-run first.
 | Yahrzeit feeds, Yahrzeit CSV, saved `/v3/` calendars (MySQL) | `internal/service/yahrzeit`, `internal/repository/yahrzeitdb` | [docs/yahrzeit.md](docs/yahrzeit.md) |
 | Zmanim feeds (`/zmanim`, `/zmanim2`, `/sunrs`) | `internal/service/zmanim/feed.go` | [docs/zmanim-feeds.md](docs/zmanim-feeds.md) |
 | Static `/ical/` calendars, static file serving | `internal/service/staticcal`, `cmd/hebcal-static-ical`, `handler.serveStatic` | [docs/static-ical.md](docs/static-ical.md) |
-| Calendar API (`/hebcal?cfg=json`) | `internal/service/hebcalapi` | [docs/calendar-api.md](docs/calendar-api.md) |
+| Calendar API (`/hebcal?cfg=json\|fc\|ics\|csv\|e\|e2`) | `internal/service/hebcalapi`, `internal/handler/hebcal.go` | [docs/calendar-api.md](docs/calendar-api.md) |
 | `/converter`, `/zmanim`, `/shabbat`, `/geo`, `/complete` | `internal/service/{converter,zmanim,shabbat,location}` | [docs/json-apis.md](docs/json-apis.md) |
 | Fridge page | `internal/service/fridge` | [docs/fridge.md](docs/fridge.md) |
 | readings-svc client | `internal/repository/readings` | [docs/readings-svc.md](docs/readings-svc.md) |

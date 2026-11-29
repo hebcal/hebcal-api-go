@@ -61,6 +61,10 @@ func newICSQuery(q v2Query) *ICSQuery {
 	return c
 }
 
+// NewICSQuery reads the feed options from a query string's parameters, one
+// value each.
+func NewICSQuery(q map[string]string) *ICSQuery { return newICSQuery(v2Query(q)) }
+
 // Attachment reports whether the feed is a file to save: anything that is not
 // a subscription.
 func (c *ICSQuery) Attachment() bool { return c.Subscribe == "" }

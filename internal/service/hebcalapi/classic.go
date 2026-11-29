@@ -32,7 +32,7 @@ func Response(r *Request, events []event.CalEvent, learning []readings.Item,
 
 	body := jsutil.OrderedObj{
 		{Key: "title", Val: r.title(items)},
-		{Key: "date", Val: now.UTC().Format("2006-01-02T15:04:05.000Z")},
+		{Key: "date", Val: jsutil.ISOString(now)},
 		{Key: "version", Val: config.APIVersion},
 	}
 	if r.Location != nil {
@@ -154,7 +154,7 @@ func newItem(r *Request, ev event.CalEvent, leyning map[string][]readings.Item) 
 		if ley := itemLeyning(hd, flags, desc, leyning); len(ley) != 0 && !isTimed {
 			obj = append(obj, jsutil.KV{Key: "leyning", Val: ley})
 		}
-		if link := r.link(ev); link != "" {
+		if link := r.link(ev, "api"); link != "" {
 			obj = append(obj, jsutil.KV{Key: "link", Val: link})
 		}
 	}
@@ -193,6 +193,11 @@ func (r *Request) moladMemo(hd hdate.HDate) string {
 
 // memo is the event's own memo, or else its holiday description.
 func (r *Request) memo(ev event.CalEvent, flags event.Flags) string {
+	return r.memoIn(ev, flags, r.Locale)
+}
+
+// memoIn is memo with the holiday description in descLocale.
+func (r *Request) memoIn(ev event.CalEvent, flags event.Flags, descLocale string) string {
 	var s string
 	if kind, _ := hebcal.TimedKindOf(ev); kind == hebcal.KiddushLevana {
 		return "" // its memo, the four reckonings, is for the feeds
@@ -203,16 +208,16 @@ func (r *Request) memo(ev event.CalEvent, flags event.Flags) string {
 		s = model.FixMonthSpelling(event.Memo(ev, r.Locale))
 	}
 	if s == "" {
-		s = download.HolidayDescription(ev, flags, r.Locale, false)
+		s = download.HolidayDescription(ev, flags, descLocale, false)
 	}
 	return norm.NFC.String(s)
 }
 
-// link is the event's page, shortened and tracked: us=js&um=api on
-// hebcal.com's pages, utm_source=hebcal.com&utm_medium=api elsewhere.
+// link is the event's page, shortened and tracked: us=js&um=<medium> on
+// hebcal.com's pages, utm_source=hebcal.com&utm_medium=<medium> elsewhere.
 // Events of years outside the website's range have no page, nor does a
 // Hebrew date.
-func (r *Request) link(ev event.CalEvent) string {
+func (r *Request) link(ev event.CalEvent, medium string) string {
 	// A Hebrew date links nowhere: hebcal-go's converter URL is not used.
 	if r.noLinks || ev.Flags().Has(event.HebrewDate) {
 		return ""
@@ -225,7 +230,7 @@ func (r *Request) link(ev event.CalEvent) string {
 	if u, err := url.Parse(raw); err == nil && u.Host == "www.hebcal.com" {
 		source = "js"
 	}
-	return download.EventLinkFrom(raw, ev.Date().Year(), "", source, "api", r.Opts.IL)
+	return download.EventLinkFrom(raw, ev.Date().Year(), "", source, medium, r.Opts.IL)
 }
 
 // itemLeyning is the reading readings-svc reported for the event: the parsha
@@ -279,8 +284,7 @@ func (r *Request) learningItem(it *readings.Item, hd hdate.HDate) item {
 		obj = append(obj, jsutil.KV{Key: "hebrew", Val: it.Hebrew})
 	}
 	if it.Link != "" {
-		obj = append(obj, jsutil.KV{Key: "link", Val: download.EventLinkFrom(
-			download.CanonicalLearningURL(it.Link), hd.Year(), "", "", "api", false)})
+		obj = append(obj, jsutil.KV{Key: "link", Val: learningLink(it, hd, "api")})
 	}
 	if r.HeDateParts {
 		obj = append(obj, jsutil.KV{Key: "heDateParts", Val: model.MakeHeDateParts(hd)})
@@ -289,6 +293,11 @@ func (r *Request) learningItem(it *readings.Item, hd hdate.HDate) item {
 		obj = append(obj, jsutil.KV{Key: "memo", Val: it.Memo})
 	}
 	return item{hd, obj}
+}
+
+// learningLink is a readings-svc row's page, tracked with medium.
+func learningLink(it *readings.Item, hd hdate.HDate, medium string) string {
+	return download.EventLinkFrom(download.CanonicalLearningURL(it.Link), hd.Year(), "", "", medium, false)
 }
 
 // isoWithOffset writes a time as "2026-11-20T15:46:00-05:00", with a zero
