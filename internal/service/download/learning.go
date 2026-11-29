@@ -4,10 +4,14 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"sort"
 	"time"
 
+	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/hebcal"
 
+	"github.com/hebcal/hebcal-api-go/internal/model"
 	"github.com/hebcal/hebcal-api-go/internal/repository/readings"
 	"github.com/hebcal/hebcal-api-go/internal/webconfig"
 )
@@ -113,4 +117,55 @@ func LearningQueryCode(category string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// MergeLearning renders a calendar's events and the daily-learning rows
+// fetched from readings-svc into one list, in the order a day reads: the
+// Hebrew date first, then hebcal-go's own order (DayPartOf), with each fetched
+// row moved into the learning slot among the series hebcal-go generated
+// (LearningOrder). renderItem may decline a row by returning false.
+func MergeLearning[T any](events []event.CalEvent, items []readings.Item,
+	renderEvent func(event.CalEvent) T,
+	renderItem func(it *readings.Item, hd hdate.HDate) (T, bool)) []T {
+	type row struct {
+		abs    int64
+		rank   hebcal.DayPart
+		series int
+		v      T
+	}
+	rows := make([]row, 0, len(events)+len(items))
+	for _, ev := range events {
+		rank := hebcal.DayPartOf(ev)
+		if ev.Flags().Has(event.HebrewDate) {
+			rank = -1 // the date leads its day
+		}
+		rows = append(rows, row{ev.Date().Abs(), rank, EventLearningOrder(ev), renderEvent(ev)})
+	}
+	for i := range items {
+		day, err := time.Parse(time.DateOnly, items[i].Date)
+		if err != nil {
+			continue
+		}
+		hd := model.HDateOf(day)
+		if v, ok := renderItem(&items[i], hd); ok {
+			rows = append(rows, row{hd.Abs(), hebcal.DayPartLearning, LearningOrder(items[i].Category), v})
+		}
+	}
+	// hebcal-go already orders each day; the stable sort keeps that and moves
+	// the fetched rows into place.
+	sort.SliceStable(rows, func(i, j int) bool {
+		a, b := &rows[i], &rows[j]
+		if a.abs != b.abs {
+			return a.abs < b.abs
+		}
+		if a.rank != b.rank {
+			return a.rank < b.rank
+		}
+		return a.series < b.series
+	})
+	out := make([]T, len(rows))
+	for i := range rows {
+		out[i] = rows[i].v
+	}
+	return out
 }

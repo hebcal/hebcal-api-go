@@ -114,3 +114,33 @@ func categories(in []series) []string {
 	}
 	return out
 }
+
+// LearningFromQuery resolves the daily-learning query parameters ("F",
+// "dps", "dcc", ...) that on reports as set: schedules are the hebcal-go
+// schedule names to put in Options.DailyLearning, in day order; fallback are
+// the EventCategories of the series readings-svc must supply.
+func LearningFromQuery(on func(queryParam string) bool) (schedules, fallback []string) {
+	for i := range learningSchedules {
+		if s := &learningSchedules[i]; on(s.QueryParam) {
+			schedules = append(schedules, s.DailyLearningOptName)
+		}
+	}
+	for i := range fallbackSeries {
+		if s := &fallbackSeries[i]; on(s.QueryParam) {
+			fallback = append(fallback, s.EventCategory)
+		}
+	}
+	return schedules, fallback
+}
+
+// LearningQueryParams lists the query parameter of every daily-learning
+// series, in the file's order.
+func LearningQueryParams() []string {
+	var out []string
+	for i := range allSeries {
+		if allSeries[i].learning() {
+			out = append(out, allSeries[i].QueryParam)
+		}
+	}
+	return out
+}

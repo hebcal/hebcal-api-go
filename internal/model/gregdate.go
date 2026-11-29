@@ -112,9 +112,15 @@ func LoadNewYork() error {
 // TodayNewYork returns the current civil date in the America/New_York
 // timezone; used when the query string omits the date entirely.
 func TodayNewYork() GregDate {
+	return GregDateOf(NowNewYork())
+}
+
+// NowNewYork returns the current instant in the America/New_York timezone,
+// for routes that pick a default year or date with no location of their own.
+func NowNewYork() time.Time {
 	t := time.Now()
 	if nyLoc != nil {
 		t = t.In(nyLoc)
 	}
-	return GregDateOf(t)
+	return t
 }

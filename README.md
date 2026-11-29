@@ -18,6 +18,9 @@ in one process. Much of hebcal-web is not here.
   Torah readings come from the
   [readings-svc](https://github.com/hebcal/readings-svc) sidecar (see
   [Torah readings](#torah-readings))
+- [**Jewish calendar**](#jewish-calendar) (`/hebcal?cfg=json`) — holidays,
+  Torah portions, candle-lighting, daily learning and more for a year, month
+  or date range, as classic-API items with their Torah readings
 - [**Geolocation**](#geolocation) (`/geo`) — resolve query parameters to a
   location
 - [**Geo autocomplete**](#geo-autocomplete) (`/complete`) — city/ZIP typeahead
@@ -246,6 +249,22 @@ altogether.
   (`Date,Parsha,Candles,Havdalah`).
 - The page is HTML rendered with `html/template`, and carries a minimal
   `Content-Security-Policy` with a fresh nonce for its one inline script. Errors are plain text.
+
+### Jewish calendar
+
+- `GET|HEAD /hebcal?cfg=json&v=1&…` — the calendar the hebcal.com form
+  builds, as classic-API items (`title`, `date`, `hdate`, `category`,
+  `leyning`, `link`, `memo`, …). It takes the form's parameters: `year` (or
+  `now`) with `yt=G|H` and an optional `month`, or `start`+`end`; holiday
+  categories (`maj`, `min`, `mod`, `nx`, `mf`, `ss`), `s` for the weekly
+  portion, `o` Omer, `d`/`D` Hebrew dates, the daily-learning codes
+  (`dafyomi`/`F`, `myomi`, `dr1`, `dps`, …), a location (`geonameid`, `zip`,
+  `city`, `latitude`/`longitude`/`tzid`) with `c`, `b`, `m`/`M`/`td`, `lg`, and
+  `leyning=off`, `hdp=1`, `callback` (JSONP). Without `v=1` the form's
+  defaults apply; cookies are never read. `mm` (Hebrew-month pages) is
+  ignored. Torah readings come from readings-svc like `/shabbat`'s (a 503
+  when it does not answer), and so do the eight daily-learning series with no
+  Go schedule. Only `cfg=json` is served: any other `cfg` is 501.
 
 ### Geolocation
 
@@ -624,6 +643,7 @@ internal/
     zmanim/                /zmanim halachic times and date resolution, and
                            the /zmanim, /zmanim2 and /sunrs iCalendar feeds
     shabbat/               /shabbat calendar, candle options, item rendering
+    hebcalapi/             /hebcal?cfg=json: form options and classic-API items
     fridge/                /shabbat/fridge.cgi: a year of candle-lighting
                            times as an HTML page (html/template) or CSV
     complete/              /complete result serialization

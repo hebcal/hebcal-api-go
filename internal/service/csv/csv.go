@@ -13,7 +13,6 @@ import (
 	"context"
 	"encoding/csv"
 	"net/url"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -94,56 +93,13 @@ func (s *Service) Prepare(ctx context.Context, u *url.URL) (*Calendar, error) {
 	return cal, nil
 }
 
-// row is one rendered line, with the keys that put it in calendar order.
-type row struct {
-	abs  int64
-	rank hebcal.DayPart
-	// series orders the learning rows within the learning slot.
-	series int
-	line   []string
-}
-
 // Render writes the whole CSV document: the byte order mark, the header row,
 // and one row per event, each line ending in CRLF.
 func Render(cal *Calendar) []byte {
 	p := cal.Params
-	rows := make([]row, 0, len(cal.Events)+len(cal.Learning))
-	for _, ev := range cal.Events {
-		rank := hebcal.DayPartOf(ev)
-		if ev.Flags().Has(event.HebrewDate) {
-			rank = -1 // the date leads its day
-		}
-		rows = append(rows, row{
-			abs:    ev.Date().Abs(),
-			rank:   rank,
-			series: download.EventLearningOrder(ev),
-			line:   eventToCSV(ev, p),
-		})
-	}
-	for i := range cal.Learning {
-		it := &cal.Learning[i]
-		if day, err := time.Parse("2006-01-02", it.Date); err == nil {
-			hd := model.HDateOf(day)
-			rows = append(rows, row{abs: hd.Abs(), rank: hebcal.DayPartLearning,
-				series: download.LearningOrder(it.Category), line: learningToCSV(it, hd, p)})
-		}
-	}
-	// hebcal-go already orders each day by time of day; the stable sort keeps
-	// that and moves the fetched learning rows into place in the learning slot.
-	sort.SliceStable(rows, func(i, j int) bool {
-		if rows[i].abs != rows[j].abs {
-			return rows[i].abs < rows[j].abs
-		}
-		if rows[i].rank != rows[j].rank {
-			return rows[i].rank < rows[j].rank
-		}
-		return rows[i].series < rows[j].series
-	})
-
-	lines := make([][]string, len(rows))
-	for i, r := range rows {
-		lines[i] = r.line
-	}
+	lines := download.MergeLearning(cal.Events, cal.Learning,
+		func(ev event.CalEvent) []string { return eventToCSV(ev, p) },
+		func(it *readings.Item, hd hdate.HDate) ([]string, bool) { return learningToCSV(it, hd, p), true })
 	return Document(lines)
 }
 

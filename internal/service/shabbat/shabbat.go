@@ -119,73 +119,9 @@ func Options(loc *geodb.Location, il bool, start, end model.GregDate,
 		Start:            hdate.FromProlepticGregorian(start.Year, start.Month, start.Day),
 		End:              hdate.FromProlepticGregorian(end.Year, end.Month, end.Day),
 	}
-	setCandleOptions(&opts, q, loc)
+	model.SetCandleHavdalah(&opts, q.Get, location.DefaultCandleMinsFor(loc), loc.IsIsrael())
 	model.SetFastTimes(&opts, q.Get)
 	return opts
-}
-
-// setCandleOptions resolves b, m, M and td into o's candle-lighting and
-// Havdalah fields, applying the request's precedence rules together with the
-// /shabbat default. HavdalahMins and HavdalahDeg come out mutually exclusive,
-// and m=0 -- no Havdalah at all -- sets SuppressHavdalah, since a zero
-// HavdalahMins means "use the default tzeit"; likewise b=0 -- candle-lighting
-// at sunset itself -- sets CandleLightingAtSunset, since a zero
-// CandleLightingMins means "use the default offset".
-func setCandleOptions(o *hebcal.Options, q url.Values, loc *geodb.Location) {
-	mStr, tdStr := q.Get("m"), q.Get("td")
-	mIsOn := mStr == "on" // the lowercase spelling of M=on
-	if mIsOn {
-		mStr = ""
-	}
-	// default to tzeit when the request names no preference
-	havdalahTzeit := mIsOn || jsutil.IsOn(q.Get("M")) ||
-		(q.Get("M") == "" && mStr == "" && tdStr == "")
-	// with both degrees and fixed minutes, M disambiguates
-	if tdStr != "" && mStr != "" {
-		if havdalahTzeit || q.Get("M") == "" {
-			mStr = ""
-		} else {
-			tdStr = ""
-		}
-	}
-	// degrees override M=on (legacy 8.5) and m=<minutes>; a zero or
-	// unparsable td is ignored
-	if tdStr != "" {
-		if deg, err := jsutil.ParseFloat(tdStr); err == nil && deg != 0 {
-			o.HavdalahDeg = deg
-			havdalahTzeit = false
-			mStr = ""
-		}
-	}
-	if havdalahTzeit {
-		o.HavdalahDeg = 8.5 // 3 small stars
-		mStr = ""
-	}
-	if mStr != "" {
-		if m, ok := jsutil.ParseInt(mStr); ok {
-			if m == 0 {
-				// zero minutes means no havdalah at all
-				o.SuppressHavdalah = true
-			} else {
-				o.HavdalahMins = m
-			}
-		}
-	}
-	if o.HavdalahMins == 0 && o.HavdalahDeg == 0 {
-		// nothing survived; fall back on tzeit, whose own default is
-		// 8.5 degrees
-		o.HavdalahDeg = 8.5
-	}
-
-	// candle-lighting minutes before sunset. In Israel an absent b -- or the
-	// b=18 that the web form submits by default -- yields the local custom.
-	o.CandleLightingMins = location.DefaultCandleMinsFor(loc)
-	if b, ok := jsutil.ParseInt(q.Get("b")); ok {
-		if !(loc.IsIsrael() && b == location.DefaultCandleMins && o.CandleLightingMins != location.DefaultCandleMins) {
-			o.CandleLightingMins = b
-		}
-	}
-	o.CandleLightingAtSunset = o.CandleLightingMins == 0
 }
 
 // FilterYomTovOnly keeps only the Yom Tov days, for yto=on. The filter is
@@ -318,7 +254,7 @@ func item(ev event.CalEvent, loc *geodb.Location, il bool, locale, lg string, hd
 	}
 
 	if flags.Has(event.Molad) {
-		item = append(item, jsutil.KV{Key: "molad", Val: moladObj(hd)})
+		item = append(item, jsutil.KV{Key: "molad", Val: MoladObj(hd)})
 	}
 
 	if hdp && !isTimed {
@@ -381,8 +317,9 @@ func announcedMolad(hd hdate.HDate) (molad.Molad, string) {
 	return molad.New(hyear, monNext), model.MonthNameEn(monNext, hyear)
 }
 
-// moladObj builds the `molad` member of a molad announcement item.
-func moladObj(hd hdate.HDate) jsutil.OrderedObj {
+// MoladObj builds the `molad` member of a molad announcement item: the molad
+// of the month announced on hd.
+func MoladObj(hd hdate.HDate) jsutil.OrderedObj {
 	m, monthEn := announcedMolad(hd)
 	return jsutil.OrderedObj{
 		{Key: "hy", Val: hd.Year()},

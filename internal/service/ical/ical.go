@@ -347,13 +347,9 @@ func hasReading(ev event.CalEvent) bool {
 // subscriber.
 func uidDesc(ev event.CalEvent) string {
 	if ev.Flags().HasAny(download.LearningFlags) {
-		// A reading without its series name, and for Tanakh Yomi without its
-		// verses: "Bava Batra 21", "Daniel Seder 1".
-		desc := ev.Basename()
-		if download.EventCategories(ev)[0] == "tanakhYomi" {
-			desc, _, _ = strings.Cut(desc, " (")
-		}
-		return desc
+		// A reading without its series name: "Bava Batra 21",
+		// "Daniel Seder 1".
+		return ev.Basename()
 	}
 	if ev.Flags().Has(event.HebrewDate) {
 		return model.HDateString(ev.Date()) // "30 Av 5786"

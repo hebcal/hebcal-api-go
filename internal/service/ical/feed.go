@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/url"
-	"sort"
 	"strconv"
 	"sync"
 	"time"
@@ -12,7 +11,6 @@ import (
 	lru "github.com/hashicorp/golang-lru/v2"
 	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
-	"github.com/hebcal/hebcal-go/hebcal"
 	"github.com/twmb/murmur3"
 	"golang.org/x/sync/singleflight"
 
@@ -126,11 +124,8 @@ func (r *Request) Attachment() bool { return r.Query.Attachment() }
 
 // entry is one event with the keys that put it in calendar order.
 type entry struct {
-	abs  int64
-	rank hebcal.DayPart
-	// series orders the learning rows within the learning slot.
-	series int
-	e      icalendar.Event
+	abs int64 // the day, for cutting a subscription to length
+	e   icalendar.Event
 }
 
 // Feed is a calendar's events, resolved and in order.
@@ -181,33 +176,12 @@ func (s *Service) Generate(ctx context.Context, r *Request) (*Feed, error) {
 	opt.TorahMemos = memos
 
 	f := &Feed{req: r, opts: opt}
-	f.entries = make([]entry, 0, len(events)+len(items))
-	for _, ev := range events {
-		rank := hebcal.DayPartOf(ev)
-		if ev.Flags().Has(event.HebrewDate) {
-			rank = -1 // the date leads its day
-		}
-		f.entries = append(f.entries, entry{ev.Date().Abs(), rank, download.EventLearningOrder(ev), Event(ev, opt)})
-	}
-	for i := range items {
-		if e, ok := LearningItem(&items[i], opt); ok {
-			day, _ := time.Parse(time.DateOnly, items[i].Date)
-			f.entries = append(f.entries, entry{model.HDateOf(day).Abs(), hebcal.DayPartLearning,
-				download.LearningOrder(items[i].Category), e})
-		}
-	}
-	// hebcal-go orders each day already; the stable sort keeps that and moves
-	// the fetched learning rows into place in the learning slot.
-	sort.SliceStable(f.entries, func(i, j int) bool {
-		a, b := &f.entries[i], &f.entries[j]
-		if a.abs != b.abs {
-			return a.abs < b.abs
-		}
-		if a.rank != b.rank {
-			return a.rank < b.rank
-		}
-		return a.series < b.series
-	})
+	f.entries = download.MergeLearning(events, items,
+		func(ev event.CalEvent) entry { return entry{ev.Date().Abs(), Event(ev, opt)} },
+		func(it *readings.Item, hd hdate.HDate) (entry, bool) {
+			e, ok := LearningItem(it, opt)
+			return entry{hd.Abs(), e}, ok
+		})
 	if n := len(f.entries); n > 0 {
 		f.span = span{f.entries[0].e.Date, f.entries[n-1].e.Date, n}
 	}
@@ -298,7 +272,7 @@ func (s *Service) Limit(f *Feed) bool {
 			Description: "Your Hebcal calendar subscription exceeded the maximum number of events and has been truncated. " +
 				"Visit https://www.hebcal.com/home/1398/number-of-years-in-calendar-feed-subscriptions to learn more about the feed length limit.",
 		}
-		kept = append(kept, entry{last, 0, 0, notice})
+		kept = append(kept, entry{last, notice})
 	}
 	f.entries = kept
 	return true

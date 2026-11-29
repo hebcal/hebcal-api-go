@@ -60,10 +60,10 @@ func TestEventLink(t *testing.T) {
 func TestDoubledParshaShortensWithSuffix(t *testing.T) {
 	single := eventLink("https://www.hebcal.com/sedrot/vayakhel-20260314", 5786, "", false)
 	doubled := eventLink("https://www.hebcal.com/sedrot/vayakhel-pekudei-20260314", 5786, "", false)
-	if !strings.HasSuffix(single, "/22") {
+	if !strings.HasSuffix(linkPath(single), "/22") {
 		t.Errorf("single parsha = %q, want it to end in /22", single)
 	}
-	if !strings.HasSuffix(doubled, "/22d") {
+	if !strings.HasSuffix(linkPath(doubled), "/22d") {
 		t.Errorf("doubled parsha = %q, want it to end in /22d", doubled)
 	}
 }
@@ -161,7 +161,7 @@ func TestAchreiMotKedoshimFallsBackToTheLongForm(t *testing.T) {
 	// The undoubled portion still shortens, which is what makes the fallback
 	// specific to this one name rather than a general failure.
 	single := eventLink("https://www.hebcal.com/sedrot/achrei-mot-20270501", 5787, "", false)
-	if !strings.HasSuffix(single, "/29") {
+	if !strings.HasSuffix(linkPath(single), "/29") {
 		t.Errorf("single Achrei Mot = %q, want it to end in /29", single)
 	}
 }
@@ -235,4 +235,19 @@ func TestIsraelParameterIsSetNotAppended(t *testing.T) {
 // against.
 func eventLink(rawURL string, hyear int, campaign string, il bool) string {
 	return EventLink(rawURL, hyear, campaign, "document", il)
+}
+
+// linkPath is a link's path, without the tracking query.
+func linkPath(link string) string {
+	path, _, _ := strings.Cut(link, "?")
+	return path
+}
+
+// With no campaign at all -- the JSON API's links -- a hebcal.com link
+// records its source and medium.
+func TestEventLinkWithoutCampaign(t *testing.T) {
+	got := EventLinkFrom("https://www.hebcal.com/holidays/pesach-2027", 5787, "", "js", "api", true)
+	if want := "https://hebcal.com/h/pesach-2027?i=on&us=js&um=api"; got != want {
+		t.Errorf("EventLinkFrom() = %q, want %q", got, want)
+	}
 }

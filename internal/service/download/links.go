@@ -132,7 +132,8 @@ func EventLinkFrom(rawURL string, hyear int, campaign, source, medium string, il
 	}
 
 	var us, um string
-	if campaign != "" && !strings.HasPrefix(campaign, "ical-") && !strings.HasPrefix(campaign, "pdf-") {
+	// No campaign at all (the JSON API's links) records source and medium too.
+	if campaign == "" || (!strings.HasPrefix(campaign, "ical-") && !strings.HasPrefix(campaign, "pdf-")) {
 		us, um = source, medium
 	}
 	u.RawQuery = appendParams(q.Encode(), [2]string{"us", us}, [2]string{"um", um}, [2]string{"uc", campaign})
