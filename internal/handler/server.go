@@ -123,11 +123,16 @@ func (s *Server) Routes() http.Handler {
 	// paths, are download.hebcal.com's zmanim iCalendar feeds. The `.ics`
 	// spellings are aliases of the same feeds; no trailing slash is served.
 	mux.HandleFunc("/zmanim", mw.Serve(s.zmanim))
-	mux.HandleFunc("/zmanim2", mw.Serve(s.DownloadLimiter.Wrap(s.zmanimFeed)))
-	mux.HandleFunc("/sunrs", mw.Serve(s.DownloadLimiter.Wrap(s.zmanimFeed)))
-	mux.HandleFunc("/zmanim.ics", mw.Serve(s.DownloadLimiter.Wrap(s.zmanimFeed)))
-	mux.HandleFunc("/zmanim2.ics", mw.Serve(s.DownloadLimiter.Wrap(s.zmanimFeed)))
-	mux.HandleFunc("/sunrs.ics", mw.Serve(s.DownloadLimiter.Wrap(s.zmanimFeed)))
+	limited := func(h http.HandlerFunc) http.HandlerFunc {
+		return mw.Serve(s.DownloadLimiter.Wrap(h))
+	}
+	// Zmanim and Sun rise/set iCalendar feeds
+	zmanimFeed := limited(s.zmanimFeed)
+	mux.HandleFunc("/zmanim2", zmanimFeed)
+	mux.HandleFunc("/sunrs", zmanimFeed)
+	mux.HandleFunc("/zmanim.ics", zmanimFeed)
+	mux.HandleFunc("/zmanim2.ics", zmanimFeed)
+	mux.HandleFunc("/sunrs.ics", zmanimFeed)
 	mux.HandleFunc("/shabbat", mw.Serve(s.shabbat))
 	mux.HandleFunc("/shabbat/", mw.Serve(s.shabbat))
 	// The printable year of candle-lighting times, an HTML page (or cfg=csv)
@@ -164,9 +169,6 @@ func (s *Server) Routes() http.Handler {
 	// roughly half a PDF in CPU, so it holds a slot like any other request.
 	// Wrapped inside mw.Serve so a shed 429 is still logged and counted like
 	// any other response.
-	limited := func(h http.HandlerFunc) http.HandlerFunc {
-		return mw.Serve(s.DownloadLimiter.Wrap(h))
-	}
 	calendar := limited(s.download)
 	mux.HandleFunc("/v2/", calendar)
 	mux.HandleFunc("/v4/", calendar)
