@@ -209,7 +209,7 @@ func TestSedrotRSS(t *testing.T) {
 	}
 	it := f.Items[0]
 	if it.Title != "Parashat Miketz - 12 December 2026" ||
-		it.GUID != "https://www.hebcal.com/sedrot/miketz-20261212#20261212-parashat-miketz-12-december-2026" ||
+		it.GUID != "https://www.hebcal.com/sedrot/miketz-20261212" || // the dated page needs no anchor
 		it.Link != "https://hebcal.com/s/5787/10?us=sedrot-diaspora&um=rss" ||
 		it.PubDate != "Sat, 12 Dec 2026 12:00:00 GMT" ||
 		!strings.HasPrefix(it.Description, "<p>Mikketz") ||
@@ -222,7 +222,6 @@ func TestSedrotRSS(t *testing.T) {
 	if len(f.Items) != 1 || !strings.HasSuffix(f.Items[0].Title, " - 12 декабря 2026") {
 		t.Errorf("ru = %+v", f.Items)
 	}
-
 	for path, status := range map[string]int{
 		"/sedrot/index-xx.xml": http.StatusNotFound,
 		"/sedrot/grid":         http.StatusNotFound, // the website's page
@@ -256,12 +255,13 @@ func TestEtcRSS(t *testing.T) {
 	_, f = getRSS(t, srv, "/etc/dafyomi-en.xml?dt=2026-11-29")
 	want = feedItem{
 		Title:       "Arachin 12",
-		Link:        "https://www.sefaria.org/Arakhin.12a?lang=bi",
+		Link:        "https://www.sefaria.org/Arakhin.12a?lang=bi&utm_source=hebcal.com&utm_medium=rss",
 		GUID:        "https://www.hebcal.com/etc/dafyomi-en.xml?dt=2026-11-29",
 		Description: "Sunday, 29 November 2026",
 		PubDate:     f.LastBuildDate,
 	}
-	if f.Title != "Daf Yomi - Hebcal" || len(f.Items) != 1 || f.Items[0] != want {
+	if f.Title != "Daf Yomi - Hebcal" || f.Link != "https://www.sefaria.org/daf-yomi?utm_source=hebcal.com&utm_medium=rss" ||
+		len(f.Items) != 1 || f.Items[0] != want {
 		t.Errorf("dafyomi = %+v", f)
 	}
 

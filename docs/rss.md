@@ -21,14 +21,17 @@ A reader keys an item on its `guid`, so a changed guid shows the item again
 as new. The guids therefore match what hebcal-web served, with the
 deliberate exceptions listed below:
 
-- an event with a page: that page's URL (`https://www.hebcal.com/holidays/chanukah-2026`,
-  `/sedrot/miketz-20261212`), untracked, then `#YYYYMMDD-<anchor>`;
-- an event without one (candle-lighting, Havdalah, Mevarchim, the molad, a
-  Hebrew date): the feed's own page with `&dt=YYYY-MM-DD`, then the anchor;
-- the anchor is `makeAnchor` of the untranslated description, and for the
-  `/sedrot/` feeds of the whole title, date included
-  (`#20261212-parashat-miketz-12-december-2026`), so a sedrot guid changes
-  if the language's month name does;
+- an event with a page: that page's URL, untracked, then
+  `#YYYYMMDD-<anchor>` (`https://www.hebcal.com/holidays/chanukah-2026#20261205-chanukah-2-candles`:
+  one holiday page holds every day of the holiday);
+- except a page whose path already ends in the item's day -- a weekly
+  portion's, `/sedrot/miketz-20261212` -- which is the guid on its own, with
+  no anchor (`rssfeed.datedPage`);
+- an event without a page (candle-lighting, Havdalah, Mevarchim, the molad, a
+  Hebrew date): the feed's own page with `&dt=YYYY-MM-DD`, then the anchor,
+  since one day can have several such events;
+- the anchor is `makeAnchor` of the untranslated description, in every feed
+  and language;
 - `/etc/dafyomi` and `/etc/myomi`: the feed's URL with `?dt=`; `/etc/hdate`
   has no guid.
 
@@ -46,7 +49,8 @@ back, the Israeli `b`, `i=on`, the year, then `urlArgsObj`'s clean-up).
   (`/shabbat`), `api` (`/hebcal`) or `sedrot-diaspora`/`sedrot-israel`, and
   medium `rss`: a holiday, parsha or Omer page is shortened to hebcal.com;
   another www.hebcal.com page (the feed's own) gets `i=on` on an Israel
-  calendar and no source unless one is given; an external page (Sefaria) is
+  calendar and no source unless one is given; an external page (Sefaria,
+  including the `/etc/dafyomi` and `/etc/myomi` items and channel links) is
   credited to hebcal.com.
 - **Titles**: a candle-lighting or Havdalah title carries its time in the
   request's clock (`h12`, the 24-hour countries); Chanukah's candles carry
@@ -133,3 +137,13 @@ it.
    hebcal-web used the UTC date, naming tomorrow after 7pm.
 10. `/hebcal?cfg=rss` has the JSON form's `Cache-Control` and ETag;
     hebcal-web sent none.
+11. **Guids, December 2026.** A weekly portion's guid is its dated page with
+    no anchor (hebcal-web: `/sedrot/vayeshev-20261205#20261205-parashat-vayeshev`),
+    and the `/sedrot/` feeds anchor the untranslated description rather than
+    the localized title and date (hebcal-web:
+    `#20261205-januc-2-velas-5-diciembre-2026`). Decided; those readers saw
+    the affected items once more at the switch. Not masked by the comparison
+    script: expect these guids to differ.
+12. **Sefaria links on `/etc/dafyomi` and `/etc/myomi`** (the item and the
+    channel) carry `utm_source=hebcal.com&utm_medium=rss`, as every other
+    external link does; hebcal-web sent them bare.

@@ -66,7 +66,7 @@ func Sedrot(events []event.CalEvent, memos ical.TorahMemos, il bool, lang, selfU
 		name := ev.Render(lang) + " - " + dayMonthYear(d, lang)
 		e := entry{
 			title: name,
-			desc:  name,
+			desc:  download.UntranslatedDesc(ev),
 			url:   ev.URL(),
 			hd:    ev.Date(),
 			when:  time.Date(d.Year, d.Month, d.Day, 12, 0, 0, 0, time.UTC),
@@ -149,7 +149,7 @@ func Learning(dafYomi bool, d model.GregDate, lang, selfURL string, build time.T
 	weekday := names.Weekdays[model.GregorianOf(d.HDate()).Weekday()]
 	return &rss.Channel{
 		Title:         model.Gettext(title, lang) + " - Hebcal",
-		Link:          home,
+		Link:          download.EventLinkFrom(home, 0, "", "", Medium, false),
 		SelfURL:       selfURL,
 		Description:   "Daily regimen of learning the " + what,
 		Language:      lang,
@@ -157,7 +157,7 @@ func Learning(dafYomi bool, d model.GregDate, lang, selfURL string, build time.T
 		LastBuildDate: build,
 		Items: []rss.Item{{
 			Title:       event.RenderBrief(ev, lang),
-			Link:        ev.URL(),
+			Link:        download.EventLinkFrom(ev.URL(), 0, "", "", Medium, false),
 			GUID:        selfURL + "?dt=" + d.String(),
 			Description: weekday + ", " + dayMonthYear(d, lang),
 			PubDate:     build,

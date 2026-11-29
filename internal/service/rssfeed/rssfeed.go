@@ -4,10 +4,13 @@
 //
 // An item's guid is what a feed reader recognises it by, so it never changes:
 // the event's own page, or the feed's page with the day in dt=, followed by
-// "#YYYYMMDD-<anchor of the untranslated description>".
+// "#YYYYMMDD-<anchor of the untranslated description>". A page whose path
+// already ends in the item's day ("/sedrot/vayeshev-20261205") is a guid on
+// its own and takes no anchor.
 package rssfeed
 
 import (
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -218,6 +221,14 @@ func (f *Feed) countryCode() string {
 	return ""
 }
 
+// datedPage reports whether rawURL's path ends in "-YYYYMMDD" for the day
+// yyyymmdd: a weekly portion's page holds one event, so its URL alone
+// identifies the item.
+func datedPage(rawURL, yyyymmdd string) bool {
+	u, err := url.Parse(rawURL)
+	return err == nil && strings.HasSuffix(u.Path, "-"+yyyymmdd)
+}
+
 // item writes an entry: its link and guid, its memo or else its date, its
 // publication date, and a candle-lighting item's coordinates.
 func (f *Feed) item(e entry) rss.Item {
@@ -225,7 +236,8 @@ func (f *Feed) item(e entry) rss.Item {
 	if !e.when.IsZero() {
 		day = e.when.Format("2006-01-02")
 	}
-	anchor := strings.ReplaceAll(day, "-", "") + "-" + jsutil.MakeAnchor(e.desc)
+	yyyymmdd := strings.ReplaceAll(day, "-", "")
+	anchor := yyyymmdd + "-" + jsutil.MakeAnchor(e.desc)
 	it := rss.Item{Title: e.title, Category: e.category, Description: e.memo}
 	if e.url != "" {
 		source := f.Source
@@ -233,7 +245,10 @@ func (f *Feed) item(e entry) rss.Item {
 			source = defaultSource
 		}
 		it.Link = download.EventLinkFrom(e.url, e.hd.Year(), "", source, Medium, f.IL)
-		it.GUID = e.url + "#" + anchor
+		it.GUID = e.url
+		if !datedPage(e.url, yyyymmdd) {
+			it.GUID += "#" + anchor
+		}
 	} else {
 		source := f.Source
 		if source == "" {
