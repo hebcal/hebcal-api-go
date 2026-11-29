@@ -28,9 +28,10 @@ var httpRequestsTotal = promauto.NewCounterVec(prometheus.CounterOpts{
 
 // httpRequestDuration records handler-to-last-byte time per route. The buckets
 // are dense below 200ms, where nearly every response lands: the JSON routes sit
-// under a millisecond, and a third of /v4 lands in 10-20ms. The tail to 10s
-// is mostly the download limiter: a request refused after its 5s queue wait is
-// recorded just past 5s, so the 5-10s bucket is shed traffic, not slow renders.
+// under a millisecond, and a third of the calendar downloads land in 10-20ms.
+// The tail to 10s is mostly the download limiter: a request refused after its
+// 5s queue wait is recorded just past 5s, so the 5-10s bucket is shed traffic,
+// not slow renders.
 // route is one of the groups in routeGroups (or "other"), never the URL, so its
 // cardinality is bounded.
 var httpRequestDuration = promauto.NewHistogramVec(prometheus.HistogramOpts{
@@ -42,7 +43,8 @@ var httpRequestDuration = promauto.NewHistogramVec(prometheus.HistogramOpts{
 // routeGroups buckets URL paths into the route label of the latency histogram.
 // A prefix matches a whole path segment ("/s" matches "/s/5786" but not
 // "/shabbat"), and the longest matching prefix wins, so "/converter/csv" is
-// not counted as "/converter" and "/v2/y" is not counted as "/v2/h".
+// not counted as "/converter" and "/v2/y" is not counted as "/v2/h". The
+// "cal" group is never a label itself: routeLabel splits it by format.
 var routeGroups = []struct{ label, prefix string }{
 	{"complete", "/complete"},
 	{"complete", "/complete.php"},
@@ -50,10 +52,10 @@ var routeGroups = []struct{ label, prefix string }{
 	{"redir", "/h"},
 	{"redir", "/o"},
 	{"redir", "/s"},
-	{"cal-dl", "/v2/h"},
-	{"cal-dl", "/export"},
-	{"cal-dl", "/hebcal/index.cgi"},
-	{"cal-dl", "/v4"},
+	{"cal", "/v2/h"},
+	{"cal", "/export"},
+	{"cal", "/hebcal/index.cgi"},
+	{"cal", "/v4"},
 	{"hebcal-json", "/hebcal"},
 	{"yahrzeit", "/v3"},
 	{"yahrzeit", "/v2/y"},
@@ -74,7 +76,10 @@ var routeGroups = []struct{ label, prefix string }{
 
 // routeLabel names the group r's URL path belongs to, so the histogram has a
 // fixed, small set of label values whatever the URL. A path outside every
-// group (including "/ping", which the caller skips) is "other".
+// group (including "/ping", which the caller skips) is "other". A calendar
+// download is labelled by its extension -- "cal-csv", "cal-ics" or "cal-pdf",
+// the same suffixes the download handler dispatches on -- and one with any
+// other extension, which that handler answers 404, is "other".
 func routeLabel(r *http.Request) string {
 	path := r.URL.Path
 	label, best := "other", 0
@@ -85,6 +90,18 @@ func routeLabel(r *http.Request) string {
 		}
 		if len(path) == n || path[n] == '/' {
 			label, best = g.label, n
+		}
+	}
+	if label == "cal" {
+		switch {
+		case strings.HasSuffix(path, ".csv"):
+			return "cal-csv"
+		case strings.HasSuffix(path, ".ics"):
+			return "cal-ics"
+		case strings.HasSuffix(path, ".pdf"):
+			return "cal-pdf"
+		default:
+			return "other"
 		}
 	}
 	return label

@@ -343,8 +343,9 @@ func TestRouteLabel(t *testing.T) {
 	for path, want := range map[string]string{
 		"/complete": "complete", "/complete.php": "complete", "/geo": "complete",
 		"/h/passover": "redir", "/o": "redir", "/s/5786/12": "redir",
-		"/v2/h/abc/x.pdf": "cal-dl", "/export/x.csv": "cal-dl", "/hebcal/index.cgi/x.pdf": "cal-dl",
-		"/v4/abc/x.pdf": "cal-dl", "/hebcal": "hebcal-json",
+		"/v2/h/abc/x.pdf": "cal-pdf", "/export/x.csv": "cal-csv", "/hebcal/index.cgi/x.ics": "cal-ics",
+		"/v4/abc/x.pdf": "cal-pdf", "/v4/abc/x.csv": "cal-csv", "/v4/abc/x.ics": "cal-ics",
+		"/v4/abc/x.txt": "other", "/v4/": "other", "/hebcal": "hebcal-json",
 		"/v3/01abc/x.ics": "yahrzeit", "/v2/y/abc/x.ics": "yahrzeit", "/yahrzeit/yahrzeit.cgi/x.ics": "yahrzeit",
 		"/mcp": "mcp", "/holidays/hebcal-2026.pdf": "holiday-pdf",
 		"/converter": "converter", "/converter/": "converter", "/converter/csv": "converter-csv",
