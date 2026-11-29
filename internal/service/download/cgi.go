@@ -13,7 +13,7 @@ import (
 // serves it -- and it arrives in two encodings, which is most of what is below.
 //
 // A CGI request resolves to the same options as the equivalent /v2/ URL (see
-// the "/v2/" note in CLAUDE.md, the legacy city and degrees/minutes location
+// the "/v2/" note in docs/download.md, the legacy city and degrees/minutes location
 // forms included), so it is decoded by building the same v2Query and running it
 // through DecodeV2, after the legacy-parameter rewrites every query-string form
 // gets (applyLegacyParams).

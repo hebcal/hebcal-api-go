@@ -12,7 +12,7 @@
 # to result.json (default /tmp/hebcal-json-diffs.json) with both bodies' first
 # differing item. LIMIT stops after that many URLs; SKIP skips some first.
 #
-# Masked, because they are documented divergences (CLAUDE.md), unless
+# Masked, because they are documented divergences (docs/calendar-api.md), unless
 # STRICT=1: Rosh Hashana's year in Hebrew (gematriya here, digits there); the
 # month in a Mevarchim `hebrew` (hebcal-web leaves it in the locale); the
 # typographic apostrophe in Yom Kippur Katan's memo; and a clock time one

@@ -2,7 +2,7 @@
 // download.hebcal.com/v4/<data>/<name>.pdf.
 //
 // The bar is that a calendar rendered here is indistinguishable from the one
-// production serves for the same URL. See CLAUDE.md for the things that cost
+// production serves for the same URL. See docs/pdf.md for the things that cost
 // real time to work out (the top-down coordinate system, hhea baselines,
 // shaping at a reference size) before changing layout or shaping.
 //

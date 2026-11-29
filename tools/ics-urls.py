@@ -13,7 +13,7 @@ What is normalized away before comparing: line folding, DTSTAMP, the minute of
 a sun-derived DTSTART/DTEND or absolute alarm (and the date of an alarm a
 minute either side of 00:00Z), Rosh Hashana's year in Hebrew,
 the order of the VEVENTs (which no calendar client depends on), and the
-documented differences in CLAUDE.md that recur in every sweep -- Yom Kippur
+documented differences in docs/holiday-feeds.md that recur in every sweep -- Yom Kippur
 Katan's emoji and apostrophe, the candle-lighting time inside a Kiddush Levana
 description, the Hebrew half of an lg=ah/sh Mevarchim title, and the escaping
 of commas and the nikud in the Hebrew half of any lg=ah/sh title, and the

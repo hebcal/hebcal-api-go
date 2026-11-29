@@ -6,6 +6,10 @@ and calendar downloads, replacing the Node.js implementation in
 calendars, a printable web page, short-link redirects and an MCP server, all
 in one process. Much of hebcal-web is not here.
 
+Engineering notes for each area -- behaviour that looks like a bug and is
+not, deliberate divergences from hebcal-web, and how parity was measured --
+are in [docs/](docs/); [CLAUDE.md](CLAUDE.md) indexes them.
+
 ## What it does
 
 ### JSON APIs
@@ -478,8 +482,8 @@ configured, never served without it. Deploy readings-svc first.
 
 Output is byte-identical to hebcal-web's for the same URL, UIDs and
 descriptions included, apart from a minute in the odd time computed from the
-sun and Rosh Hashana's year, which is gematriya in Hebrew; see CLAUDE.md for
-the full list. To check a change, `tools/ics-sweep.sh` renders a list of URLs
+sun and Rosh Hashana's year, which is gematriya in Hebrew; see
+[docs/holiday-feeds.md](docs/holiday-feeds.md) for the full list. To check a change, `tools/ics-sweep.sh` renders a list of URLs
 in all three forms against a local hebcal-web and diffs them (see
 `tools/README.md`).
 
@@ -501,7 +505,7 @@ location's time zone; the response is cacheable for a week, and its ETag covers
 that date. No location is `400`, an unknown one `404`, and a location where the
 sun neither rises nor sets in the whole range `400`. Output matches hebcal-web's
 for the same URL on the same day, UIDs included, but for the occasional
-one-minute zmanim difference (see CLAUDE.md, "Known differences").
+one-minute zmanim difference (see [docs/zmanim-feeds.md](docs/zmanim-feeds.md)).
 
 #### Static calendars
 
