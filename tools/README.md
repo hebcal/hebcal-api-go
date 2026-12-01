@@ -11,7 +11,7 @@ does not need Node or Python to run.
 
 ## Why they need hebcal-web
 
-The `.mjs` tools import `@hebcal/core` and `dayjs` out of hebcal-web's
+The `.mjs` tools import `@hebcal/core` out of hebcal-web's
 `node_modules`, because the point is to measure the reference implementation
 rather than a second copy of it that might drift. They expect a hebcal-web
 checkout with its dependencies installed:
@@ -26,21 +26,6 @@ Node resolves bare specifiers relative to the importing file, so a tool in this
 directory cannot simply `import '@hebcal/core'` even when run from hebcal-web —
 `hebcalweb.mjs` builds absolute file URLs to work around that, and everything
 else goes through it.
-
-## dump-locales.mjs
-
-Regenerates `internal/model/calendarnames.go`.
-
-```sh
-node tools/dump-locales.mjs --go > internal/model/calendarnames.go
-gofmt -w internal/model/calendarnames.go
-```
-
-hebcal-web takes its month and weekday names from the dayjs locales that
-`src/dayjs-locales.js` imports. Generating from the same source is what keeps a
-German or Portuguese calendar reading identically in both implementations,
-rather than a hand-typed table that drifts. Re-run it if hebcal-web adds a
-locale to `localeMap` in `src/lang.js`.
 
 ## dump-urls.mjs
 

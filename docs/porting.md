@@ -99,8 +99,10 @@ for them instead of the Go standard library when matching a JS parse:
   hdate's historical (Julian before 1752) conversions (see CLAUDE.md). `new
   Date(str)` rolls over invalid days (`model.IsoDateStringToDate`).
 - **Intl and dayjs.** Go has no CLDR. Generate the tables from the reference
-  with a `tools/dump-*.mjs` script (`calendarnames.go`, `kldates.go`) instead
-  of typing them by hand.
+  instead of typing them by hand: with a `tools/dump-*.mjs` script
+  (`kldates.go`), or, for strings that vary by locale, in po2catalog so they
+  reach the `github.com/hebcal/locales` catalog (the dayjs month and weekday
+  names behind `calendarnames.go`).
 
 ## hebcal-go is not @hebcal/core
 

@@ -465,7 +465,7 @@ of the Hebcal.com fleet's.
 | `hebdate.go` `MonthNameEn` / `HDMonthNameEn` / `HDateString` | classic-API `hm` / `HDate.toString()` format |
 | `hebdate.go` `NewHDateLenient` | JS `new HDate(day, month, year)` rollover |
 | `hebdate.go` `gematriyaMonthNames` | `src/gematriyaDate.js` |
-| `calendarnames.go` | dayjs locales (`src/dayjs-locales.js`); `lg` map via `localeMap` (`src/lang.js`); regenerate with `tools/dump-locales.mjs` |
+| `calendarnames.go` | dayjs locales (`src/dayjs-locales.js`), generated into the `github.com/hebcal/locales` catalog by po2catalog (`MONTH:`, `MONTH_AFTER_DAY:`, `MONTH_SHORT:`, `WEEKDAY:`); `lg` map via `localeMap` (`src/lang.js`) |
 | `calendar.go` `GetEvents` / `parshaEvents` / `omerEvents` | `converter.js` `getEvents()` / `getParshaEvents()` / `makeOmer()` |
 | `calendar.go` `hasHolidayReading` | approximates `@hebcal/leyning` `getLeyningOnDate()` (`fullkriyah && !parshaNum`) |
 | `cache.go` `yearMemo` | `@hebcal/core`'s `getHolidaysForYear_` `QuickLRU` memo (`maxSize: 120`) |

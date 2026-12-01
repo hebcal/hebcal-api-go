@@ -44,7 +44,7 @@ The service follows the repository's usual direction — `handler` → `service`
 | `internal/service/download/links.go` | URL shortening and tracking, shared with the iCalendar feeds (`pdf/links.go` sets the PDF's utm_medium) |
 | `internal/service/pdf/fallback.go` | merging the fetched learning rows into the cells |
 | `internal/service/holidaypdf/` | `/holidays/hebcal-<year>.pdf` URL parsing |
-| `internal/model/calendarnames.go` | month and weekday names, generated |
+| `internal/model/calendarnames.go` | month and weekday names, read from the `github.com/hebcal/locales` catalog |
 | `pkg/downloadpb/` | the `Download` protobuf a `/v4/` URL carries |
 
 The transport pieces are shared with the JSON routes: geo lookup is
