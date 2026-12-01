@@ -216,6 +216,12 @@ punctuation in it:
 - **The parsha links set `i=on` before shortening.** The shortener spends it
   on the path and deletes the parameter, giving `/s/5786i/12?uc=…`, not
   `/s/5786i/12?i=on&uc=…`.
+- **Every doubled portion shortens**, Achrei Mot-Kedoshim included
+  (`/s/5788/29d`). hebcal-web gave that one the long form
+  (`/s/achrei-mot-kedoshim-20280506`), because it found the first half's
+  number by cutting the slug at its first hyphen; `parshaID` cuts the name
+  instead. Both forms redirect to the same page. This is a deliberate
+  divergence, in every route that links to a portion.
 - **The campaign uses the location's ASCII name.** `campaignName()` builds the
   title with `preferAsciiName`, and `shortLocationName()` then takes the raw
   geonames **asciiname** rather than the display short name. So the document

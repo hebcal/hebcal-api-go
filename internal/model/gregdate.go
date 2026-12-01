@@ -124,3 +124,14 @@ func NowNewYork() time.Time {
 	}
 	return t
 }
+
+// ISOWithOffset writes a time as "2026-11-20T15:46:00-05:00", with a zero
+// offset written "-00:00", as the classic API and the Shabbat widgets have
+// always written it.
+func ISOWithOffset(t time.Time) string {
+	s := t.Format("2006-01-02T15:04:05-07:00")
+	if _, off := t.Zone(); off == 0 {
+		s = s[:len(s)-6] + "-00:00"
+	}
+	return s
+}

@@ -3,7 +3,8 @@
 `internal/service/fridge` and `internal/handler/fridge.go` serve
 www.hebcal.com's printable year of candle-lighting times, and its `cfg=csv`
 export. It is a port of hebcal-web's `src/fridge.js` and `views/fridge.ejs`,
-and the only HTML this service renders. The `/fridge` form that links to it
+and the only full HTML page this service renders apart from the iframe form
+of the [Shabbat widgets](shabbat-widgets.md). The `/fridge` form that links to it
 stays on www. The page is `noindex` and made for printing, but crawlers are
 most of its traffic.
 

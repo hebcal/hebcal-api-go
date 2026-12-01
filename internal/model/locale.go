@@ -53,6 +53,17 @@ func LocaleLanguage(locale string) string {
 	return "en"
 }
 
+// DateLanguage is the language a page writes its dates in for a resolved
+// locale, a BCP 47 code: that of the locale where NamesFor has month and
+// weekday names for it, English otherwise (the transliterated locales among
+// them).
+func DateLanguage(locale string) string {
+	if lang := LocaleLanguage(locale); HasCalendarNames(lang) {
+		return lang
+	}
+	return "en"
+}
+
 // NamesFor returns the calendar vocabulary (month and weekday names) for a
 // resolved locale, falling back to English. The lookup is case-insensitive,
 // and he-x-nonikud shares he's names -- the no-nikud variant only affects

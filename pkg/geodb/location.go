@@ -1,6 +1,7 @@
 package geodb
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/hebcal/hebcal-go/zmanim"
@@ -45,6 +46,18 @@ func (g *Location) ShortName() string {
 		}
 	}
 	return name[:comma]
+}
+
+// GeoID is the location's id: the ZIP code of a ZIP lookup, else the
+// GeoNames id, or "" for coordinates.
+func (g *Location) GeoID() string {
+	switch {
+	case g.Geo == "zip" && g.Zip != "":
+		return g.Zip
+	case g.Geo == "pos" || g.GeonameID == 0:
+		return ""
+	}
+	return strconv.Itoa(g.GeonameID)
 }
 
 // IsIsrael reports whether the location uses the Israel holiday schedule.

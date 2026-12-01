@@ -61,10 +61,15 @@ func havdalahDegAsked(q url.Values) bool {
 	return m == "on" || jsutil.IsOn(bigM) || (bigM == "" && m == "" && td == "")
 }
 
-// FeedTitle is the RSS feed's title, "Shabbat Times for New York City, New
-// York, USA - Hebcal": the full name in the US and Canada, else the city and
-// its country ("London, UK").
+// FeedTitle is the RSS feed's title and the iframe widget's, the Heading
+// followed by " - Hebcal".
 func FeedTitle(loc *geodb.Location, locale string) string {
+	return Heading(loc, locale) + " - Hebcal"
+}
+
+// Heading is "Shabbat Times for New York City, New York, USA": the full name
+// in the US and Canada, else the city and its country ("London, UK").
+func Heading(loc *geodb.Location, locale string) string {
 	name := loc.Name
 	if loc.CC != "US" && loc.CC != "CA" {
 		name = loc.ShortName()
@@ -76,5 +81,5 @@ func FeedTitle(loc *geodb.Location, locale string) string {
 			name += ", " + country
 		}
 	}
-	return model.Gettext("Shabbat Times for", locale) + " " + name + " - Hebcal"
+	return model.Gettext("Shabbat Times for", locale) + " " + name
 }

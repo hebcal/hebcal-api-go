@@ -44,7 +44,7 @@ func (r *Request) fcEvent(ev event.CalEvent, torah TorahReading) jsutil.OrderedO
 	timed, isTimed := ev.(event.Timed)
 	start := model.IsoGreg(ev.Date())
 	if isTimed {
-		start = isoWithOffset(timed.Time())
+		start = model.ISOWithOffset(timed.Time())
 	}
 	obj := jsutil.OrderedObj{
 		{Key: "title", Val: download.RenderSubject(ev, r.Locale, download.ShouldRenderBrief(ev, flags, isTimed))},

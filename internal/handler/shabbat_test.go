@@ -7,14 +7,14 @@ import (
 	"testing"
 )
 
-// TestShabbatGating verifies the 501 scope gate: only cfg=json and cfg=r are
+// TestShabbatGating verifies the 501 scope gate: the HTML page is not
 // implemented.
 func TestShabbatGating(t *testing.T) {
 	srv := testServerWithDB(t)
 	for _, path := range []string{
-		"/shabbat?geonameid=5128581",                   // cfg missing
-		"/shabbat?cfg=j&geonameid=5128581&leyning=off", // a widget, not ours
-		"/shabbat?cfg=i&geonameid=5128581",
+		"/shabbat?geonameid=5128581", // cfg missing
+		"/shabbat?cfg=s&geonameid=5128581",
+		"/shabbat?cfg=t&gd=4&geonameid=5128581&gm=12&gy=2026",
 	} {
 		resp, body := get(t, srv, path)
 		if resp.StatusCode != http.StatusNotImplemented {

@@ -1,0 +1,18 @@
+document.write("<div id=\"hebcal\" class=\"hebcal-container\">");
+document.write("<div class=\"hebcal-5128581\">");
+document.write("<h3>Shabbat Times for New York, USA</h3>");
+document.write("<ul class=\"hebcal-results list-unstyled\">");
+document.write("<li class=\"holiday\" id=\"20271001-erev-rosh-hashana\"><a target=\"_top\" href=\"https://hebcal.com/h/rosh-hashana-2027?us=shabbat1c&amp;um=js-j&amp;uc=s1c-new-york\">Erev Rosh Hashana</a>: <time datetime=\"2027-10-01\" class=\"text-nowrap\">Friday, Oct 1</time></li>");
+document.write("<li class=\"candles\" id=\"20271001-candle-lighting\">Candle lighting: <time datetime=\"2027-10-01T18:20:00-04:00\"><strong>6:20pm</strong> on <span class=\"text-nowrap\">Friday, Oct 1</span></time></li>");
+document.write("<li class=\"holiday\" id=\"20271002-rosh-hashana-5788\"><a target=\"_top\" href=\"https://hebcal.com/h/rosh-hashana-2027?us=shabbat1c&amp;um=js-j&amp;uc=s1c-new-york\">Rosh Hashana 5788</a>: <time datetime=\"2027-10-02\" class=\"text-nowrap\">Saturday, Oct 2</time></li>");
+document.write("<li class=\"candles\" id=\"20271002-candle-lighting\">Candle lighting: <time datetime=\"2027-10-02T19:27:00-04:00\"><strong>7:27pm</strong> on <span class=\"text-nowrap\">Saturday, Oct 2</span></time></li>");
+document.write("<li class=\"holiday\" id=\"20271003-rosh-hashana-ii\"><a target=\"_top\" href=\"https://hebcal.com/h/rosh-hashana-2027?us=shabbat1c&amp;um=js-j&amp;uc=s1c-new-york\">Rosh Hashana II</a>: <time datetime=\"2027-10-03\" class=\"text-nowrap\">Sunday, Oct 3</time></li>");
+document.write("<li class=\"havdalah\" id=\"20271003-havdalah\">Havdalah (50 min): <time datetime=\"2027-10-03T19:25:00-04:00\"><strong>7:25pm</strong> on <span class=\"text-nowrap\">Sunday, Oct 3</span></time></li>");
+document.write("<li class=\"zmanim\" id=\"20271004-fast-begins\">Fast begins: <time datetime=\"2027-10-04T05:35:00-04:00\"><strong>5:35am</strong> on <span class=\"text-nowrap\">Monday, Oct 4</span></time></li>");
+document.write("<li class=\"holiday\" id=\"20271004-tzom-gedaliah\"><a target=\"_top\" href=\"https://hebcal.com/h/tzom-gedaliah-2027?us=shabbat1c&amp;um=js-j&amp;uc=s1c-new-york\">Tzom Gedaliah</a>: <time datetime=\"2027-10-04\" class=\"text-nowrap\">Monday, Oct 4</time></li>");
+document.write("<li class=\"zmanim\" id=\"20271004-fast-ends\">Fast ends: <time datetime=\"2027-10-04T19:06:00-04:00\"><strong>7:06pm</strong> on <span class=\"text-nowrap\">Monday, Oct 4</span></time></li>");
+document.write("</ul>");
+document.write("<div class=\"copyright\"><small>Powered by <a target=\"_top\" href=\"https://www.hebcal.com/shabbat?geonameid=5128581&amp;ue=off&amp;M=off&amp;m=50&amp;lg=s&amp;utm_source=shabbat1c&amp;utm_medium=js-j&amp;utm_campaign=s1c-new-york\">Hebcal Shabbat Times</a></small></div>");
+document.write("</div>");
+document.write("</div>");
+document.write("");

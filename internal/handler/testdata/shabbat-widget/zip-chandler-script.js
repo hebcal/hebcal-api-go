@@ -1,0 +1,18 @@
+document.write("<div id=\"hebcal\" class=\"hebcal-container\">");
+document.write("<div class=\"hebcal-85226\">");
+document.write("<h3>Shabbat Times for Chandler, AZ 85226</h3>");
+document.write("<ul class=\"hebcal-results list-unstyled\">");
+document.write("<li class=\"holiday\" id=\"20271010-erev-yom-kippur\"><a target=\"_top\" href=\"https://hebcal.com/h/yom-kippur-2027?us=shabbat1c&amp;um=js-j&amp;uc=s1c-chandler\">Erev Yom Kippur</a>: <time datetime=\"2027-10-10\" class=\"text-nowrap\">Sunday, Oct 10</time></li>");
+document.write("<li class=\"candles\" id=\"20271010-candle-lighting\">Candle lighting: <time datetime=\"2027-10-10T17:42:00-07:00\"><strong>5:42pm</strong> on <span class=\"text-nowrap\">Sunday, Oct 10</span></time></li>");
+document.write("<li class=\"holiday\" id=\"20271011-yom-kippur\"><a target=\"_top\" href=\"https://hebcal.com/h/yom-kippur-2027?us=shabbat1c&amp;um=js-j&amp;uc=s1c-chandler\">Yom Kippur</a>: <time datetime=\"2027-10-11\" class=\"text-nowrap\">Monday, Oct 11</time></li>");
+document.write("<li class=\"havdalah\" id=\"20271011-havdalah\">Havdalah (50 min): <time datetime=\"2027-10-11T18:49:00-07:00\"><strong>6:49pm</strong> on <span class=\"text-nowrap\">Monday, Oct 11</span></time></li>");
+document.write("<li class=\"zmanim\" id=\"20271015-latest-kiddush-levana\">Latest Kiddush Levana: <time datetime=\"2027-10-15T03:32:00-07:00\"><strong>3:32am</strong> on <span class=\"text-nowrap\">Friday, Oct 15</span></time></li>");
+document.write("<li class=\"holiday\" id=\"20271015-erev-sukkot\"><a target=\"_top\" href=\"https://hebcal.com/h/sukkot-2027?us=shabbat1c&amp;um=js-j&amp;uc=s1c-chandler\">Erev Sukkot</a>: <time datetime=\"2027-10-15\" class=\"text-nowrap\">Friday, Oct 15</time></li>");
+document.write("<li class=\"candles\" id=\"20271015-candle-lighting\">Candle lighting: <time datetime=\"2027-10-15T17:36:00-07:00\"><strong>5:36pm</strong> on <span class=\"text-nowrap\">Friday, Oct 15</span></time></li>");
+document.write("<li class=\"holiday\" id=\"20271016-sukkot-i\"><a target=\"_top\" href=\"https://hebcal.com/h/sukkot-2027?us=shabbat1c&amp;um=js-j&amp;uc=s1c-chandler\">Sukkot I</a>: <time datetime=\"2027-10-16\" class=\"text-nowrap\">Saturday, Oct 16</time></li>");
+document.write("<li class=\"candles\" id=\"20271016-candle-lighting\">Candle lighting: <time datetime=\"2027-10-16T18:43:00-07:00\"><strong>6:43pm</strong> on <span class=\"text-nowrap\">Saturday, Oct 16</span></time></li>");
+document.write("</ul>");
+document.write("<div class=\"copyright\"><small>Powered by <a target=\"_top\" href=\"https://www.hebcal.com/shabbat?zip=85226&amp;ue=off&amp;M=off&amp;m=50&amp;lg=s&amp;utm_source=shabbat1c&amp;utm_medium=js-j&amp;utm_campaign=s1c-chandler\">Hebcal Shabbat Times</a></small></div>");
+document.write("</div>");
+document.write("</div>");
+document.write("");

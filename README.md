@@ -70,8 +70,9 @@ are in [docs/](docs/); [CLAUDE.md](CLAUDE.md) indexes them.
 ### Web pages, redirects and tools
 
 - [**Fridge page**](#candle-lighting-times-for-a-year)
-  (`/shabbat/fridge.cgi`) — a printable year of candle-lighting times, the one
-  HTML page
+  (`/shabbat/fridge.cgi`) — a printable year of candle-lighting times
+- [**Shabbat widgets**](#shabbat-widgets) (`/shabbat?cfg=i|i2|j`) — the
+  week's times as HTML or a script for other sites to embed
 - [**Short URL redirects**](#short-url-redirects) (`/h/`, `/s/`, `/o/`) —
   www.hebcal.com's short links to holiday, Torah portion and Omer pages
 - [**MCP server**](#mcp-server) (`/mcp`) — a Model Context Protocol server
@@ -239,6 +240,16 @@ however `lg` was set.
 When readings-svc cannot be reached, `/shabbat` returns `503` rather than
 a response that silently omits the readings; `leyning=off` skips the call
 altogether.
+
+#### Shabbat widgets
+
+- `GET|HEAD /shabbat?cfg=i2&…` — the `cfg=json` week as an HTML fragment for
+  another site to `fetch()` and insert; `cfg=i` wraps it in a whole document
+  for an `<iframe>`, and `cfg=j` writes it with `document.write()` for a
+  `<script src>`. The query is read and cached as for `cfg=json`; `tgt` sets
+  the links' `target` (default `_top`), and the `Referer`'s site is the
+  links' `utm_source`. Errors are plain text. See
+  [docs/shabbat-widgets.md](docs/shabbat-widgets.md).
 
 #### Candle-lighting times for a year
 

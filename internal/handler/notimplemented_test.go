@@ -18,7 +18,7 @@ func TestUnsupportedCfgMisdirected(t *testing.T) {
 	}{
 		{"download.hebcal.com", "/shabbat", http.StatusMisdirectedRequest},
 		{"download.hebcal.com", "/shabbat?geonameid=1880252", http.StatusMisdirectedRequest},
-		{"Download.Hebcal.com:443", "/shabbat?cfg=j", http.StatusMisdirectedRequest},
+		{"Download.Hebcal.com:443", "/shabbat?cfg=s", http.StatusMisdirectedRequest},
 		{"download.hebcal.com", "/converter", http.StatusMisdirectedRequest},
 		{"download.hebcal.com", "/converter?gd=14&gm=11&gy=2026&g2h=1", http.StatusMisdirectedRequest},
 		{"www.hebcal.com", "/shabbat", http.StatusNotImplemented},

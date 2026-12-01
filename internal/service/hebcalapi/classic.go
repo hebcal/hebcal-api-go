@@ -134,7 +134,7 @@ func newItem(r *Request, ev event.CalEvent, leyning map[string][]readings.Item) 
 			title += ": " + event.ReformatTimeStr(t.Format("15:04"), "pm", r.countryCode(), r.Clock)
 		}
 		obj = append(obj, jsutil.KV{Key: "title", Val: title},
-			jsutil.KV{Key: "date", Val: isoWithOffset(t)})
+			jsutil.KV{Key: "date", Val: model.ISOWithOffset(t)})
 	} else {
 		obj = append(obj, jsutil.KV{Key: "title", Val: title},
 			jsutil.KV{Key: "date", Val: model.IsoGreg(hd)},
@@ -306,14 +306,4 @@ func (r *Request) learningItem(it *readings.Item, hd hdate.HDate) item {
 // learningLink is a readings-svc row's page, tracked with medium.
 func learningLink(it *readings.Item, hd hdate.HDate, medium string) string {
 	return download.EventLinkFrom(download.CanonicalLearningURL(it.Link), hd.Year(), "", "", medium, false)
-}
-
-// isoWithOffset writes a time as "2026-11-20T15:46:00-05:00", with a zero
-// offset written "-00:00", as the classic API has always written it.
-func isoWithOffset(t time.Time) string {
-	s := t.Format("2006-01-02T15:04:05-07:00")
-	if _, off := t.Zone(); off == 0 {
-		s = s[:len(s)-6] + "-00:00"
-	}
-	return s
 }

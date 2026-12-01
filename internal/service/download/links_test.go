@@ -149,17 +149,13 @@ func TestDoubledPortionsWithSingleWordFirstHalf(t *testing.T) {
 }
 
 // "Achrei Mot-Kedoshim" is the one doubled portion whose first half is itself
-// two words, so keying it by the text before the first hyphen looks up
-// "achrei" and finds nothing. Production has the same quirk and falls back to
-// the long form, so matching it means falling back here too rather than
-// "fixing" it into a divergence.
-func TestAchreiMotKedoshimFallsBackToTheLongForm(t *testing.T) {
+// two words, so its slug "achrei-mot-kedoshim" must not be cut at its first
+// hyphen ("achrei" is no portion). It shortens like the other six pairs.
+func TestAchreiMotKedoshimShortens(t *testing.T) {
 	got := eventLink("https://www.hebcal.com/sedrot/achrei-mot-kedoshim-20270501", 5787, "", false)
-	if !strings.Contains(got, "/s/achrei-mot-kedoshim-20270501") {
-		t.Errorf("eventLink() = %q, want the long form under /s/", got)
+	if !strings.HasSuffix(linkPath(got), "/s/5787/29d") {
+		t.Errorf("eventLink() = %q, want /s/5787/29d", got)
 	}
-	// The undoubled portion still shortens, which is what makes the fallback
-	// specific to this one name rather than a general failure.
 	single := eventLink("https://www.hebcal.com/sedrot/achrei-mot-20270501", 5787, "", false)
 	if !strings.HasSuffix(linkPath(single), "/29") {
 		t.Errorf("single Achrei Mot = %q, want it to end in /29", single)
@@ -202,12 +198,13 @@ func TestIsraelParameterIsSetNotAppended(t *testing.T) {
 		}
 	})
 
-	// The fallback that only trims /sedrot/ to /s/ has no path to spend it on,
-	// so there the parameter survives into the query.
+	// The fallback that only trims /sedrot/ to /s/ (a slug that is no
+	// portion) has no path to spend it on, so there the parameter survives
+	// into the query.
 	t.Run("the long-form fallback keeps it in the query", func(t *testing.T) {
-		got := eventLink("https://www.hebcal.com/sedrot/achrei-mot-kedoshim-20270501",
+		got := eventLink("https://www.hebcal.com/sedrot/not-a-parsha-20270501",
 			5787, campaign, true)
-		if !strings.Contains(got, "/s/achrei-mot-kedoshim-20270501") ||
+		if !strings.Contains(got, "/s/not-a-parsha-20270501") ||
 			!strings.Contains(got, "i=on") {
 			t.Errorf("eventLink() = %q, want the long form with i=on", got)
 		}

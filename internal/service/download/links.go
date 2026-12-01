@@ -24,11 +24,12 @@ var parshaID = func() map[string]int {
 	for i, name := range sedra.Parshiot() {
 		m[jsutil.MakeAnchor(name)] = i + 1
 	}
+	// The first half is cut from the name, not the slug: "Achrei Mot" is
+	// two words, so its slug has a hyphen of its own.
 	for _, name := range doubledParshiyot {
-		slug := jsutil.MakeAnchor(name)
-		first, _, _ := strings.Cut(slug, "-")
-		if id, ok := m[first]; ok {
-			m[slug] = id
+		first, _, _ := strings.Cut(name, "-")
+		if id, ok := m[jsutil.MakeAnchor(first)]; ok {
+			m[jsutil.MakeAnchor(name)] = id
 		}
 	}
 	return m

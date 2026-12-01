@@ -22,9 +22,10 @@ import (
 )
 
 // shabbat implements GET /shabbat: the week's candle-lighting, Havdalah,
-// portion and holidays as classic-API JSON (cfg=json) or an RSS feed (cfg=r).
-// The two read the query and cache the same way; JSON errors are JSON, the
-// feed's plain text.
+// portion and holidays as classic-API JSON (cfg=json), an RSS feed (cfg=r),
+// or one of the widgets other sites embed (cfg=i, i2, j). All of them read
+// the query and cache the same way; JSON errors are JSON, the others' plain
+// text.
 func (s *Server) shabbat(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	jsutil.TrimTrailingWhitespace(q)
@@ -39,17 +40,16 @@ func (s *Server) shabbat(w http.ResponseWriter, r *http.Request) {
 		httpx.MethodNotAllowed(w, r.Method, "GET, HEAD, OPTIONS")
 		return
 	}
-	// Scope gate: the HTML page and the widgets are not ours (421 on
-	// download.hebcal.com).
+	// Scope gate: the HTML page is not ours (421 on download.hebcal.com).
 	cfg := q.Get("cfg")
-	if cfg != "json" && cfg != "r" {
-		writeUnsupportedCfg(w, r, "Only cfg=json and cfg=r are supported by this endpoint")
+	widget := shabbat.IsWidget(cfg)
+	if cfg != "json" && cfg != "r" && !widget {
+		writeUnsupportedCfg(w, r, "Only cfg=json, r, i, i2 and j are supported by this endpoint")
 		return
 	}
-	writeError := httpx.WriteJSONError
-	if cfg == "r" {
-		writeError = httpx.WritePlainError
-	} else {
+	writeError := httpx.WritePlainError
+	if cfg == "json" {
+		writeError = httpx.WriteJSONError
 		w.Header().Set("Content-Type", httpx.ContentTypeJSON)
 	}
 	leyningParam := q.Get("leyning")
@@ -156,6 +156,10 @@ func (s *Server) shabbat(w http.ResponseWriter, r *http.Request) {
 		s.shabbatRSS(w, r, q, events, loc, il, locale, &opts)
 		return
 	}
+	if widget {
+		s.shabbatWidget(w, r, q, cfg, events, loc, il, locale, &opts)
+		return
+	}
 
 	// Torah readings come from the readings-svc sidecar, fetched only once a
 	// body is actually going out. They are part of that body, so a failure
@@ -202,6 +206,51 @@ func (s *Server) shabbatRSS(w http.ResponseWriter, r *http.Request, q url.Values
 	ch := feed.Channel(shabbat.FeedTitle(loc, locale), "",
 		shabbat.PageURL+"?cfg=r&"+page+"&pubDate=0", rssfeed.Language(locale), feed.Items(events, nil))
 	writeRSS(w, ch)
+}
+
+// widgetCSP is the Content-Security-Policy of the iframe widget, a document
+// whose only resource is its inline <style>.
+const widgetCSP = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+
+// shabbatWidget answers cfg=i, i2 and j: the week as a list for another site
+// to embed. Its links credit the embedding site (the Referer) or else
+// shabbat1c.
+func (s *Server) shabbatWidget(w http.ResponseWriter, r *http.Request, q url.Values, cfg string,
+	events []event.CalEvent, loc *geodb.Location, il bool, locale string, opts *hebcal.Options) {
+	target := "_top"
+	if v, ok := q["tgt"]; ok && len(v) > 0 {
+		target = v[0]
+	}
+	source := utmSourceFromRef(r.Header.Get("Referer"))
+	if source == "" {
+		source = "shabbat1c"
+	}
+	wg := &shabbat.Widget{
+		Cfg:      cfg,
+		Events:   events,
+		Location: loc,
+		IL:       il,
+		Locale:   locale,
+		Clock:    queryClock(q),
+		Target:   target,
+		Source:   source,
+		PageURL:  shabbat.PageURL + "?" + shabbat.PageQuery(loc, q, opts),
+	}
+	body, err := wg.Render()
+	if err != nil {
+		httpx.WritePlainError(w, err)
+		return
+	}
+	switch cfg {
+	case shabbat.WidgetScript:
+		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+	case shabbat.WidgetIframe:
+		w.Header().Set("Content-Security-Policy", widgetCSP)
+		fallthrough
+	default:
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	}
+	w.Write(body)
 }
 
 // pubDateOff reads pubDate as a number, the way a loose comparison with 0

@@ -156,14 +156,7 @@ type Calendar struct {
 // that of the locale where there are month names for it, English otherwise
 // (the transliterated locales among them).
 func (c *Calendar) Lang() string {
-	return dateLang(c.Locale)
-}
-
-func dateLang(locale string) string {
-	if lang := model.LocaleLanguage(locale); model.HasCalendarNames(lang) {
-		return lang
-	}
-	return "en"
+	return model.DateLanguage(c.Locale)
 }
 
 // New generates the year's candle-lighting times for a location. lg must be

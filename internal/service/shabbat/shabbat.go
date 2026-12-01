@@ -1,11 +1,11 @@
-// Package shabbat implements the /shabbat JSON API. It builds this week's (or a
-// given week's) candle-lighting, Torah portion, havdalah, and related events
-// for a location.
+// Package shabbat implements /shabbat. It builds this week's (or a given
+// week's) candle-lighting, Torah portion, havdalah, and related events for a
+// location, and writes them as the classic-API JSON or as the widgets other
+// sites embed (widget.go); the RSS form is internal/service/rssfeed's.
 //
-// Scope: only cfg=json is supported by the handler; any other cfg returns 501
-// Not Implemented. Torah readings (the default, suppressed with
-// leyning={off,0}) come from the readings-svc sidecar's /leyning endpoint;
-// see internal/repository/readings.
+// Torah readings in the JSON (the default, suppressed with leyning={off,0})
+// come from the readings-svc sidecar's /leyning endpoint; see
+// internal/repository/readings.
 package shabbat
 
 import (
@@ -19,13 +19,13 @@ import (
 	"github.com/hebcal/hebcal-go/event"
 	"github.com/hebcal/hebcal-go/hebcal"
 	"github.com/hebcal/hebcal-go/molad"
-	"github.com/hebcal/hebcal-go/sedra"
 	"github.com/hebcal/hebcal-go/zmanim"
 
 	"github.com/hebcal/hebcal-api-go/internal/config"
 	"github.com/hebcal/hebcal-api-go/internal/jsutil"
 	"github.com/hebcal/hebcal-api-go/internal/model"
 	"github.com/hebcal/hebcal-api-go/internal/repository/readings"
+	"github.com/hebcal/hebcal-api-go/internal/service/download"
 	"github.com/hebcal/hebcal-api-go/internal/service/location"
 	zmanimsvc "github.com/hebcal/hebcal-api-go/internal/service/zmanim"
 	"github.com/hebcal/hebcal-api-go/pkg/geodb"
@@ -197,16 +197,11 @@ func item(ev event.CalEvent, loc *geodb.Location, il bool, locale, lg string, hd
 	item := jsutil.OrderedObj{}
 
 	// title (+ ": time" for candles/havdalah only); date
-	title := renderBriefLike(ev, locale)
-	if flags.Has(event.Molad) {
-		// the announcement and the Shabbat Mevarchim memo are the same string
-		title = MevarchimMoladMemo(hd, locale, loc.CC, il, clock)
-	}
+	title := itemTitle(ev, loc, il, locale, clock)
 	if isTimed {
-		// candle-lighting and havdalah are rounded to the whole minute.
-		t := zmanimsvc.RoundTime(timed.Time())
+		t, clockStr := clockTime(timed, loc, il, clock)
 		if candleOrHavdalah {
-			title = title + ": " + reformatTimeStr(t.Format("15:04"), "pm", loc.CC, il, clock)
+			title = title + ": " + clockStr
 		}
 		item = append(item, jsutil.KV{Key: "title", Val: title})
 		item = append(item, jsutil.KV{Key: "date", Val: t.Format("2006-01-02T15:04:05-07:00")})
@@ -251,7 +246,7 @@ func item(ev event.CalEvent, loc *geodb.Location, il bool, locale, lg string, hd
 				item = append(item, jsutil.KV{Key: "leyning", Val: ley})
 			}
 		}
-		if link := itemLink(holiday, hd, il); link != "" {
+		if link := itemLink(ev, il); link != "" {
 			item = append(item, jsutil.KV{Key: "link", Val: link})
 		}
 	}
@@ -283,6 +278,23 @@ func item(ev event.CalEvent, loc *geodb.Location, il bool, locale, lg string, hd
 		item = append(item, jsutil.KV{Key: "memo", Val: memo})
 	}
 	return item
+}
+
+// itemTitle is an event's title without its time: the brief form for a
+// timed event or Shabbat Mevarchim, and for a molad the announcement, which
+// is the same string as the Shabbat Mevarchim memo.
+func itemTitle(ev event.CalEvent, loc *geodb.Location, il bool, locale string, clock event.ClockFormat) string {
+	if ev.Flags().Has(event.Molad) {
+		return MevarchimMoladMemo(ev.Date(), locale, loc.CC, il, clock)
+	}
+	return renderBriefLike(ev, locale)
+}
+
+// clockTime is a timed event's time rounded to the whole minute, and that
+// time as the location's clock writes it ("4:10pm", "16:10").
+func clockTime(timed event.Timed, loc *geodb.Location, il bool, clock event.ClockFormat) (time.Time, string) {
+	t := zmanimsvc.RoundTime(timed.Time())
+	return t, reformatTimeStr(t.Format("15:04"), "pm", loc.CC, il, clock)
 }
 
 // memoLocaleName collapses a locale to the two catalogs that carry MEMO/molad
@@ -467,70 +479,10 @@ func eventBasename(ev event.CalEvent) string {
 	return normMonth(ev.Basename())
 }
 
-// itemLink builds the shortened, tracked hebcal.com URL for an event.
-func itemLink(ev event.CalEvent, hd hdate.HDate, il bool) string {
-	flags := ev.Flags()
-	if flags.Has(event.ShabbatMevarchim) {
-		return "" // Shabbat Mevarchim events have no URL
-	}
-	switch {
-	case flags.Has(event.ParshaHashavua):
-		return sedrotShortURL(hd, il)
-	default:
-		if he, ok := ev.(event.HolidayEvent); ok {
-			return holidayShortURL(he, il)
-		}
-	}
-	return ""
-}
-
-// sedrotShortURL builds /s/<hebYear>[i]/<parshaId>[d]?us=js&um=api.
-func sedrotShortURL(sat hdate.HDate, il bool) string {
-	s := sedra.New(sat.Year(), il)
-	parsha := s.Lookup(sat)
-	if parsha.Chag || len(parsha.Num) == 0 {
-		return ""
-	}
-	path := fmt.Sprintf("/s/%d", sat.Year())
-	suffix := ""
-	if il {
-		suffix = "i"
-	}
-	path += suffix + "/" + fmt.Sprintf("%d", parsha.Num[0])
-	if len(parsha.Num) == 2 {
-		path += "d"
-	}
-	return "https://hebcal.com" + path + "?us=js&um=api"
-}
-
-// canonicalHolidayPrefix is what a hebcal-go holiday's URL() puts in front of a
-// holiday's "<slug>-<suffix>". The short links here point at those same pages.
-const canonicalHolidayPrefix = "https://www.hebcal.com/holidays/"
-
-// holidayShortURL builds /h/<slug>-<year>?us=js&um=api.
-//
-// The slug and suffix are taken from the canonical URL rather than derived a
-// second time, so the rules that do not fall out of the description -- Asara
-// B'Tevet needs a full date because it can fall twice in one Gregorian year,
-// Chanukah is filed under the year it began, Rosh Chodesh Tammuz is spelled
-// "tamuz", each Adar of a leap year has its own page -- are stated once,
-// upstream. An event with no page yields no link.
-//
-// The ?i=on on a canonical URL marks an Israel-only observance. The feed's
-// own i=on means something else -- the schedule the reader asked for, which
-// every link in the response carries -- so it is dropped here and re-added
-// from il.
-func holidayShortURL(he event.HolidayEvent, il bool) string {
-	slug, ok := strings.CutPrefix(strings.TrimSuffix(he.URL(), "?i=on"),
-		canonicalHolidayPrefix)
-	if !ok {
-		return ""
-	}
-	q := "?us=js&um=api"
-	if il {
-		q = "?i=on&us=js&um=api"
-	}
-	return "https://hebcal.com/h/" + slug + q
+// itemLink is the event's page, shortened to hebcal.com and tracked as the
+// JSON API's (us=js, um=api), with i=on on an Israel calendar.
+func itemLink(ev event.CalEvent, il bool) string {
+	return download.EventLinkFrom(ev.URL(), ev.Date().Year(), "", "js", "api", il)
 }
 
 // categoriesOf returns [category, subcat] for an event, applying the special

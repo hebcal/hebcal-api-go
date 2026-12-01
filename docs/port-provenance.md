@@ -18,7 +18,11 @@ more code is ported.
   `hdateXml` in `src/hdate.js` and their views;
 - the **fridge page** — `www.hebcal.com/shabbat/fridge.cgi`, a year of
   candle-lighting times as an HTML page or `cfg=csv`, ported from
-  `src/fridge.js` and `views/fridge.ejs`. It is the one HTML page here;
+  `src/fridge.js` and `views/fridge.ejs`;
+- the **Shabbat widgets** — `www.hebcal.com/shabbat?cfg=i|i2|j` — ported
+  from `shabbatApp()`'s widget branches in `src/shabbat.js`,
+  `views/shabbat-js.ejs`, `views/shabbat-iframe.ejs` and
+  `views/partials/shabbat-items.ejs`;
 - the **Yahrzeit iCalendar feeds** — `download.hebcal.com/v2/y/…ics` and its
   two older spellings, and the saved `/v3/<ulid>/…ics` calendars read from
   MySQL — ported from `@hebcal/icalendar` (as `pkg/icalendar`) and
@@ -364,7 +368,14 @@ this is an addition rather than a parity target. `ceilMinute` /
 | `handler.sedrotRss`, `handler.etcRss`, `feedDay`, `feedLang`, `writeFeed` | the `/sedrot/*.xml` and `/etc/*.xml` routes in `src/router.js`, `expiresSaturdayNight()`, the midnight `Expires` |
 | `handler.shabbatRSS`, `pubDateOff` | `shabbatApp()`'s `cfg=r` branch (`src/shabbat.js`) |
 | `shabbat.PageQuery`, `havdalahDegAsked` | `makeGeoUrlArgs()` / `urlArgs` for the Shabbat page (`src/urlArgs.js`) |
-| `shabbat.FeedTitle` | `'Shabbat Times for ' + compactLocationName` (`src/shabbat.js`) |
+| `shabbat.FeedTitle`, `shabbat.Heading` | `'Shabbat Times for ' + compactLocationName` (`src/shabbat.js`); `title` and `h3title` |
+| `handler.shabbatWidget` | `shabbatApp()`'s `cfg=i\|i2\|j` branches; `tgt` from `makeOptions()`'s `{tgt: '_top', ...query}`, `utmSource` from `utmSourceFromRef(ctx) \|\| 'shabbat1c'` |
+| `shabbat.Widget.Render`, `widget.html.tmpl` | `views/shabbat-js.ejs` (`fragment`), `views/shabbat-iframe.ejs` (`iframe`), `views/partials/shabbat-items.ejs` (the items) |
+| `shabbat.Widget.item`, `widgetItem` | `eventToItem()` in `src/shabbat.js` (its widget branch: `appendIsraelAndTracking` with `js-<cfg>` and `s1c-<campaign>`); title and time via the JSON item's `itemTitle` and `clockTime` |
+| `geodb.Location.GeoID` | `Location.getGeoId()` (`@hebcal/core`) |
+| `shabbat.widgetDate`, `model.DateLanguage` | dayjs `format('dddd, MMM D')` (`MMMM` for Hebrew) in the `localeMap` language (`src/lang.js`) |
+| `shabbat.documentWrite` | the `cfg=j` `split('\n').map(... 'document.write("' ...)` |
+| `model.ISOWithOffset` | `Zmanim.formatISOWithTimeZone` (`@hebcal/core`) |
 | `location.GeoQuery` | the location half of `makeGeoUrlArgs()` (also the fridge page's) |
 | `handler.hebcalRSS` | `renderRss()` (`src/hebcal.js`) |
 | `hebcalapi.Request.PageURLs`, `pageQuery`, `orderedQuery` | `urlArgs()` + `urlArgsObj()` over the query `makeHebcalOptions()` rewrote (`src/urlArgs.js`, `src/calendar.js`) |

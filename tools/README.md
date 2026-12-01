@@ -97,6 +97,22 @@ the port was measured with: every year of the window in both calendars, every
 language, the candle-lighting and Havdalah options, ZIP, legacy-city and
 lat/long locations.
 
+## shabbat-widget-compare.py, shabbat-widget-goldens.sh
+
+Compares the `/shabbat` widgets (`cfg=i`, `i2`, `j`) with hebcal-web's, as a
+stream of HTML tokens (a `cfg=j` script is turned back into HTML first):
+
+```sh
+python3 tools/shabbat-widget-compare.py tools/shabbat-widget-cases.txt
+```
+
+Ports and databases as for `fridge-compare.py`. A line may start with
+`Referer=<url> ` to send that header. `shabbat-widget-goldens.sh` captures the
+`TestShabbatWidgetGolden` responses from a hebcal-web running over the test
+databases. hebcal-web answers these formats 501 since the move, so both need
+a hebcal-web checkout from before it. See
+[docs/shabbat-widgets.md](../docs/shabbat-widgets.md).
+
 ## hebcal-compare.py
 
 Compares `/hebcal` -- every `cfg` this service serves (`json`, `fc`, `ics`,

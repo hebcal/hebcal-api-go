@@ -1,0 +1,30 @@
+{{define "iframe" -}}
+<!DOCTYPE html>
+<html lang="{{.Lang}}"><head>
+<meta charset="UTF-8">
+<title>{{.Title}}</title>
+<style>
+ul.hebcal-results{list-style-type:none}
+</style>
+</head>
+<body>
+{{template "fragment" .}}</body></html>
+{{end}}
+
+{{- define "fragment" -}}
+<div {{if .ContainerID}}id="hebcal" {{end}}class="hebcal-container">
+<div class="hebcal-{{.GeoID}}">
+<h3>{{.Heading}}</h3>
+<ul class="hebcal-results list-unstyled">
+{{range .Items}}{{if .Time -}}
+<li class="{{.Class}}" id="{{.ID}}">{{if .URL}}<a target="{{$.Target}}" href="{{.URL}}">{{end}}{{.Desc}}{{if .URL}}</a>{{end}}: <time datetime="{{.DateTime}}"><strong>{{.Time}}</strong> {{$.On}} <span class="text-nowrap">{{.Date}}</span></time></li>
+{{else if .Parsha -}}
+<li class="{{.Class}}" id="{{.ID}}">{{$.TorahIntro}} <a target="{{$.Target}}" href="{{.URL}}" class="text-nowrap">{{.Desc}}</a></li>
+{{else -}}
+<li class="{{.Class}}" id="{{.ID}}">{{if .URL}}<a target="{{$.Target}}" href="{{.URL}}">{{end}}{{.Desc}}{{if .URL}}</a>{{end}}: <time datetime="{{.ISODate}}" class="text-nowrap">{{.Date}}</time></li>
+{{end}}{{end -}}
+</ul>
+<div class="copyright"><small>Powered by <a target="{{.Target}}" href="{{.PoweredBy}}">Hebcal {{.Shabbat}} Times</a></small></div>
+</div>
+</div>
+{{end}}

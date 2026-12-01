@@ -1,0 +1,15 @@
+document.write("<div id=\"hebcal\" class=\"hebcal-container\">");
+document.write("<div class=\"hebcal-\">");
+document.write("<h3>Shabbat Times for My Shul</h3>");
+document.write("<ul class=\"hebcal-results list-unstyled\">");
+document.write("<li class=\"holiday\" id=\"20270610-erev-shavuot\"><a target=\"_blank\" href=\"https://hebcal.com/h/shavuot-2027?us=shabbat1c&amp;um=js-j&amp;uc=s1c-my-shul\">Erev Shavuot</a>: <time datetime=\"2027-06-10\" class=\"text-nowrap\">Thursday, Jun 10</time></li>");
+document.write("<li class=\"candles\" id=\"20270610-candle-lighting\">Candle lighting: <time datetime=\"2027-06-10T20:08:00-04:00\"><strong>8:08pm</strong> on <span class=\"text-nowrap\">Thursday, Jun 10</span></time></li>");
+document.write("<li class=\"holiday\" id=\"20270611-shavuot-i\"><a target=\"_blank\" href=\"https://hebcal.com/h/shavuot-2027?us=shabbat1c&amp;um=js-j&amp;uc=s1c-my-shul\">Shavuot I</a>: <time datetime=\"2027-06-11\" class=\"text-nowrap\">Friday, Jun 11</time></li>");
+document.write("<li class=\"candles\" id=\"20270611-candle-lighting\">Candle lighting: <time datetime=\"2027-06-11T20:09:00-04:00\"><strong>8:09pm</strong> on <span class=\"text-nowrap\">Friday, Jun 11</span></time></li>");
+document.write("<li class=\"holiday\" id=\"20270612-shavuot-ii\"><a target=\"_blank\" href=\"https://hebcal.com/h/shavuot-2027?us=shabbat1c&amp;um=js-j&amp;uc=s1c-my-shul\">Shavuot II</a>: <time datetime=\"2027-06-12\" class=\"text-nowrap\">Saturday, Jun 12</time></li>");
+document.write("<li class=\"havdalah\" id=\"20270612-havdalah\">Havdalah: <time datetime=\"2027-06-12T21:18:00-04:00\"><strong>9:18pm</strong> on <span class=\"text-nowrap\">Saturday, Jun 12</span></time></li>");
+document.write("</ul>");
+document.write("<div class=\"copyright\"><small>Powered by <a target=\"_blank\" href=\"https://www.hebcal.com/shabbat?geo=pos&amp;latitude=40.7&amp;longitude=-74&amp;tzid=America%2FNew_York&amp;city-typeahead=My+Shul&amp;ue=off&amp;td=8.5&amp;lg=s&amp;utm_source=shabbat1c&amp;utm_medium=js-j&amp;utm_campaign=s1c-my-shul\">Hebcal Shabbat Times</a></small></div>");
+document.write("</div>");
+document.write("</div>");
+document.write("");

@@ -320,9 +320,7 @@ func DefaultCandleMinsFor(loc *geodb.Location) int {
 func GeoQuery(loc *geodb.Location, cityTypeahead string, useElevation bool) string {
 	v := [][2]string{}
 	switch {
-	case loc.Geo == "zip" && loc.Zip != "":
-		v = append(v, [2]string{"zip", loc.Zip})
-	case loc.Geo == "pos" || loc.GeonameID == 0:
+	case loc.GeoID() == "":
 		v = append(v, [2]string{"geo", "pos"},
 			[2]string{"latitude", strconv.FormatFloat(loc.Latitude, 'f', -1, 64)},
 			[2]string{"longitude", strconv.FormatFloat(loc.Longitude, 'f', -1, 64)})
@@ -333,8 +331,10 @@ func GeoQuery(loc *geodb.Location, cityTypeahead string, useElevation bool) stri
 		if name := strings.TrimSpace(cityTypeahead); name != "" {
 			v = append(v, [2]string{"city-typeahead", name})
 		}
+	case loc.Geo == "zip" && loc.Zip != "":
+		v = append(v, [2]string{"zip", loc.Zip})
 	default:
-		v = append(v, [2]string{"geonameid", strconv.Itoa(loc.GeonameID)})
+		v = append(v, [2]string{"geonameid", loc.GeoID()})
 	}
 	ue := "off"
 	if useElevation {

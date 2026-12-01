@@ -66,6 +66,7 @@ not, and several record a comparison harness to re-run first.
 | Static `/ical/` calendars, static file serving | `internal/service/staticcal`, `cmd/hebcal-static-ical`, `handler.serveStatic` | [docs/static-ical.md](docs/static-ical.md) |
 | Calendar API (`/hebcal?cfg=json\|fc\|ics\|csv\|e\|e2`) | `internal/service/hebcalapi`, `internal/handler/hebcal.go` | [docs/calendar-api.md](docs/calendar-api.md) |
 | `/converter`, `/zmanim`, `/shabbat`, `/geo`, `/complete` | `internal/service/{converter,zmanim,shabbat,location}` | [docs/json-apis.md](docs/json-apis.md) |
+| Shabbat widgets (`/shabbat?cfg=i\|i2\|j`) | `internal/service/shabbat/widget.go`, `handler.shabbatWidget` | [docs/shabbat-widgets.md](docs/shabbat-widgets.md) |
 | RSS feeds (`/shabbat?cfg=r`, `/hebcal?cfg=rss`, `/sedrot/*.xml`, `/etc/{hdate,dafyomi,myomi}-*.xml`) | `pkg/rss`, `internal/service/rssfeed`, `internal/handler/rss.go` | [docs/rss.md](docs/rss.md) |
 | Fridge page | `internal/service/fridge` | [docs/fridge.md](docs/fridge.md) |
 | readings-svc client | `internal/repository/readings` | [docs/readings-svc.md](docs/readings-svc.md) |
@@ -178,9 +179,6 @@ cached copy only when its `Cache-Control` expires (14 days, or 60 for
 
 Do not "fix" these without understanding why they are there.
 
-- **`Achrei Mot-Kedoshim` links use the long URL form.** Keying on the text
-  before the first hyphen finds `achrei`, which is not a portion. The quirk is
-  deliberate and kept.
 - **`sedra.Parshiot()` has 53 entries, not 54.** V'Zot HaBerachah is read on
   Simchat Torah rather than on a Shabbat.
 - **Tamuz is spelled with one m.** `hdate` uses two; the website uses one. All
@@ -246,7 +244,8 @@ For a ported route, the bar is parity with what production served; see
 
 This service is live, and Varnish routes 100% of the traffic to it: the PDF,
 CSV, iCalendar (holiday, Yahrzeit with `/v3/` included, zmanim and static),
-JSON, RSS and MCP routes are all served from here. There is no Node.js backend for
+JSON, RSS, MCP and `/shabbat` widget (`cfg=i|i2|j`) routes are all served
+from here. There is no Node.js backend for
 download.hebcal.com any more.
 
 ### Runtime requirements
@@ -268,8 +267,9 @@ download.hebcal.com any more.
   api host (installed by hebcal-devops' `cloud-config/web-api.yaml`, mode 0640
   root:www-data). Without it, `/v3/` answers 503 and Varnish serves stale
   copies; nothing else is affected.
-- **Varnish** sends all of download.hebcal.com, and the API, RSS, MCP and
-  `/holidays/hebcal-*.pdf` URLs of www.hebcal.com, to **port 8082**. Nothing
+- **Varnish** sends all of download.hebcal.com, and the API, RSS, MCP,
+  `/shabbat?cfg=i|i2|j` widget and `/holidays/hebcal-*.pdf` URLs of
+  www.hebcal.com, to **port 8082**. Nothing
   else under `/holidays/` is ours, and this service answers it 404. A 503
   from here carries `Retry-After`. Since all of download.hebcal.com arrives
   here, crawlers reach `/shabbat` and `/converter` on it too; a request there
