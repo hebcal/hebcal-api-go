@@ -374,3 +374,43 @@ func TestStaticErrorsLogMessage(t *testing.T) {
 		t.Errorf("no document root: log %s", buf.Bytes())
 	}
 }
+
+// The access log records a static file's Last-Modified as "lm", for the 200
+// and for the 304 to a conditional request; a 404 has none, so no "lm".
+func TestStaticLogsLastModified(t *testing.T) {
+	var buf bytes.Buffer
+	app := New(logger.NewWriter(&buf, "test"))
+	mtime := time.Date(2026, time.November, 8, 23, 57, 0, 0, time.UTC)
+	app.DocumentRoot = staticDir(t, mtime)
+	routes := app.Routes()
+	const lastMod = "Sun, 08 Nov 2026 23:57:00 GMT"
+	for _, tc := range []struct {
+		headers []string
+		path    string
+		status  int
+		lm      any
+	}{
+		{nil, "/ical/omer.ics", 200, lastMod},
+		{[]string{"Accept-Encoding", "br"}, "/ical/omer.ics", 200, lastMod},
+		{[]string{"If-Modified-Since", lastMod}, "/ical/omer.ics", 304, lastMod},
+		{nil, "/ical/missing.ics", 404, nil},
+	} {
+		buf.Reset()
+		req := httptest.NewRequest(http.MethodGet, tc.path, nil)
+		for i := 0; i < len(tc.headers); i += 2 {
+			req.Header.Set(tc.headers[i], tc.headers[i+1])
+		}
+		rec := httptest.NewRecorder()
+		routes.ServeHTTP(rec, req)
+		if rec.Code != tc.status {
+			t.Errorf("%s %v: status %d, want %d", tc.path, tc.headers, rec.Code, tc.status)
+		}
+		var m map[string]any
+		if err := json.Unmarshal(bytes.TrimSpace(buf.Bytes()), &m); err != nil {
+			t.Fatalf("%s: log line is not JSON: %v\n%s", tc.path, err, buf.Bytes())
+		}
+		if m["lm"] != tc.lm {
+			t.Errorf("%s %v: lm = %v, want %v", tc.path, tc.headers, m["lm"], tc.lm)
+		}
+	}
+}

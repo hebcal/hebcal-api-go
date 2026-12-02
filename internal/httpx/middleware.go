@@ -378,6 +378,12 @@ func (m *Middleware) logAccess(r *http.Request, bw *bufWriter, length int, start
 	if ims := r.Header.Get("If-Modified-Since"); ims != "" {
 		fields = append(fields, logger.KV{K: "ims", V: logger.String(ims)})
 	}
+	// The response's Last-Modified, beside the request's If-Modified-Since, so
+	// a 304 or 200 to a conditional request can be checked against the file's
+	// date from the log alone.
+	if lm := bw.header.Get("Last-Modified"); lm != "" {
+		fields = append(fields, logger.KV{K: "lm", V: logger.String(lm)})
+	}
 	if ref := r.Header.Get("Referer"); ref != "" {
 		fields = append(fields, logger.KV{K: "ref", V: logger.String(ref)})
 	}
