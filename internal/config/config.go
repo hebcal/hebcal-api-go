@@ -91,6 +91,12 @@ type Config struct {
 	// DownloadQueueTimeout is how long a download request waits for a free render slot
 	// before it is shed with 429 + Retry-After.
 	DownloadQueueTimeout time.Duration
+	// PprofAddr is where net/http/pprof listens, on its own listener apart
+	// from the API port so Varnish can never route to it: CPU and heap
+	// profiles, goroutine dumps, execution traces. Empty (the default)
+	// starts no listener. Bind it to loopback ("127.0.0.1:6060") and reach
+	// it over ssh; a profile exposes request URLs and burns CPU while it runs.
+	PprofAddr string
 }
 
 // Load parses flags (with environment-variable fallbacks) into a Config. It
@@ -131,6 +137,8 @@ func Load() *Config {
 		"max downloads (PDF, CSV, iCalendar) served at once; the overflow is shed with 429 (0 disables the cap)")
 	flag.DurationVar(&cfg.DownloadQueueTimeout, "download-queue-timeout", DefaultDownloadQueueTimeout,
 		"how long a download request waits for a free render slot before it is shed with 429")
+	flag.StringVar(&cfg.PprofAddr, "pprof-addr", envOr("PPROF_ADDR", ""),
+		"address for a net/http/pprof listener, e.g. 127.0.0.1:6060 (empty disables it; keep it on loopback)")
 	flag.Parse()
 	return cfg
 }

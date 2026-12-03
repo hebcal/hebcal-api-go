@@ -170,6 +170,14 @@ func main() {
 			cfg.DownloadMaxConcurrency, cfg.DownloadQueueTimeout))
 	}
 
+	if cfg.PprofAddr != "" {
+		if err := startPprof(cfg.PprofAddr, lg.Warn); err != nil {
+			fmt.Fprintln(os.Stderr, "cannot start pprof listener:", err)
+			os.Exit(1)
+		}
+		lg.Info("pprof listening on " + cfg.PprofAddr)
+	}
+
 	srv := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
 		Handler:           app.Routes(),
