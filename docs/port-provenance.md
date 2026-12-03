@@ -282,6 +282,11 @@ whose `Content-Disposition` ← Koa's `ctx.attachment()`). `writeCalendarError` 
 `parseStartAndEnd` ← `getStartAndEnd()` (`src/dateUtil.js`). `render.go`
 `RenderCSV` / `FutureYearsHeb` ← `dateConverterCsv()` / `makeFutureYearsHeb()`
 (`src/converter.js`).
+`events.go` `getEvents` / `parshaEvents` / `omerEvents` ← `getEvents()` /
+`getParshaEvents()` / `makeOmer()` (`src/converter.js`); `hasHolidayReading`
+approximates `@hebcal/leyning` `getLeyningOnDate()` (`fullkriyah && !parshaNum`).
+`event.go` `renderEvent` ← `renameChanukah()` (`src/converter.js`). `cache.go`
+`yearMemo` ← `@hebcal/core`'s `getHolidaysForYear_` `QuickLRU` memo (`maxSize: 120`).
 
 ## `internal/service/zmanim/` — `getZmanim` (`src/zman.js`)
 
@@ -477,13 +482,9 @@ of the Hebcal.com fleet's.
 | `hebdate.go` `NewHDateLenient` | JS `new HDate(day, month, year)` rollover |
 | `hebdate.go` `gematriyaMonthNames` | `src/gematriyaDate.js` |
 | `calendarnames.go` | dayjs locales (`src/dayjs-locales.js`), generated into the `github.com/hebcal/locales` catalog by po2catalog (`MONTH:`, `MONTH_AFTER_DAY:`, `MONTH_SHORT:`, `WEEKDAY:`); `lg` map via `localeMap` (`src/lang.js`) |
-| `calendar.go` `GetEvents` / `parshaEvents` / `omerEvents` | `converter.js` `getEvents()` / `getParshaEvents()` / `makeOmer()` |
-| `calendar.go` `hasHolidayReading` | approximates `@hebcal/leyning` `getLeyningOnDate()` (`fullkriyah && !parshaNum`) |
-| `cache.go` `yearMemo` | `@hebcal/core`'s `getHolidaysForYear_` `QuickLRU` memo (`maxSize: 120`) |
 | `gregdate.go` `MaxRangeDays` (399) | hebcal-web's `/converter` + `/zmanim` limit |
 | `gregdate.go` `String` / `ReIsoDate` | JS `Date.toISOString` / the route validation regex |
 | `gregdate.go` `HDateOf`, `GregDate.HDate`, `GregDateOfHDate`, `GregorianOf` | JS `Date` and `@hebcal/hdate`'s `greg`, both proleptic |
-| `event.go` `RenderEvent` | `converter.js` `renameChanukah()` |
 | `fasttimes.go` `SetFastTimes`, `FastTimeParams` | `getFastTimeOpts()` / `fastTimeOpts` (`src/urlArgs.js`) |
 
 ## `internal/service/location/` — `getLocationFromQuery` (`src/location.js`)

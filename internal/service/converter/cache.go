@@ -1,4 +1,4 @@
-package model
+package converter
 
 import (
 	"strconv"
@@ -14,7 +14,7 @@ import (
 // Year-level memoization.
 //
 // A single /converter range request converts up to ~399 days, and for each day
-// GetEvents() needs that day's holidays. Those come from a whole-Hebrew-year
+// getEvents() needs that day's holidays. Those come from a whole-Hebrew-year
 // computation: hebcal.HebrewCalendar builds and sorts ~120 events for the
 // year. Recomputing that per day made a range request redo the same year ~399
 // times. This cache computes each year's events only once, so a range spanning

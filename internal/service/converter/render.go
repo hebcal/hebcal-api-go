@@ -41,7 +41,7 @@ func RenderSingleJSON(p Props, q url.Values, lg string) []byte {
 		HeDateParts: model.MakeHeDateParts(hd),
 	}
 	il := q.Get("i") == "on"
-	events := model.GetEvents(hd, il)
+	events := getEvents(hd, il)
 	if len(events) != 0 {
 		result.Events = renderEvents(events, lg)
 		if q.Has("i") {
@@ -51,10 +51,10 @@ func RenderSingleJSON(p Props, q url.Values, lg string) []byte {
 	return jsutil.Marshal(result)
 }
 
-func renderEvents(events []model.CalEv, lg string) []string {
+func renderEvents(events []calEv, lg string) []string {
 	out := make([]string, len(events))
 	for i, ev := range events {
-		out[i] = model.RenderEvent(ev, lg)
+		out[i] = renderEvent(ev, lg)
 	}
 	return out
 }
@@ -90,7 +90,7 @@ func RenderRangeJSON(p Props, q url.Values, lg string) []byte {
 			Hebrew:      model.GematriyaDate(hd),
 			HeDateParts: model.MakeHeDateParts(hd),
 		}
-		events := model.GetEvents(hd, il)
+		events := getEvents(hd, il)
 		if len(events) != 0 {
 			item.Events = renderEvents(events, lg)
 			if hasI {
@@ -127,10 +127,10 @@ func RenderXML(p Props, q url.Values, lg string) []byte {
 	fmt.Fprintf(&buf, "<hebdate year=\"%s\" month=\"%s\" day=\"%s\" />\n",
 		jsutil.XMLEscape(parts.Y), jsutil.XMLEscape(parts.M), jsutil.XMLEscape(parts.D))
 	il := q.Get("i") == "on"
-	events := model.GetEvents(hd, il)
+	events := getEvents(hd, il)
 	if len(events) != 0 {
-		diaspora := model.GetEvents(hd, false)
-		israel := model.GetEvents(hd, true)
+		diaspora := getEvents(hd, false)
+		israel := getEvents(hd, true)
 		inIsrael := func(desc string) bool {
 			for _, b := range israel {
 				if b.Desc() == desc {
@@ -156,19 +156,19 @@ func RenderXML(p Props, q url.Values, lg string) []byte {
 					href = fmt.Sprintf("href=\"%s\"", jsutil.XMLEscape(u))
 				}
 				fmt.Fprintf(&buf, " <event name=\"%s\" diaspora=\"1\" israel=\"1\" %s />\n",
-					jsutil.XMLEscape(model.RenderEvent(ev, lg)), href)
+					jsutil.XMLEscape(renderEvent(ev, lg)), href)
 			}
 		}
 		for _, ev := range diaspora {
 			if !inIsrael(ev.Desc()) {
 				fmt.Fprintf(&buf, " <event name=\"%s\" diaspora=\"1\" israel=\"0\" href=\"%s\" />\n",
-					jsutil.XMLEscape(model.RenderEvent(ev, lg)), jsutil.XMLEscape(ev.URL()))
+					jsutil.XMLEscape(renderEvent(ev, lg)), jsutil.XMLEscape(ev.URL()))
 			}
 		}
 		for _, ev := range israel {
 			if !inDiaspora(ev.Desc()) {
 				fmt.Fprintf(&buf, " <event name=\"%s\" diaspora=\"0\" israel=\"1\" href=\"%s\" />\n",
-					jsutil.XMLEscape(model.RenderEvent(ev, lg)), jsutil.XMLEscape(ev.URL()))
+					jsutil.XMLEscape(renderEvent(ev, lg)), jsutil.XMLEscape(ev.URL()))
 			}
 		}
 		buf.WriteString("</events>\n")

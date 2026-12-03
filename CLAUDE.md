@@ -111,7 +111,7 @@ also uses the Julian leap rule before 1752).
 Every `event.CalEvent` has `Desc()` (the untranslated description, which the
 UIDs hash) and `URL()` (`""` for no page), so there is no adapter chain in
 front of them: `download.UntranslatedDesc` is `ev.Desc()` with the one-m
-Tamuz, and the Desc/URL of `model.CalEv`'s adapters are the wrapped event's.
+Tamuz, and the Desc/URL of the converter's `calEv` adapters are the wrapped event's.
 The rest is by interface or kind, never by concrete type or by comparing
 description strings:
 

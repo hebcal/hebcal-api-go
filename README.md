@@ -721,7 +721,7 @@ internal/
                            its unix domain socket
     yahrzeitdb/            MySQL reader for the saved Yahrzeit calendars
                            (/v3/), with its fire-and-forget access writes
-  model/                 domain layer: dates, locales, calendar events, errors
+  model/                 domain layer: dates, locales, errors
   httpx/                 shared transport utilities: ETag, CORS, content types,
                          error rendering, compression/metrics/logging middleware
   jsutil/                JavaScript-compatibility helpers (parseInt,
