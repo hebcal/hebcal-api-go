@@ -13,7 +13,7 @@ require (
 	github.com/hebcal/hdate v1.4.0
 	github.com/hebcal/hebcal-go v0.51.1
 	github.com/hebcal/learning v0.7.3
-	github.com/hebcal/locales v1.2.0
+	github.com/hebcal/locales v1.2.1
 	github.com/klauspost/compress v1.20.5
 	github.com/mattn/go-sqlite3 v1.14.53
 	github.com/modelcontextprotocol/go-sdk v1.9.0
