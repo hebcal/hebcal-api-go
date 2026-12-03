@@ -71,6 +71,7 @@ not, and several record a comparison harness to re-run first.
 | Fridge page | `internal/service/fridge` | [docs/fridge.md](docs/fridge.md) |
 | readings-svc client | `internal/repository/readings` | [docs/readings-svc.md](docs/readings-svc.md) |
 | MCP server | `internal/service/mcp` | [docs/mcp.md](docs/mcp.md) |
+| Load testing, profiling, `-pprof-addr`, replaying the access log, CPU per render | `cmd/hebcal-replay`, `cmd/hebcal-api/pprof.go`, `internal/handler/csv_bench_test.go` | [docs/load-testing.md](docs/load-testing.md) |
 | Porting more JS, Go↔JS lineage | anywhere | [docs/porting.md](docs/porting.md), [docs/port-provenance.md](docs/port-provenance.md) |
 
 When you learn something about an area that cost real time to work out, add

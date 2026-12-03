@@ -621,6 +621,9 @@ cacheable for a day; only `GET` and `HEAD` are accepted (`405` otherwise).
   serves; returns 404 when the file is absent, so removing it takes the
   host out of load-balancer rotation.
 - `GET /metrics` — Prometheus metrics, including `http_requests_total`.
+- `-pprof-addr 127.0.0.1:6060` starts `net/http/pprof` on a separate,
+  loopback-only listener (off by default); see
+  [docs/load-testing.md](docs/load-testing.md).
 
 ## Location resolution
 
@@ -684,6 +687,8 @@ dependencies and starts the listener, `internal` holds the application, and
 ```
 cmd/hebcal-api/          main: config, logger, data sources, HTTP listener
 cmd/hebcal-static-ical/  weekly generator of the static /ical/ calendars
+cmd/hebcal-replay/       replays an access log against a test server, with its
+                         original timing (docs/load-testing.md)
 internal/
   config/                flag/env configuration and build metadata
   handler/               transport layer: one file per route, plus the mux
