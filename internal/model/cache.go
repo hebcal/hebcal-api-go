@@ -15,10 +15,11 @@ import (
 //
 // A single /converter range request converts up to ~399 days, and for each day
 // GetEvents() needs that day's holidays. Those come from a whole-Hebrew-year
-// computation: hebcal.HebrewCalendar / HolidaysForYear build and sort ~120
-// events for the year. Recomputing that per day made a range request redo the
-// same year ~399 times. These caches compute each year's holidays only once, so
-// a range spanning one or two Hebrew years pays for each only once.
+// computation: hebcal.HebrewCalendar builds and sorts ~120 events for the
+// year. Recomputing that per day made a range request redo the same year ~399
+// times. This cache computes each year's events only once, so a range spanning
+// one or two Hebrew years pays for each only once. (The raw holiday list needs
+// no cache here: hebcal.HolidaysOnDate is memoized by hebcal-go.)
 //
 // (The sedra schedule is left uncached: sedra.New costs ~230ns and caching it
 // saved nothing on a range render.)
@@ -76,10 +77,7 @@ func (m *yearMemo[V]) get(key yearKey, compute func() V) V {
 // yearCacheSize bounds the per-year LRU caches.
 const yearCacheSize = 120
 
-var (
-	holidayYearCache  = newYearMemo[map[int64][]event.CalEvent](yearCacheSize)
-	holidaysOnlyCache = newYearMemo[map[int64][]event.HolidayEvent](yearCacheSize)
-)
+var holidayYearCache = newYearMemo[map[int64][]event.CalEvent](yearCacheSize)
 
 // holidayEventsForYear returns the holiday, Shabbat Mevarchim, and Molad events
 // for an entire Hebrew year, indexed by RD (absolute) date. It runs
@@ -104,23 +102,6 @@ func holidayEventsForYear(year int, il bool) map[int64][]event.CalEvent {
 			d := ev.Date()
 			abs := d.Abs()
 			m[abs] = append(m[abs], ev)
-		}
-		return m
-	})
-}
-
-// holidaysForYearByDate returns HolidaysForYear indexed by RD date. Unlike
-// holidayEventsForYear this is the raw holiday list (including events such as
-// Yom Kippur Katan that HebrewCalendar filters out), matching what the original
-// holidaysOnDate() consumed. Cached per (year, il).
-func holidaysForYearByDate(year int, il bool) map[int64][]event.HolidayEvent {
-	return holidaysOnlyCache.get(yearKey{year, il}, func() map[int64][]event.HolidayEvent {
-		all := hebcal.HolidaysForYear(year, il)
-		m := make(map[int64][]event.HolidayEvent, len(all))
-		for _, hev := range all {
-			d := hev.Date()
-			abs := d.Abs()
-			m[abs] = append(m[abs], hev)
 		}
 		return m
 	})

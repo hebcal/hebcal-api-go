@@ -5,6 +5,7 @@ import (
 
 	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/hebcal"
 	"github.com/hebcal/hebcal-go/omer"
 	"github.com/hebcal/hebcal-go/sedra"
 )
@@ -36,19 +37,13 @@ func GetEvents(hd hdate.HDate, il bool) []CalEv {
 	return events
 }
 
-// holidaysOnDate returns the holiday events for a single Hebrew date, using the
-// memoized per-year holiday index.
-func holidaysOnDate(hd hdate.HDate, il bool) []event.HolidayEvent {
-	return holidaysForYearByDate(hd.Year(), il)[hd.Abs()]
-}
-
 // hasHolidayReading reports whether the date has a special (non-parsha) full
 // Torah reading: major holidays, chol hamoed, Rosh Chodesh, fast days,
 // Chanukah, and Purim all have full kriyah readings.
 func hasHolidayReading(hd hdate.HDate, il bool) bool {
 	const readingFlags = event.Chag | event.CholHamoed | event.RoshChodesh |
 		event.MinorFast | event.MajorFast | event.ChanukahCandles
-	for _, hev := range holidaysOnDate(hd, il) {
+	for _, hev := range hebcal.HolidaysOnDate(hd, il) {
 		if hev.Desc() == "Chanukah: 1 Candle" {
 			continue // candle-lighting the previous evening; no Torah reading
 		}
@@ -86,7 +81,7 @@ func parshaEvents(hd hdate.HDate, il bool) []CalEv {
 		return []CalEv{ParshaEv{event.NewParshaEvent(st, p, il)}}
 	}
 	var events []CalEv
-	for _, hev := range holidaysOnDate(saturday, il) {
+	for _, hev := range hebcal.HolidaysOnDate(saturday, il) {
 		events = append(events, PseudoParshaEv{HolidayEv{hev}})
 	}
 	return events
