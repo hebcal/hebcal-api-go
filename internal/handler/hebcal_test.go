@@ -228,6 +228,8 @@ func TestHebcalErrors(t *testing.T) {
 		{"/hebcal?v=1&cfg=json&start=2026-01-01", 400, "If one of 'start' or 'end' is specified, both are required"},
 		{"/hebcal?v=1&cfg=json&year=2027&lg=e", 400, "Locale 'e' not found"},
 		{"/hebcal?v=1&cfg=json&year=2027&lg=%20s", 400, "Locale ' s' not found"},
+		{"/hebcal?v=1&cfg=json&year=2026&F=on&dw=on&yyomi=on&yys=on&myomi=on&nyomi=on&dty=on&dps=on&dr1=on", 400, "Too many daily learning series for this date range: 9 series × 365 days exceeds 3080; ask for fewer series or a shorter range"},
+		{"/hebcal?v=1&cfg=json&start=2026-01-01&end=2026-12-31&F=on&dw=on&yyomi=on&yys=on&myomi=on&nyomi=on&dty=on&dps=on&dr1=on", 400, "Too many daily learning series for this date range: 9 series × 365 days exceeds 3080; ask for fewer series or a shorter range"},
 	} {
 		out, hdr := hebcalJSON(t, srv, c.path, c.status)
 		if out["error"] != c.msg {
@@ -325,5 +327,23 @@ func TestHebcalJSONP(t *testing.T) {
 	resp, body := get(t, srv, "/hebcal?v=1&cfg=json&maj=on&year=2027&leyning=off&callback=cb")
 	if resp.StatusCode != 200 || !strings.HasPrefix(body, "cb(") {
 		t.Errorf("status %d body %.40s", resp.StatusCode, body)
+	}
+}
+
+// The learning budget is series × days: one day may name every series, and a
+// year (even a 385-day Hebrew leap year) may name eight.
+func TestHebcalLearningBudget(t *testing.T) {
+	srv := testServerWithDB(t)
+	const eleven = "F=on&dw=on&yyomi=on&yys=on&myomi=on&nyomi=on&dty=on&dps=on&dr1=on&dr3=on&dpa=on"
+	const eight = "F=on&dw=on&yyomi=on&yys=on&myomi=on&nyomi=on&dty=on&dps=on"
+	for _, path := range []string{
+		"/hebcal?v=1&cfg=json&start=2026-12-03&end=2026-12-03&" + eleven,
+		"/hebcal?v=1&cfg=json&yt=H&year=5787&" + eight,
+		"/hebcal?v=1&cfg=json&year=2026&month=2&" + eleven,
+	} {
+		out, _ := hebcalJSON(t, srv, path, 200)
+		if len(hebcalItems(t, out)) == 0 {
+			t.Errorf("%s: no items", path)
+		}
 	}
 }

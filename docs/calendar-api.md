@@ -79,6 +79,14 @@ Things that are not obvious:
   `model.YearIsSupported`, and links outside Hebrew 5513-6260. A
   `start`/`end` range is capped by the estimated event count (3,600, hard cap
   5,400 events).
+- **Daily learning is capped at series × days ≤ 3,080** (`learningBudget`,
+  8 series × the longest Hebrew year): a single day may name every series, a
+  year at most 8. Over it is a 400, `Too many daily learning series for this
+  date range: …`. It counts the series the query names and the range it asks
+  for (before `clampRange`), so the answer depends only on the URL; a request
+  naming 8 or fewer is never refused. hebcal-web has no such limit; on
+  2026-12-03 it would have refused luachtamid.com's and ShulGo's
+  whole-year calendars and nothing else.
 - **A calendar that begins before Gregorian year 100** (or after 9999) has
   no weekly portion, candle-lighting or daily learning -- hebcal-go's
   `disableOutsideGregorianRange`, as in `@hebcal/core` -- and no readings:

@@ -60,6 +60,7 @@ type Request struct {
 	month         int  // 1-12, or 0
 	hebMonth      bool // month is a Hebrew month, set as Start/End
 	learningCount int  // daily-learning series selected
+	learningAsked int  // daily-learning series the query names, before any is dropped
 	qOffAll       bool // every holiday group switched off
 	noLinks       bool // set by Generate: events outside the website's years
 }
@@ -228,6 +229,9 @@ func Parse(raw url.Values, db *geodb.DB, now time.Time) (*Request, error) {
 	}
 	if o.IsHebrewYear && o.Year > 13760 {
 		return nil, model.BadRequest("Hebrew year cannot be greater than 13760: %d", o.Year)
+	}
+	if err := r.checkLearningBudget(); err != nil {
+		return nil, err
 	}
 	_ = yearOrig
 	r.yearNow = !yearOrigSet || (len(yearOrig) > 0 && yearOrig[0] == "now") || monthOrig == "now"
@@ -409,6 +413,7 @@ func (r *Request) parseOptions(q query, db *geodb.DB, now time.Time) error {
 		}
 	}
 	schedules, fallback := download.LearningFromQuery(func(p string) bool { return learningOn[p] })
+	r.learningAsked = len(schedules) + len(fallback)
 	// Daily learning is computed by walking from each cycle's start, so it is
 	// dropped for a year far from today rather than computed at great cost.
 	if o.Year != 0 && !model.YearIsSupported(o.Year, o.IsHebrewYear) {
@@ -515,6 +520,50 @@ func (r *Request) finishYear(q query) {
 			o.NumYears = maxYears
 		}
 	}
+}
+
+// maxLearningSeries is the most daily-learning series a request for a whole
+// year may name; each adds an event to every day of the calendar.
+const maxLearningSeries = 8
+
+// learningBudget is the most daily-learning events (series × days) one
+// request may ask for: maxLearningSeries for the longest Hebrew year.
+const learningBudget = maxLearningSeries * 385
+
+// checkLearningBudget rejects a request whose daily-learning series times
+// the days of its range exceed learningBudget. It counts the series the query
+// names and the range it asks for, so the answer depends only on the URL:
+// a single day may name every series, a year at most maxLearningSeries.
+func (r *Request) checkLearningBudget() error {
+	if r.learningAsked <= maxLearningSeries {
+		return nil
+	}
+	days := r.rangeDays()
+	if r.learningAsked*days <= learningBudget {
+		return nil
+	}
+	return model.BadRequest("Too many daily learning series for this date range: %d series × %d days exceeds %d; ask for fewer series or a shorter range",
+		r.learningAsked, days, learningBudget)
+}
+
+// rangeDays is the number of days the calendar covers.
+func (r *Request) rangeDays() int {
+	o := &r.Opts
+	switch {
+	case r.StartEnd || r.hebMonth:
+		return max(1, int(o.End.Abs()-o.Start.Abs())+1)
+	case o.Month != 0:
+		return time.Date(o.Year, o.Month+1, 0, 0, 0, 0, 0, time.UTC).Day()
+	}
+	days := 0
+	for y := o.Year; y < o.Year+max(1, o.NumYears); y++ {
+		if o.IsHebrewYear {
+			days += hdate.DaysInYear(y)
+		} else {
+			days += time.Date(y, time.December, 31, 0, 0, 0, 0, time.UTC).YearDay()
+		}
+	}
+	return days
 }
 
 // Range limits: a start/end request is narrowed so that it produces about
