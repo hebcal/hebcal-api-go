@@ -15,7 +15,7 @@ ExecStart=/usr/local/bin/hebcal-api \
   -zoneinfo /var/www/zoneinfo \
   -document-root /var/www/html \
   -ini /etc/hebcal-dot-com.ini \
-  -download-max-concurrency 16
+  -download-max-concurrency 6
 # SIGUSR1 (or SIGHUP) reopens the access log after rotation and checks
 # geonames.sqlite3 for replacement (which -geonames-poll also does every 10m)
 ExecReload=/bin/kill -USR1 $MAINPID
