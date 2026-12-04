@@ -1,6 +1,7 @@
 package location
 
 import (
+	"strings"
 	"sync"
 
 	tzf "github.com/ringsaturn/tzf/v2"
@@ -26,4 +27,17 @@ func TimezoneAt(latitude, longitude float64) string {
 		return ""
 	}
 	return f.GetTimezoneName(longitude, latitude)
+}
+
+// RequestedTzid returns the tzid a request asked for, or "" when it asked for
+// none. "auto" (any case) counts as none: some clients send tzid=auto to mean
+// "work it out from the coordinates", which is what an absent tzid already
+// does, so it falls through to TimezoneAt rather than failing as an unknown
+// zone. The value is otherwise returned untouched -- not trimmed, since the
+// lat/long form repairs a leading space that was once a "+".
+func RequestedTzid(tzid string) string {
+	if strings.EqualFold(tzid, "auto") {
+		return ""
+	}
+	return tzid
 }
