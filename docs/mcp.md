@@ -76,7 +76,10 @@ Wiring: `main.go` sets `app.MCP = mcp.Handler(app.Readings)`; `server.go`'s
 range errors are returned as normal (non-`IsError`) text content, matching the
 Node `errorCard`, so the model sees them. `shabbat-times` takes its
 lat/long range error from `zmanim.NewLocation`, and an unknown time zone from
-`HebrewCalendar`; neither panics.
+`HebrewCalendar`; neither panics. Its `tzid` is optional: when it is empty
+or `auto` the zone comes from `location.TimezoneAt` (tzf), as on the HTTP
+routes, instead of loading `""` as UTC; a looked-up `Asia/Jerusalem` turns on
+the Israel schedule, as a given one does. hebcal-mcp requires `tzid`.
 
 **Accepted divergence — the "Date in Hebrew letters" gematriya prefix.**
 hebcal-mcp uses `@hebcal/hdate`'s `renderGematriya()`, which writes the month
