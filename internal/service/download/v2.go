@@ -403,9 +403,7 @@ func applyV2Location(q v2Query, msg *downloadpb.Download) error {
 		if long, ok := q.getFloat("longitude"); ok {
 			msg.LongOneof = &downloadpb.Download_Longitude{Longitude: float32(long)}
 		}
-		if !q.empty("tzid") {
-			msg.Tzid = q["tzid"]
-		}
+		msg.Tzid = location.RequestedTzid(q["tzid"])
 		if !q.empty("city-typeahead") {
 			msg.CityName = q["city-typeahead"]
 		}

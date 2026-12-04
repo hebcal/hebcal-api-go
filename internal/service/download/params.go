@@ -563,7 +563,7 @@ func applyLocation(msg *downloadpb.Download, p *Params, db *geodb.DB) error {
 		if math.IsNaN(long) || long > 180 || long < -180 {
 			return fmt.Errorf("invalid longitude specified: %v", long)
 		}
-		tzid := msg.GetTzid()
+		tzid := location.RequestedTzid(msg.GetTzid())
 		if tzid == "" {
 			// No timezone given: look it up from the coordinates.
 			tzid = location.TimezoneAt(lat, long)

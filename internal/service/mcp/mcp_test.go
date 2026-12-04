@@ -298,6 +298,31 @@ func TestShabbatTimes(t *testing.T) {
 	}
 }
 
+// TestShabbatTimesTimezoneLookup: with no tzid, or tzid "auto", the zone is
+// looked up from the coordinates rather than defaulting to UTC, and a
+// looked-up Asia/Jerusalem gives the Israel schedule.
+func TestShabbatTimesTimezoneLookup(t *testing.T) {
+	tl := &tools{}
+	for _, tzid := range []string{"", "auto"} {
+		got := tt{t}.text(tl.shabbatTimes(context.Background(), nil, shabbatTimesArgs{
+			Latitude: 41.85003, Longitude: -87.65005, Tzid: tzid,
+			StartDate: "2024-01-05", EndDate: "2024-01-13",
+		}))
+		if !strings.Contains(got, "| 2024-01-05 | 16:15 | Candle lighting | Parashat Shemot |") {
+			t.Errorf("tzid %q: want Chicago times:\n%s", tzid, got)
+		}
+	}
+	// The eighth day of Pesach fell on Shabbat 2022-04-23, so on 2022-04-30
+	// Israel reads Kedoshim while the diaspora reads Achrei Mot.
+	got := tt{t}.text(tl.shabbatTimes(context.Background(), nil, shabbatTimesArgs{
+		Latitude: 31.76904, Longitude: 35.21633,
+		StartDate: "2022-04-29", EndDate: "2022-04-30",
+	}))
+	if !strings.Contains(got, "| Candle lighting | Parashat Kedoshim |") {
+		t.Errorf("want the Israel schedule (Kedoshim) for Jerusalem:\n%s", got)
+	}
+}
+
 func TestShabbatTimesOutOfRange(t *testing.T) {
 	tl := &tools{}
 	got := tt{t}.text(tl.shabbatTimes(context.Background(), nil, shabbatTimesArgs{

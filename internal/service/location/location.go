@@ -141,7 +141,7 @@ func fromLatLongLegacy(q url.Values, cityTypeahead string) (*geodb.Location, err
 	if q.Get("lodir") == "w" {
 		longitude = -longitude
 	}
-	tzid := q.Get("tzid")
+	tzid := RequestedTzid(q.Get("tzid"))
 	if tzid == "" && !jsutil.QueryEmpty(q, "tz") && !jsutil.QueryEmpty(q, "dst") {
 		tzid = legacyTzToTzid(q.Get("tz"), q.Get("dst"))
 	}
@@ -219,7 +219,7 @@ func fromLatLong(q url.Values, cityTypeahead string) (*geodb.Location, error) {
 		return nil, model.BadRequest("Invalid longitude specified: %s", q.Get("longitude"))
 	}
 	il := q.Get("i") == "on"
-	tzid := q.Get("tzid")
+	tzid := RequestedTzid(q.Get("tzid"))
 	if tzid == "" {
 		// No timezone given: look it up from the coordinates.
 		tzid = TimezoneAt(latitude, longitude)

@@ -56,7 +56,8 @@ func TestFromLatLongTzidLeniency(t *testing.T) {
 }
 
 // TestTimezoneLookup pins the coordinate-to-timezone fallback for both
-// latitude/longitude forms when no tzid (or legacy tz/dst) is given, and that
+// latitude/longitude forms when no tzid (or legacy tz/dst) is given, or
+// tzid=auto, and that
 // a bad tzid or out-of-range coordinate is still rejected.
 func TestTimezoneLookup(t *testing.T) {
 	ok := []struct {
@@ -68,6 +69,10 @@ func TestTimezoneLookup(t *testing.T) {
 		{"latitude=0&longitude=-30", "Etc/GMT+2", false}, // open ocean
 		{"ladeg=51&lamin=30&ladir=n&lodeg=0&lomin=7&lodir=w", "Europe/London", false},
 		{"ladeg=33&lamin=52&ladir=s&lodeg=151&lomin=12&lodir=e", "Australia/Sydney", false},
+		// tzid=auto means "look it up", the same as no tzid.
+		{"latitude=40.71&longitude=-74.01&tzid=auto", "America/New_York", false},
+		{"latitude=31.77&longitude=35.21&tzid=AUTO", "Asia/Jerusalem", true},
+		{"ladeg=51&lamin=30&ladir=n&lodeg=0&lomin=7&lodir=w&tzid=auto", "Europe/London", false},
 	}
 	for _, tc := range ok {
 		q, _ := url.ParseQuery(tc.query)

@@ -19,6 +19,7 @@ import (
 	"github.com/hebcal/hebcal-api-go/internal/jsutil"
 	"github.com/hebcal/hebcal-api-go/internal/model"
 	"github.com/hebcal/hebcal-api-go/internal/repository/readings"
+	"github.com/hebcal/hebcal-api-go/internal/service/location"
 )
 
 // parseISODate parses a "YYYY-MM-DD" string into an HDate. ok is false when the
@@ -260,7 +261,7 @@ func (t *tools) dafYomi(_ context.Context, _ *mcpsdk.CallToolRequest, in dafYomi
 type shabbatTimesArgs struct {
 	Latitude  float64 `json:"latitude" jsonschema:"Latitude as decimal, valid range -90 to +90 (e.g. 41.85003)"`
 	Longitude float64 `json:"longitude" jsonschema:"Longitude as decimal, valid range -180 to +180 (e.g. -87.65005)"`
-	Tzid      string  `json:"tzid" jsonschema:"Olson timezone ID (e.g. \"America/Chicago\", \"Europe/Moscow\")"`
+	Tzid      string  `json:"tzid,omitempty" jsonschema:"Olson timezone ID (e.g. \"America/Chicago\", \"Europe/Moscow\"); omit to use the time zone the coordinates fall in"`
 	StartDate string  `json:"startDate" jsonschema:"Start date in yyyy-MM-dd format"`
 	EndDate   string  `json:"endDate" jsonschema:"End date in yyyy-MM-dd format"`
 }
@@ -270,12 +271,21 @@ func (t *tools) shabbatTimes(_ context.Context, _ *mcpsdk.CallToolRequest, in sh
 	if err != nil {
 		return errorCard(fmt.Sprintf("Latitude or longitude out of range: %v, %v", in.Latitude, in.Longitude)), nil, nil
 	}
+	// No time zone (or "auto"): use the one the coordinates fall in, which
+	// NewLocation has just range-checked. An empty one would otherwise load
+	// as UTC and give every time in the wrong zone without an error.
+	if location.RequestedTzid(loc.TimeZoneID) == "" {
+		loc.TimeZoneID = location.TimezoneAt(loc.Latitude, loc.Longitude)
+		if loc.TimeZoneID == "" {
+			return errorCard(fmt.Sprintf("No time zone found for %v, %v", in.Latitude, in.Longitude)), nil, nil
+		}
+	}
 	start, ok1 := parseISODate(in.StartDate)
 	end, ok2 := parseISODate(in.EndDate)
 	if !ok1 || !ok2 {
 		return errorCard("Error parsing dates: " + in.StartDate + " or " + in.EndDate), nil, nil
 	}
-	il := in.Tzid == "Asia/Jerusalem"
+	il := loc.TimeZoneID == "Asia/Jerusalem"
 	events, err := hebcal.HebrewCalendar(&hebcal.Options{
 		CandleLighting: true,
 		Location:       &loc,

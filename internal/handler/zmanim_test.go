@@ -398,16 +398,18 @@ func TestZmanimOrderedOutput(t *testing.T) {
 	}
 }
 
-// TestZmanimTimezoneLookup: a latitude/longitude with no tzid takes the
-// timezone its coordinates fall in rather than answering 400.
+// TestZmanimTimezoneLookup: a latitude/longitude with no tzid, or tzid=auto,
+// takes the timezone its coordinates fall in rather than answering 400.
 func TestZmanimTimezoneLookup(t *testing.T) {
 	srv := testServerWithDB(t)
-	resp, body := get(t, srv, "/zmanim?cfg=json&latitude=40&longitude=-74&date=2026-10-10")
-	if resp.StatusCode != 200 {
-		t.Fatalf("status = %d, want 200 (%s)", resp.StatusCode, body)
-	}
-	if !strings.Contains(body, `"tzid":"America/New_York"`) {
-		t.Errorf("expected America/New_York in %s", body)
+	for _, tz := range []string{"", "&tzid=auto"} {
+		resp, body := get(t, srv, "/zmanim?cfg=json&latitude=40&longitude=-74&date=2026-10-10"+tz)
+		if resp.StatusCode != 200 {
+			t.Fatalf("%q: status = %d, want 200 (%s)", tz, resp.StatusCode, body)
+		}
+		if !strings.Contains(body, `"tzid":"America/New_York"`) {
+			t.Errorf("%q: expected America/New_York in %s", tz, body)
+		}
 	}
 }
 

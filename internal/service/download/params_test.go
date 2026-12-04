@@ -273,6 +273,23 @@ func TestGeoPosWithoutTzidLooksItUp(t *testing.T) {
 	}
 }
 
+// tzid=auto means "look it up", the same as no tzid.
+func TestGeoPosTzidAutoLooksItUp(t *testing.T) {
+	msg := &pb.Download{
+		Candlelighting: true, GeoPos: true, Year: 2026,
+		LatOneof:  &pb.Download_Latitude{Latitude: 37.44},
+		LongOneof: &pb.Download_Longitude{Longitude: -122.14},
+		Tzid:      "auto",
+	}
+	p, err := DecodeParams(encode(t, msg), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := p.Opts.Location.TimeZoneID; got != "America/Los_Angeles" {
+		t.Errorf("tzid = %q, want America/Los_Angeles", got)
+	}
+}
+
 // Looked-up Asia/Jerusalem makes the location an Israel one, as a given one does.
 func TestGeoPosWithoutTzidInIsrael(t *testing.T) {
 	msg := &pb.Download{
