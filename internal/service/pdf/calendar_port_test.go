@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hebcal/hdate"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/hebcal"
 	"github.com/hebcal/hebcal-go/zmanim"
 	"google.golang.org/protobuf/proto"
@@ -200,13 +200,13 @@ func TestAltDateBrief(t *testing.T) {
 		locale string
 		want   string
 	}{
-		{"english drops year", hdate.New(5770, hdate.Sivan, 19), "ashkenazi", "19th of Sivan"},
-		{"tamuz spelling", hdate.New(5770, hdate.Tamuz, 1), "en", "1st of Tamuz"},
-		{"rosh hashana keeps year", hdate.New(5770, hdate.Tishrei, 1), "en", "1st of Tishrei, 5770"},
-		{"spanish ordinal", hdate.New(5786, hdate.Tevet, 12), "es", "12º Tevet"},
-		{"hebrew gematriya", hdate.New(5786, hdate.Tevet, 12), "he", "י״ב טֵבֵת"},
-		{"german ordinal", hdate.New(5786, hdate.Tevet, 12), "de", "12. Tewet"},
-		{"smart apostrophe", hdate.New(5786, hdate.Shvat, 1), "en", "1st of Sh’vat"},
+		{"english drops year", hdate.MustNew(5770, hdate.Sivan, 19), "ashkenazi", "19th of Sivan"},
+		{"tamuz spelling", hdate.MustNew(5770, hdate.Tamuz, 1), "en", "1st of Tamuz"},
+		{"rosh hashana keeps year", hdate.MustNew(5770, hdate.Tishrei, 1), "en", "1st of Tishrei, 5770"},
+		{"spanish ordinal", hdate.MustNew(5786, hdate.Tevet, 12), "es", "12º Tevet"},
+		{"hebrew gematriya", hdate.MustNew(5786, hdate.Tevet, 12), "he", "י״ב טֵבֵת"},
+		{"german ordinal", hdate.MustNew(5786, hdate.Tevet, 12), "de", "12. Tewet"},
+		{"smart apostrophe", hdate.MustNew(5786, hdate.Shvat, 1), "en", "1st of Sh’vat"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -257,7 +257,7 @@ func TestYearRange(t *testing.T) {
 // its day-number line: "MMM D" in English, "D MMM" (localized) elsewhere, and no
 // year, matching GregorianDateEvent.render().
 func TestGregorianAltText(t *testing.T) {
-	hd := hdate.New(5786, hdate.Cheshvan, 1) // 2025-10-23
+	hd := hdate.MustNew(5786, hdate.Cheshvan, 1) // 2025-10-23
 	tests := map[string]string{
 		"en":        "Oct 23",
 		"ashkenazi": "Oct 23",
@@ -276,7 +276,7 @@ func TestGregorianAltText(t *testing.T) {
 // day-number line rather than as rows, and the list stays in date order.
 func TestAddGregorianAltDates(t *testing.T) {
 	mk := func(day int) Event {
-		hd := hdate.New(5786, hdate.Cheshvan, day)
+		hd := hdate.MustNew(5786, hdate.Cheshvan, day)
 		return Event{HD: hd, Greg: model.GregorianOf(hd)}
 	}
 	events := []Event{mk(1), mk(1), mk(4)} // two events on the 1st, one on the 4th

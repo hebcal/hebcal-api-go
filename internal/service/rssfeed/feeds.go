@@ -5,9 +5,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/dailylearning"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/hebcal"
 	_ "github.com/hebcal/learning/dafyomi"    // registers dafYomi
 	_ "github.com/hebcal/learning/mishnayomi" // registers mishnaYomi

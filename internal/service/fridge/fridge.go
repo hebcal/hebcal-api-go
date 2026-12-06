@@ -10,8 +10,9 @@ import (
 	"time"
 	"unicode/utf16"
 
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/greg"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/hebcal"
 
 	"github.com/hebcal/hebcal-api-go/internal/jsutil"
@@ -37,7 +38,7 @@ type Year struct {
 	Hebrew bool
 	Number int
 	// Start and End are the R.D. days of the first and last day listed.
-	Start, End int64
+	Start, End greg.RD
 	// Default is set when the request named no year and got the coming one.
 	// Such a response describes a different year once that default moves.
 	Default bool
@@ -59,7 +60,7 @@ func ParseYear(q url.Values, today model.GregDate) (Year, error) {
 	yearStr := q.Get("year")
 	if yearStr == "" {
 		hy := thisHebYear
-		if todayHD.Abs() > hdate.New(hy, hdate.Av, 15).Abs() {
+		if todayHD.Abs() > hdate.MustNew(hy, hdate.Av, 15).Abs() {
 			hy++
 		}
 		y := hebrewYear(hy)
@@ -108,8 +109,8 @@ func hebrewYear(hy int) Year {
 	return Year{
 		Hebrew: true,
 		Number: hy,
-		Start:  hdate.New(hy, hdate.Tishrei, 1).Abs() - 1,
-		End:    hdate.New(hy+1, hdate.Tishrei, 1).Abs() - 1,
+		Start:  hdate.MustNew(hy, hdate.Tishrei, 1).Abs() - 1,
+		End:    hdate.MustNew(hy, hdate.Elul, 29).Abs(), // the year's last day
 	}
 }
 
@@ -191,8 +192,8 @@ func New(loc *geodb.Location, year Year, lg string, q url.Values) (*Calendar, er
 // makeItems picks the candle-lightings through the day `end` out of a
 // calendar and names each after the day that follows it. A Havdalah belongs
 // to the candle-lighting before it. Chanukah candles are not listed.
-func makeItems(events []event.CalEvent, end int64, locale, cc string, il bool, clock event.ClockFormat) []Item {
-	byDay := make(map[int64][]event.CalEvent)
+func makeItems(events []event.CalEvent, end greg.RD, locale, cc string, il bool, clock event.ClockFormat) []Item {
+	byDay := make(map[greg.RD][]event.CalEvent)
 	for _, ev := range events {
 		if _, timed := ev.(event.Timed); !timed {
 			rd := ev.Date().Abs()

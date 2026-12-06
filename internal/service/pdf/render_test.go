@@ -182,14 +182,14 @@ func TestEventColorPrecedence(t *testing.T) {
 		flags event.Flags
 		want  string
 	}{
-		{"daily learning", event.DafYomi, "#666666"},
+		{"daily learning", event.DailyLearning, "#666666"},
 		{"rosh chodesh", event.RoshChodesh, "#660099"},
 		{"minor fast", event.MinorFast, "#FF3300"},
 		{"parsha", event.ParshaHashavua, "#009900"},
 		{"special shabbat", event.SpecialShabbat, "#006699"},
 		{"chag", event.Chag, "#990000"},
 		{"plain", 0, "#000000"},
-		{"learning wins over rosh chodesh", event.DafYomi | event.RoshChodesh, "#666666"},
+		{"learning wins over rosh chodesh", event.DailyLearning | event.RoshChodesh, "#666666"},
 		{"rosh chodesh wins over chag", event.RoshChodesh | event.Chag, "#660099"},
 	}
 	for _, tt := range tests {

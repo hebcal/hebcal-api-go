@@ -8,8 +8,8 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/hebcal/greg"
-	"github.com/hebcal/hdate"
+	"github.com/hebcal/hebcal-go/greg"
+	"github.com/hebcal/hebcal-go/hdate"
 
 	"github.com/hebcal/hebcal-api-go/internal/jsutil"
 )
@@ -24,8 +24,12 @@ const MaxRangeDays = 179
 // before 14 September 1752 (hdate.FromGregorian, FromTime, HDate.Greg and
 // HDate.Gregorian). This service never uses it: those dates disagree with
 // time.Time by up to eleven days, so a weekday computed from one is wrong for
-// the other, and the eleven dates the switch skipped make FromGregorian panic.
+// the other, and the eleven dates the switch skipped are an error there.
 // Convert through HDateOf, GregDate.HDate, GregDateOfHDate and GregorianOf.
+//
+// RD, HDate and HDateOf need a date on or after 1 Tishrei 1 and a year no
+// later than greg.MaxYear (29007); MakeGregDate checks both (it caps the
+// year at 9999), and they panic otherwise.
 type GregDate struct {
 	Year  int
 	Month time.Month
@@ -33,8 +37,12 @@ type GregDate struct {
 }
 
 // RD returns the R.D. (rata die) day number of the date.
-func (g GregDate) RD() int64 {
-	return greg.ProlepticToRD(g.Year, g.Month, g.Day)
+func (g GregDate) RD() greg.RD {
+	rd, err := greg.ProlepticToRD(g.Year, g.Month, g.Day)
+	if err != nil {
+		panic(err)
+	}
+	return rd
 }
 
 // String formats the date as YYYY-MM-DD.
@@ -44,7 +52,7 @@ func (g GregDate) String() string {
 
 // HDate returns the Hebrew date of the same day.
 func (g GregDate) HDate() hdate.HDate {
-	return hdate.FromProlepticGregorian(g.Year, g.Month, g.Day)
+	return hdate.MustFromRD(g.RD())
 }
 
 // HDateOf returns the Hebrew date of t's calendar date in t's own location.
@@ -81,14 +89,14 @@ func GregDateOf(t time.Time) GregDate {
 }
 
 // GregFromRD converts an R.D. day number back to a Gregorian date.
-func GregFromRD(rd int64) GregDate {
+func GregFromRD(rd greg.RD) GregDate {
 	y, m, d := greg.ProlepticFromRD(rd)
 	return GregDate{Year: y, Month: m, Day: d}
 }
 
 // rdEpochHebrew is the R.D. day number of 1 Tishrei 1
 // (proleptic Gregorian -003760-09-07).
-var rdEpochHebrew = hdate.ToRD(1, hdate.Tishrei, 1)
+const rdEpochHebrew = hdate.Epoch + 1
 
 // ReIsoDate matches the YYYY-MM-DD prefix the routes validate against.
 var ReIsoDate = regexp.MustCompile(`^\d\d\d\d-\d\d-\d\d`)

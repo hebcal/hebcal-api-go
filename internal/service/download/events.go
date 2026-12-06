@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/hebcal"
 )
 
@@ -32,16 +32,19 @@ func GenerateCalEvents(p *Params) ([]event.CalEvent, error) {
 		if opts.NumYears > 1 {
 			nextYear = opts.Year + opts.NumYears
 		}
-		extraOpts := opts
-		extraOpts.IsHebrewYear = false
-		extraOpts.NumYears = 0
-		extraOpts.Start = hdate.New(nextYear, hdate.Tishrei, 1)
-		extraOpts.End = hdate.New(nextYear, hdate.Tishrei, 30) // Tishrei always has 30 days
-		extra, err := hebcal.HebrewCalendar(&extraOpts)
-		if err != nil {
-			return nil, fmt.Errorf("hebcal: next Tishrei: %w", err)
+		// There is no Tishrei after the last Hebrew year hebcal-go supports.
+		if nextYear <= hdate.MaxYear {
+			extraOpts := opts
+			extraOpts.IsHebrewYear = false
+			extraOpts.NumYears = 0
+			extraOpts.Start = hdate.MustNew(nextYear, hdate.Tishrei, 1)
+			extraOpts.End = hdate.MustNew(nextYear, hdate.Tishrei, 30) // Tishrei always has 30 days
+			extra, err := hebcal.HebrewCalendar(&extraOpts)
+			if err != nil {
+				return nil, fmt.Errorf("hebcal: next Tishrei: %w", err)
+			}
+			events = append(events, extra...)
 		}
-		events = append(events, extra...)
 	}
 	out := events[:0]
 	for _, ev := range events {

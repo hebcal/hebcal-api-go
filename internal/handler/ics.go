@@ -45,7 +45,7 @@ func (s *Server) icsDownload(w http.ResponseWriter, r *http.Request) {
 		writeDownloadError(w, err)
 		return
 	}
-	if s.ICS.Limit(feed) && s.etagFresh(w, r, variant+"/"+strconv.FormatInt(s.ICS.Week(), 10)) {
+	if s.ICS.Limit(feed) && s.etagFresh(w, r, variant+"/"+strconv.FormatInt(int64(s.ICS.Week()), 10)) {
 		return
 	}
 	res, err := s.ICS.Marshal(feed, s.Zones, r.RequestURI)

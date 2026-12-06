@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/hebcal"
 	"github.com/hebcal/hebcal-go/zmanim"
 
@@ -28,13 +28,13 @@ func generateDay(t *testing.T, year int, month time.Month, day int, learning []E
 // generateDayWith is generateDay with more of hebcal-go's learning series.
 func generateDayWith(t *testing.T, year int, month time.Month, day int, series []string, learning []Event) string {
 	t.Helper()
-	d := hdate.FromProlepticGregorian(year, month, day)
+	d := model.GregDate{Year: year, Month: month, Day: day}.HDate()
 	toronto := zmanim.MustNewLocation("Toronto", "CA", 43.70011, -79.4163, 0, "America/Toronto")
 	p := &download.Params{Locale: "en", MonthMode: download.GregorianArabic}
 	p.Opts = hebcal.Options{
 		Start: d, End: d, Location: &toronto, CandleLighting: true, HavdalahMins: 42,
-		Sedrot: true, KiddushLevanaMaharil: true, MishnaYomi: true,
-		DailyLearning: series,
+		Sedrot: true, KiddushLevanaMaharil: true,
+		DailyLearning: append([]string{"mishnaYomi"}, series...),
 	}
 	events, err := Generate(p)
 	if err != nil {

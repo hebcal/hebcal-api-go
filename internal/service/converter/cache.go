@@ -6,8 +6,9 @@ import (
 	lru "github.com/hashicorp/golang-lru/v2"
 	"golang.org/x/sync/singleflight"
 
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/greg"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/hebcal"
 )
 
@@ -77,27 +78,27 @@ func (m *yearMemo[V]) get(key yearKey, compute func() V) V {
 // yearCacheSize bounds the per-year LRU caches.
 const yearCacheSize = 120
 
-var holidayYearCache = newYearMemo[map[int64][]event.CalEvent](yearCacheSize)
+var holidayYearCache = newYearMemo[map[greg.RD][]event.CalEvent](yearCacheSize)
 
 // holidayEventsForYear returns the holiday, Shabbat Mevarchim, and Molad events
 // for an entire Hebrew year, indexed by RD (absolute) date. It runs
 // HebrewCalendar once over the whole year with the same options getEvents used
 // per day, so a lookup for any single day yields exactly what the per-day call
 // produced. Cached per (year, il).
-func holidayEventsForYear(year int, il bool) map[int64][]event.CalEvent {
-	return holidayYearCache.get(yearKey{year, il}, func() map[int64][]event.CalEvent {
+func holidayEventsForYear(year int, il bool) map[greg.RD][]event.CalEvent {
+	return holidayYearCache.get(yearKey{year, il}, func() map[greg.RD][]event.CalEvent {
 		opts := hebcal.Options{
-			Start:            hdate.New(year, hdate.Tishrei, 1),
-			End:              hdate.New(year, hdate.Elul, 29),
+			Start:            hdate.MustNew(year, hdate.Tishrei, 1),
+			End:              hdate.MustNew(year, hdate.Elul, 29),
 			IL:               il,
 			ShabbatMevarchim: true,
 			Molad:            true,
 		}
 		evs, err := hebcal.HebrewCalendar(&opts)
 		if err != nil {
-			return map[int64][]event.CalEvent{}
+			return map[greg.RD][]event.CalEvent{}
 		}
-		m := make(map[int64][]event.CalEvent, len(evs))
+		m := make(map[greg.RD][]event.CalEvent, len(evs))
 		for _, ev := range evs {
 			d := ev.Date()
 			abs := d.Abs()

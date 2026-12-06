@@ -10,7 +10,8 @@ import (
 	"time"
 
 	"github.com/andybalholm/brotli"
-	"github.com/hebcal/hdate"
+	"github.com/hebcal/hebcal-go/greg"
+	"github.com/hebcal/hebcal-go/hdate"
 
 	"github.com/hebcal/hebcal-api-go/internal/model"
 )
@@ -62,10 +63,10 @@ func TestThresholdExperiment(t *testing.T) {
 	add("xml chanukah", RenderXML(single(2025, time.December, 21), q(""), "s"))
 	for _, days := range []int{2, 3, 4, 5, 7, 14, 30, 180} {
 		start := model.GregDate{Year: 2025, Month: time.January, Day: 1}
-		p := Props{IsRange: true, StartRD: start.RD(), EndRD: start.RD() + int64(days-1)}
+		p := Props{IsRange: true, StartRD: start.RD(), EndRD: start.RD() + greg.RD(days-1)}
 		add(fmt.Sprintf("json range %d days", days), RenderRangeJSON(p, q(""), "s"))
 	}
-	add("csv", RenderCSV(hdate.New(5786, hdate.Tamuz, 20)))
+	add("csv", RenderCSV(hdate.MustNew(5786, hdate.Tamuz, 20)))
 
 	t.Logf("%-22s %7s %7s %7s %7s %7s", "sample", "raw", "gzip", "gz%", "br5", "br5%")
 	for _, s := range samples {

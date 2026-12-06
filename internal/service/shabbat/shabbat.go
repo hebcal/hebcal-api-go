@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/hebcal"
 	"github.com/hebcal/hebcal-go/molad"
 	"github.com/hebcal/hebcal-go/zmanim"
@@ -116,8 +116,8 @@ func Options(loc *geodb.Location, il bool, start, end model.GregDate,
 		ShabbatMevarchim: true,
 		UseElevation:     jsutil.IsOn(q.Get("ue")),
 		Molad:            jsutil.IsOn(q.Get("molad")),
-		Start:            hdate.FromProlepticGregorian(start.Year, start.Month, start.Day),
-		End:              hdate.FromProlepticGregorian(end.Year, end.Month, end.Day),
+		Start:            start.HDate(),
+		End:              end.HDate(),
 	}
 	model.SetCandleHavdalah(&opts, q.Get, location.DefaultCandleMinsFor(loc), loc.IsIsrael())
 	model.SetFastTimes(&opts, q.Get)

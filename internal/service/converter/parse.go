@@ -6,7 +6,8 @@ package converter
 import (
 	"net/url"
 
-	"github.com/hebcal/hdate"
+	"github.com/hebcal/hebcal-go/greg"
+	"github.com/hebcal/hebcal-go/hdate"
 
 	"github.com/hebcal/hebcal-api-go/internal/jsutil"
 	"github.com/hebcal/hebcal-api-go/internal/model"
@@ -21,7 +22,7 @@ const RangeRequiresCfgJSON = "Date range conversion using 'start' and 'end' requ
 type Props struct {
 	IsRange bool
 	// range conversion
-	StartRD, EndRD int64
+	StartRD, EndRD greg.RD
 	// single conversion
 	DT      model.GregDate // Gregorian civil date (before any sunset adjustment)
 	HD      hdate.HDate    // Hebrew date (after sunset adjustment when GS is true)
@@ -32,7 +33,7 @@ type Props struct {
 // G2H converts a Gregorian date to Props, advancing the Hebrew date by
 // one day when afterSunset is set.
 func G2H(dt model.GregDate, gs, noCache bool) Props {
-	hd := hdate.FromProlepticGregorian(dt.Year, dt.Month, dt.Day)
+	hd := dt.HDate()
 	if gs {
 		hd = hd.Next()
 	}
@@ -75,7 +76,7 @@ func ParseQuery(q url.Values, now model.GregDate) (Props, error) {
 			if numDays > model.MaxRangeDays-1 {
 				numDays = model.MaxRangeDays - 1
 			}
-			return Props{IsRange: true, StartRD: rd, EndRD: rd + int64(numDays)}, nil
+			return Props{IsRange: true, StartRD: rd, EndRD: rd + greg.RD(numDays)}, nil
 		}
 		return Props{DT: dt, HD: hd}, nil
 	}

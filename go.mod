@@ -9,10 +9,8 @@ require (
 	github.com/go-text/typesetting v0.3.5
 	github.com/hashicorp/golang-lru/v2 v2.0.7
 	github.com/hebcal/gematriya v1.1.0
-	github.com/hebcal/greg v1.1.0
-	github.com/hebcal/hdate v1.4.0
-	github.com/hebcal/hebcal-go v0.51.2
-	github.com/hebcal/learning v0.7.3
+	github.com/hebcal/hebcal-go v0.80.0
+	github.com/hebcal/learning v0.8.0
 	github.com/hebcal/locales v1.2.1
 	github.com/klauspost/compress v1.20.5
 	github.com/mattn/go-sqlite3 v1.14.53

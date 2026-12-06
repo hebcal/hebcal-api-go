@@ -7,8 +7,9 @@ import (
 	"sort"
 	"time"
 
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/greg"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/hebcal"
 
 	"github.com/hebcal/hebcal-api-go/internal/model"
@@ -37,7 +38,7 @@ func LearningOrder(category string) int {
 // EventLearningOrder is LearningOrder for one of hebcal-go's events, and 0
 // for an event that is not daily learning.
 func EventLearningOrder(ev event.CalEvent) int {
-	if !ev.Flags().HasAny(LearningFlags) {
+	if !ev.Flags().Has(event.DailyLearning) {
 		return 0
 	}
 	return LearningOrder(webconfig.SeriesKey(EventCategories(ev)))
@@ -128,7 +129,7 @@ func MergeLearning[T any](events []event.CalEvent, items []readings.Item,
 	renderEvent func(event.CalEvent) T,
 	renderItem func(it *readings.Item, hd hdate.HDate) (T, bool)) []T {
 	type row struct {
-		abs    int64
+		abs    greg.RD
 		rank   hebcal.DayPart
 		series int
 		v      T

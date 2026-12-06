@@ -3,14 +3,14 @@ package converter
 import (
 	"testing"
 
-	"github.com/hebcal/hdate"
+	"github.com/hebcal/hebcal-go/hdate"
 
 	"github.com/hebcal/hebcal-api-go/internal/model"
 )
 
 func TestFutureYearsHebAdar(t *testing.T) {
 	// 30 Adar I 5784 (leap year); in non-leap years becomes 1 Nisan
-	orig := hdate.New(5784, hdate.Adar1, 30)
+	orig := hdate.MustNew(5784, hdate.Adar1, 30)
 	found := false
 	for _, hd := range FutureYearsHeb(orig, 5) {
 		if hd.Year() == 5785 {
@@ -24,7 +24,7 @@ func TestFutureYearsHebAdar(t *testing.T) {
 		t.Error("year 5785 missing")
 	}
 	// 15 Adar (non-leap) becomes 15 Adar II in leap years
-	orig = hdate.New(5785, hdate.Adar1, 15)
+	orig = hdate.MustNew(5785, hdate.Adar1, 15)
 	for _, hd := range FutureYearsHeb(orig, 5) {
 		if hd.Year() == 5787 && hd.Month() != hdate.Adar2 { // 5787 is a leap year
 			t.Errorf("5787: got month %v, want Adar II", hd.Month())

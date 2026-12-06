@@ -3,8 +3,8 @@ package converter
 import (
 	"time"
 
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/hebcal"
 	"github.com/hebcal/hebcal-go/omer"
 	"github.com/hebcal/hebcal-go/sedra"
@@ -95,7 +95,7 @@ func parshaEvents(hd hdate.HDate, il bool) []calEv {
 func omerEvents(hd hdate.HDate) []calEv {
 	mm := hd.Month()
 	if mm == hdate.Nisan || mm == hdate.Iyyar || mm == hdate.Sivan {
-		beginOmer := hdate.ToRD(hd.Year(), hdate.Nisan, 16)
+		beginOmer := hdate.MustToRD(hd.Year(), hdate.Nisan, 16)
 		abs := hd.Abs()
 		if abs >= beginOmer && abs < beginOmer+49 {
 			// the day is between 1 and 49 by the bounds just tested

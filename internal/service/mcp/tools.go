@@ -8,8 +8,8 @@ import (
 	"time"
 
 	humanize "github.com/dustin/go-humanize"
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/hebcal"
 	"github.com/hebcal/hebcal-go/sedra"
 	"github.com/hebcal/hebcal-go/zmanim"
@@ -85,7 +85,7 @@ func (t *tools) convertHebrewToGregorian(_ context.Context, _ *mcpsdk.CallToolRe
 	if in.Day < 1 || in.Day > hdate.DaysInMonth(mon, in.Year) {
 		return errorCard(fmt.Sprintf("Invalid Hebrew day %d for %s %d", in.Day, in.Month, in.Year)), nil, nil
 	}
-	hd := hdate.New(in.Year, mon, in.Day)
+	hd := hdate.MustNew(in.Year, mon, in.Day)
 	return textResult(model.IsoGreg(hd)), nil, nil
 }
 
@@ -118,7 +118,7 @@ func doYahrzeit(origHd hdate.HDate, afterSunset bool) []string {
 		"| ---- | ---- | ---- | ---- | ---- |",
 	}
 	for hyear := nowYear - 2; hyear <= nowYear+20; hyear++ {
-		anniv, err := hdate.GetYahrzeit(hyear, origHd)
+		anniv, err := hdate.Yahrzeit(hyear, origHd)
 		if err != nil {
 			continue
 		}

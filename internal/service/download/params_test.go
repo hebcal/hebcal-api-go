@@ -6,10 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
 	"github.com/hebcal/hebcal-go/hebcal"
 	"google.golang.org/protobuf/proto"
+
+	"github.com/hebcal/hebcal-api-go/internal/model"
 
 	pb "github.com/hebcal/hebcal-api-go/pkg/downloadpb"
 )
@@ -180,10 +181,10 @@ func TestGregorianYearIsProleptic(t *testing.T) {
 		t.Fatal(err)
 	}
 	first, last := evs[0].Date(), evs[len(evs)-1].Date()
-	if want := hdate.FromProlepticGregorian(1752, time.March, 1); first != want {
+	if want := (model.GregDate{Year: 1752, Month: time.March, Day: 1}).HDate(); first != want {
 		t.Errorf("first day = %v, want %v (1752-03-01)", first, want)
 	}
-	if want := hdate.FromProlepticGregorian(1752, time.March, 31); last != want {
+	if want := (model.GregDate{Year: 1752, Month: time.March, Day: 31}).HDate(); last != want {
 		t.Errorf("last day = %v, want %v (1752-03-31)", last, want)
 	}
 

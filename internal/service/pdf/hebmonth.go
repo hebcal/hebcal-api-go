@@ -1,7 +1,7 @@
 package pdf
 
 import (
-	"github.com/hebcal/hdate"
+	"github.com/hebcal/hebcal-go/hdate"
 )
 
 // HebMonthPage is one page in Hebrew-month mode (mm=1 or mm=2): a Hebrew month
@@ -34,7 +34,7 @@ func SplitByHebrewMonth(events []Event) []HebMonthPage {
 
 	skipInitialElul := month == hdate.Elul &&
 		startHd.Year() < endHd.Year() &&
-		hdate.New(year+1, hdate.Tishrei, 1).Abs() <= endHd.Abs()
+		hdate.MustNew(year, hdate.Elul, 29).Abs() < endHd.Abs() // next year's 1 Tishrei <= end
 	if skipInitialElul {
 		month = hdate.Tishrei
 		year++
@@ -53,8 +53,8 @@ func SplitByHebrewMonth(events []Event) []HebMonthPage {
 			order = append(order, k)
 		}
 
-		first := hdate.New(year, month, 1)
-		last := hdate.New(year, month, first.DaysInMonth())
+		first := hdate.MustNew(year, month, 1)
+		last := hdate.MustNew(year, month, first.DaysInMonth())
 		if first.Abs() > endHd.Abs() {
 			break
 		}

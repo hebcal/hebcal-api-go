@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/greg"
 	zman "github.com/hebcal/hebcal-go/zmanim"
 	"github.com/hebcal/locales"
 
@@ -118,7 +119,7 @@ func (f *Feed) compute() []dayTimes {
 		names = []string{"sunrise", "sunset"}
 	}
 	start := f.Today.RD() - 1
-	end := f.Today.RD() + int64(f.Kind.days())
+	end := f.Today.RD() + greg.RD(f.Kind.days())
 	out := make([]dayTimes, 0, end-start+1)
 	for rd := start; rd <= end; rd++ {
 		d := model.GregFromRD(rd)

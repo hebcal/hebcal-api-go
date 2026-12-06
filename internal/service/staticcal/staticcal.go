@@ -16,7 +16,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hebcal/hdate"
+	"github.com/hebcal/hebcal-go/greg"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/hebcal"
 
 	"github.com/hebcal/hebcal-api-go/internal/model"
@@ -52,8 +53,8 @@ type Files struct {
 // years ahead less 60 days.
 func Window(today time.Time, years int) (start, end hdate.HDate) {
 	now := model.HDateOf(today).Abs()
-	end64 := now + int64(math.Round(365.25*float64(years))) - 60
-	return hdate.FromRD(now - 90), hdate.FromRD(end64)
+	end64 := now + greg.RD(math.Round(365.25*float64(years))) - 60
+	return hdate.MustFromRD(now - 90), hdate.MustFromRD(end64)
 }
 
 // Render builds one feed's two files. today fixes the window and, truncated

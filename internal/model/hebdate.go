@@ -5,8 +5,8 @@ import (
 	"time"
 
 	"github.com/hebcal/gematriya"
-	"github.com/hebcal/greg"
-	"github.com/hebcal/hdate"
+	"github.com/hebcal/hebcal-go/greg"
+	"github.com/hebcal/hebcal-go/hdate"
 
 	"github.com/hebcal/hebcal-api-go/internal/jsutil"
 )
@@ -48,8 +48,9 @@ func MakeGregDate(gy, gm, gd string) (GregDate, error) {
 	}
 	dt := GregDate{Year: yy, Month: time.Month(mm), Day: dd}
 	// Hebrew date 1 Tishrei 1 == Gregorian -003760-09-07. The epoch comparison
-	// rejects 1 Tishrei 1 itself, so <= rather than <.
-	if dt.RD() <= rdEpochHebrew {
+	// rejects 1 Tishrei 1 itself, so <= rather than <. The year test comes
+	// first: RD does not accept a year before greg.MinYear.
+	if yy < greg.MinYear || dt.RD() <= rdEpochHebrew {
 		return GregDate{}, BadRequest("Gregorian date before Hebrew year 1: %s", dt.String())
 	}
 	return dt, nil
@@ -93,12 +94,12 @@ func MakeHebDate(hyStr, hmStr, hdStr string) (hdate.HDate, error) {
 		monthName := MonthNameEn(hm, hy)
 		return hdate.HDate{}, BadRequest("Hebrew day %d out of valid range 1-%d for %s %d", hd, maxDay, monthName, hy)
 	}
-	return hdate.New(hy, hm, hd), nil
+	return hdate.MustNew(hy, hm, hd), nil
 }
 
-// HDateFromRD is a convenience wrapper.
-func HDateFromRD(rd int64) hdate.HDate {
-	return hdate.FromRD(rd)
+// HDateFromRD is hdate.MustFromRD: rd must be a day hdate supports.
+func HDateFromRD(rd greg.RD) hdate.HDate {
+	return hdate.MustFromRD(rd)
 }
 
 // YearIsSupported reports whether a calendar is served for the given year:
@@ -118,9 +119,9 @@ func NewHDateLenient(year int, month hdate.HMonth, day int) hdate.HDate {
 	}
 	dim := hdate.DaysInMonth(month, year)
 	if day > dim {
-		return hdate.FromRD(hdate.ToRD(year, month, dim) + int64(day-dim))
+		return hdate.MustFromRD(hdate.MustToRD(year, month, dim) + greg.RD(day-dim))
 	}
-	return hdate.New(year, month, day)
+	return hdate.MustNew(year, month, day)
 }
 
 // SimchatTorahDate returns the date of Simchat Torah for the given Hebrew
@@ -130,7 +131,7 @@ func SimchatTorahDate(year int, il bool) hdate.HDate {
 	if il {
 		mday = 22
 	}
-	return hdate.New(year, hdate.Tishrei, mday)
+	return hdate.MustNew(year, hdate.Tishrei, mday)
 }
 
 // IsoGreg formats a Hebrew date's Gregorian date as YYYY-MM-DD.

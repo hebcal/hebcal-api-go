@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hebcal/hdate"
+	"github.com/hebcal/hebcal-go/hdate"
 )
 
 // Every Gregorian date here is proleptic, like time.Time: before the 1752
@@ -16,13 +16,13 @@ func TestProlepticConversions(t *testing.T) {
 		g  GregDate
 		hd hdate.HDate
 	}{
-		{GregDate{1700, time.January, 1}, hdate.New(5460, hdate.Tevet, 10)},
-		{GregDate{1700, time.September, 14}, hdate.New(5461, hdate.Tishrei, 1)},
-		{GregDate{1752, time.March, 1}, hdate.New(5512, hdate.Adar1, 15)},
+		{GregDate{1700, time.January, 1}, hdate.MustNew(5460, hdate.Tevet, 10)},
+		{GregDate{1700, time.September, 14}, hdate.MustNew(5461, hdate.Tishrei, 1)},
+		{GregDate{1752, time.March, 1}, hdate.MustNew(5512, hdate.Adar1, 15)},
 		// skipped in Britain's calendar, a valid proleptic date
-		{GregDate{1752, time.September, 5}, hdate.New(5512, hdate.Elul, 26)},
-		{GregDate{1752, time.September, 14}, hdate.New(5513, hdate.Tishrei, 6)},
-		{GregDate{2026, time.November, 18}, hdate.New(5787, hdate.Kislev, 8)},
+		{GregDate{1752, time.September, 5}, hdate.MustNew(5512, hdate.Elul, 26)},
+		{GregDate{1752, time.September, 14}, hdate.MustNew(5513, hdate.Tishrei, 6)},
+		{GregDate{2026, time.November, 18}, hdate.MustNew(5787, hdate.Kislev, 8)},
 	}
 	for _, c := range cases {
 		if got := c.g.HDate(); got != c.hd {

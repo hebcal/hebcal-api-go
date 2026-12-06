@@ -75,7 +75,7 @@ func staticFeed(c *webconfig.StaticCalendar) Feed {
 		Locale: c.Locale, IL: c.IL, Emoji: c.Emoji, Years: c.Years,
 		NoMinorHolidays: c.NoMinorHolidays,
 		Opts: hebcal.Options{
-			Mask:             event.Flags(c.Mask),
+			Mask:             coreFlags(c.Mask),
 			NoHolidays:       c.NoHolidays,
 			NoRoshChodesh:    c.NoRoshChodesh,
 			NoModern:         c.NoModern,
@@ -89,6 +89,35 @@ func staticFeed(c *webconfig.StaticCalendar) Feed {
 			Yizkor:           c.Yizkor,
 		},
 	}
+}
+
+// coreFlagBits is event.Flags by @hebcal/core bit position. The two are
+// numbered differently: @hebcal/core gives four daily-learning series a bit
+// each (Daf Yomi, Mishna Yomi, Yerushalmi Yomi, Nach Yomi) where every
+// daily-learning event here carries the one DailyLearning flag, and it has
+// no Zmanim bit.
+var coreFlagBits = [...]event.Flags{
+	event.Chag, event.LightCandles, event.YomTovEnds, event.ChulOnly,
+	event.ILOnly, event.LightCandlesTzeis, event.ChanukahCandles,
+	event.RoshChodesh, event.MinorFast, event.SpecialShabbat,
+	event.ParshaHashavua, event.DailyLearning, event.OmerCount,
+	event.ModernHoliday, event.MajorFast, event.ShabbatMevarchim,
+	event.Molad, event.User, event.HebrewDate, event.MinorHoliday,
+	event.Erev, event.CholHamoed, event.DailyLearning, event.YomKippurKatan,
+	event.DailyLearning, event.DailyLearning, event.DailyLearning,
+	event.Yizkor, event.BeHaB, event.KiddushLevana,
+}
+
+// coreFlags converts an @hebcal/core flags bitmask to event.Flags. A bit
+// with no counterpart is dropped.
+func coreFlags(mask uint32) event.Flags {
+	var f event.Flags
+	for i, flag := range coreFlagBits {
+		if mask&(1<<i) != 0 {
+			f |= flag
+		}
+	}
+	return f
 }
 
 // chofetzChaimFile is the one learning feed that pairs two series: each day's

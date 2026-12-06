@@ -88,8 +88,8 @@ type StaticCalendar struct {
 	// keeping Purim and Chanukah.
 	NoMinorHolidays bool `json:"noMinorHolidays"`
 
-	// The calendar() options. Mask is an @hebcal/core flags bitmask, whose
-	// bits hebcal-go's event.Flags shares.
+	// The calendar() options. Mask is an @hebcal/core flags bitmask, not
+	// an event.Flags: the two number their bits differently.
 	Mask             uint32 `json:"mask"`
 	IL               bool   `json:"il"`
 	NoHolidays       bool   `json:"noHolidays"`

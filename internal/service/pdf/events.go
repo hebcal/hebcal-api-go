@@ -6,8 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/greg"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/hebcal"
 
 	"github.com/hebcal/hebcal-api-go/internal/jsutil"
@@ -139,10 +140,10 @@ func addGregorianAltDates(events []Event, p *download.Params) []Event {
 	var alts []Event
 	if p.AddAltDates {
 		for abs := events[0].HD.Abs(); abs <= events[len(events)-1].HD.Abs(); abs++ {
-			alts = append(alts, alt(hdate.FromRD(abs)))
+			alts = append(alts, alt(hdate.MustFromRD(abs)))
 		}
 	} else {
-		seen := make(map[int64]bool, len(events))
+		seen := make(map[greg.RD]bool, len(events))
 		for i := range events {
 			if a := events[i].HD.Abs(); !seen[a] {
 				seen[a] = true
@@ -221,7 +222,7 @@ func renderSubject(ev event.CalEvent, flags event.Flags, locale string) string {
 	switch {
 	case flags.Has(event.ShabbatMevarchim):
 		return event.RenderBrief(ev, locale) // "Mevarchim Chodesh Sh’vat"
-	case flags.HasAny(download.LearningFlags):
+	case flags.Has(event.DailyLearning):
 		// "Daf Yomi: Berakhot 2" => "Berakhot 2". Not RenderBrief, which
 		// would also drop "Yerushalmi", 929's chapter count and Tanakh
 		// Yomi's "Seder".

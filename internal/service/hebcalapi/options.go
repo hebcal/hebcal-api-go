@@ -10,8 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/greg"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/hebcal"
 
 	"github.com/hebcal/hebcal-api-go/internal/jsutil"
@@ -250,7 +251,7 @@ func (r *Request) LongCache() bool { return r.StartEnd || !r.yearNow }
 func defaultYear(now time.Time) (hy, gy int, isHebrew bool) {
 	hd := model.HDateOf(now)
 	today := hd.Abs()
-	av15 := hdate.New(hd.Year(), hdate.Av, 15).Abs()
+	av15 := hdate.MustNew(hd.Year(), hdate.Av, 15).Abs()
 	hy = hd.Year()
 	if today > av15 {
 		hy++
@@ -506,9 +507,9 @@ func (r *Request) finishYear(q query) {
 		if o.IsHebrewYear {
 			// A Hebrew month (Nisan is 1) runs from its 1st through the 1st
 			// of the month after.
-			start := hdate.New(o.Year, hdate.HMonth(r.month), 1)
+			start := hdate.MustNew(o.Year, hdate.HMonth(r.month), 1)
 			o.Start = start
-			o.End = hdate.FromRD(start.Abs() + int64(start.DaysInMonth()))
+			o.End = hdate.MustFromRD(start.Abs() + greg.RD(start.DaysInMonth()))
 			r.hebMonth = true
 		} else {
 			o.Month = time.Month(r.month)
@@ -622,8 +623,8 @@ func (r *Request) maxRangeYears() float64 {
 func (r *Request) clampRange() {
 	o := &r.Opts
 	days := math.Max(minRangeDays, math.Floor(r.maxRangeYears()*365.25))
-	maxEnd := o.Start.Abs() + int64(days)
+	maxEnd := o.Start.Abs() + greg.RD(days)
 	if o.End.Abs() > maxEnd {
-		o.End = hdate.FromRD(maxEnd)
+		o.End = hdate.MustFromRD(maxEnd)
 	}
 }

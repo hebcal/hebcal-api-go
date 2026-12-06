@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/hebcal/hdate"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/hebcal"
 
 	"github.com/hebcal/hebcal-api-go/internal/jsutil"
@@ -91,8 +91,8 @@ func learningRange(p *download.Params, events []Event) (time.Time, time.Time, bo
 		if n < 1 {
 			n = 1
 		}
-		first := model.GregorianOf(hdate.New(p.Opts.Year, hdate.Tishrei, 1))
-		last := model.GregorianOf(hdate.New(p.Opts.Year+n, hdate.Tishrei, 1)).AddDate(0, 0, -1)
+		first := model.GregorianOf(hdate.MustNew(p.Opts.Year, hdate.Tishrei, 1))
+		last := model.GregorianOf(hdate.MustNew(p.Opts.Year+n-1, hdate.Elul, 29)) // the last year's last day
 		return wholeMonths(first, last)
 	}
 	first := time.Date(p.Opts.Year, time.January, 1, 0, 0, 0, 0, time.UTC)

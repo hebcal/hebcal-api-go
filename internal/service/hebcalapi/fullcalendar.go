@@ -3,8 +3,8 @@ package hebcalapi
 import (
 	"strings"
 
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/hebcal"
 
 	"github.com/hebcal/hebcal-api-go/internal/jsutil"
@@ -38,7 +38,7 @@ func (r *Request) fcEvent(ev event.CalEvent, torah TorahReading) jsutil.OrderedO
 	if len(cats) > 0 && cats[0] == "holiday" && flags.Has(event.Chag) {
 		classes = append(classes, "yomtov")
 	}
-	if flags.HasAny(download.LearningFlags) {
+	if flags.Has(event.DailyLearning) {
 		classes = append(classes, "learning")
 	}
 	timed, isTimed := ev.(event.Timed)

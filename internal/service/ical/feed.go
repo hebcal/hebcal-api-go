@@ -9,8 +9,9 @@ import (
 	"time"
 
 	lru "github.com/hashicorp/golang-lru/v2"
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/greg"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/twmb/murmur3"
 	"golang.org/x/sync/singleflight"
 
@@ -126,7 +127,7 @@ func (r *Request) Attachment() bool { return r.Query.Attachment() }
 
 // entry is one event with the keys that put it in calendar order.
 type entry struct {
-	abs int64 // the day, for cutting a subscription to length
+	abs greg.RD // the day, for cutting a subscription to length
 	e   icalendar.Event
 }
 
@@ -239,9 +240,9 @@ func (s *Service) today() hdate.HDate { return model.HDateOf(s.now().UTC()) }
 // Week names the week a cut subscription belongs to, by the day of its Sunday.
 // What a subscription keeps moves with the date, so what a client was sent last
 // week is not what it should be sent this week.
-func (s *Service) Week() int64 {
+func (s *Service) Week() greg.RD {
 	t := s.today()
-	return t.Abs() - int64(t.Weekday())
+	return t.Abs() - greg.RD(t.Weekday())
 }
 
 // Limit cuts a subscription over MaxSubscriptionEvents events down to size:
@@ -262,7 +263,7 @@ func (s *Service) Limit(f *Feed) bool {
 	if len(kept) > MaxSubscriptionEvents {
 		kept = kept[:MaxSubscriptionEvents]
 		last := kept[len(kept)-1].abs + 1
-		hd := hdate.FromRD(last)
+		hd := hdate.MustFromRD(last)
 		date := icalendar.DateOf(model.GregorianOf(hd))
 		const desc = "Hebcal calendar feed truncated"
 		notice := icalendar.Event{

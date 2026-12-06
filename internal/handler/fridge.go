@@ -84,7 +84,7 @@ func (s *Server) fridgeShabbat(w http.ResponseWriter, r *http.Request) {
 
 	etagExtra := ""
 	if year.Default {
-		etagExtra = "year=" + strconv.FormatInt(year.Start, 10)
+		etagExtra = "year=" + strconv.FormatInt(int64(year.Start), 10)
 	} else {
 		h.Set("Cache-Control", cacheControl3Days)
 	}

@@ -3,7 +3,7 @@ package model
 import (
 	"testing"
 
-	"github.com/hebcal/hdate"
+	"github.com/hebcal/hebcal-go/hdate"
 )
 
 func TestMonthNameEn(t *testing.T) {
@@ -82,14 +82,14 @@ func TestMakeHebDateNumericMonthOutOfRange(t *testing.T) {
 }
 
 func TestGematriyaDate(t *testing.T) {
-	if got := GematriyaDate(hdate.New(5786, hdate.Tamuz, 20)); got != "כ׳ בְּתַמּוּז תשפ״ו" {
+	if got := GematriyaDate(hdate.MustNew(5786, hdate.Tamuz, 20)); got != "כ׳ בְּתַמּוּז תשפ״ו" {
 		t.Errorf("got %q", got)
 	}
-	if got := GematriyaDate(hdate.New(1, hdate.Tishrei, 1)); got != "א׳ בְּתִשְׁרֵי א׳" {
+	if got := GematriyaDate(hdate.MustNew(1, hdate.Tishrei, 1)); got != "א׳ בְּתִשְׁרֵי א׳" {
 		t.Errorf("got %q", got)
 	}
 	// leap year Adar I includes the aleph suffix
-	if got := GematriyaDate(hdate.New(5784, hdate.Adar1, 15)); got != "ט״ו בַּאֲדָר א׳ תשפ״ד" {
+	if got := GematriyaDate(hdate.MustNew(5784, hdate.Adar1, 15)); got != "ט״ו בַּאֲדָר א׳ תשפ״ד" {
 		t.Errorf("got %q", got)
 	}
 }

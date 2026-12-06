@@ -6,8 +6,8 @@ import (
 
 	"time"
 
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/hebcal"
 
 	"github.com/hebcal/hebcal-api-go/internal/jsutil"
@@ -76,7 +76,7 @@ func (r *Request) LearningRange() (time.Time, time.Time) {
 // before the Gregorian year 100: readings-svc rejects those dates, as hebcal-go
 // drops the weekly portion and daily learning there.
 func LeyningRange(events []event.CalEvent) (model.GregDate, model.GregDate, bool) {
-	const none = event.HebrewDate | event.OmerCount | event.Molad | download.LearningFlags
+	const none = event.HebrewDate | event.OmerCount | event.Molad | event.DailyLearning
 	var first, last hdate.HDate
 	found := false
 	for _, ev := range events {

@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/hebcal"
 	"github.com/hebcal/hebcal-go/omer"
 	"github.com/hebcal/hebcal-go/zmanim"
@@ -185,7 +185,7 @@ func Event(ev event.CalEvent, o *Options) icalendar.Event {
 	}
 	e.UID = icalendar.DefaultUID(e.Date, uidDesc(ev), place)
 	cat := download.EventCategories(ev)[0]
-	if name, ok := seriesNames[cat]; ok && flags.HasAny(download.LearningFlags) {
+	if name, ok := seriesNames[cat]; ok && flags.Has(event.DailyLearning) {
 		e.Category = name
 		e.Location = model.Gettext(name, o.Locale)
 	} else {
@@ -322,7 +322,7 @@ func ownMemo(ev event.CalEvent, flags event.Flags, o *Options) string {
 
 // noReading are the events that never have a Torah reading of their own.
 const noReading = event.OmerCount | event.ShabbatMevarchim | event.Molad |
-	event.User | event.HebrewDate | download.LearningFlags
+	event.User | event.HebrewDate | event.DailyLearning
 
 // For is the Torah reading text of an event, "" for one without a reading.
 func (m TorahMemos) For(ev event.CalEvent) string {
@@ -347,7 +347,7 @@ func hasReading(ev event.CalEvent) bool {
 // must never change: a different UID duplicates the event for every
 // subscriber.
 func uidDesc(ev event.CalEvent) string {
-	if ev.Flags().HasAny(download.LearningFlags) {
+	if ev.Flags().Has(event.DailyLearning) {
 		// A reading without its series name: "Bava Batra 21",
 		// "Daniel Seder 1".
 		return ev.Basename()

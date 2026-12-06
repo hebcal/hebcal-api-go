@@ -10,10 +10,6 @@ import (
 	"github.com/hebcal/hebcal-api-go/internal/model"
 )
 
-// LearningFlags are the daily-learning series flags.
-const LearningFlags = event.DafYomi | event.MishnaYomi |
-	event.NachYomi | event.YerushalmiYomi | event.DailyLearning
-
 // ShouldRenderBrief reports whether an event's title is its brief form:
 // timed events (the time is shown separately), Hebrew dates other than the
 // first of a month, daily learning, Shabbat Mevarchim and Yom Kippur Katan.
@@ -23,7 +19,7 @@ func ShouldRenderBrief(ev event.CalEvent, flags event.Flags, timed bool) bool {
 		return true
 	case flags.Has(event.HebrewDate):
 		return ev.Date().Day() != 1
-	case flags.HasAny(LearningFlags | event.ShabbatMevarchim):
+	case flags.HasAny(event.DailyLearning | event.ShabbatMevarchim):
 		return true
 	case flags.Has(event.MinorFast):
 		return strings.HasPrefix(UntranslatedDesc(ev), "Yom Kippur Katan")
@@ -41,7 +37,7 @@ func RenderSubject(ev event.CalEvent, locale string, brief bool) string {
 	s = StripEmoji(s)
 	// Daily-learning readings keep their typewriter apostrophes ("Fourth
 	// Year's Fruit"); only the calendar's own names are typeset.
-	if model.IsHebrewLocale(locale) || ev.Flags().HasAny(LearningFlags) {
+	if model.IsHebrewLocale(locale) || ev.Flags().Has(event.DailyLearning) {
 		return model.FixMonthSpelling(s)
 	}
 	return model.FixMonthSpelling(jsutil.SmartApostrophe(s))

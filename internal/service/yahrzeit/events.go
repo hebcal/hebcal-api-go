@@ -9,7 +9,7 @@ import (
 
 	"github.com/dustin/go-humanize"
 	"github.com/hebcal/gematriya"
-	"github.com/hebcal/hdate"
+	"github.com/hebcal/hebcal-go/hdate"
 
 	"github.com/hebcal/hebcal-api-go/internal/jsutil"
 	"github.com/hebcal/hebcal-api-go/internal/model"
@@ -214,7 +214,7 @@ func entryFor(q *Query, id int) (e entry, ok bool, err error) {
 	if err != nil {
 		return e, false, err
 	}
-	e.orig = hdate.FromProlepticGregorian(dt.Year, dt.Month, dt.Day)
+	e.orig = dt.HDate()
 	if q.on("s" + n) {
 		// After sunset is already the next Hebrew day.
 		e.orig = e.orig.Next()
@@ -298,9 +298,9 @@ func makeEvent(e entry, hyear int, opts eventOptions) (calEvent, bool) {
 	var hd hdate.HDate
 	var err error
 	if e.typ == typeYahrzeit {
-		hd, err = hdate.GetYahrzeit(hyear, e.orig)
+		hd, err = hdate.Yahrzeit(hyear, e.orig)
 	} else {
-		hd, err = hdate.GetBirthdayOrAnniversary(hyear, e.orig)
+		hd, err = hdate.BirthdayOrAnniversary(hyear, e.orig)
 	}
 	if err != nil {
 		return calEvent{}, false
@@ -516,10 +516,10 @@ func makeYizkorEvents(r dateRange, il bool, calendarID string) []calEvent {
 		})
 	}
 	for hyear := r.startYear; hyear <= r.endYear && hyear-r.startYear < maxYears; hyear++ {
-		add(hdate.New(hyear, hdate.Nisan, pesachDay), pesachDesc)
-		add(hdate.New(hyear, hdate.Sivan, shavuotDay), shavuotDesc)
-		add(hdate.New(hyear, hdate.Tishrei, 10), "Yizkor (Yom Kippur)")
-		add(hdate.New(hyear, hdate.Tishrei, 22), "Yizkor (Shmini Atzeret)")
+		add(hdate.MustNew(hyear, hdate.Nisan, pesachDay), pesachDesc)
+		add(hdate.MustNew(hyear, hdate.Sivan, shavuotDay), shavuotDesc)
+		add(hdate.MustNew(hyear, hdate.Tishrei, 10), "Yizkor (Yom Kippur)")
+		add(hdate.MustNew(hyear, hdate.Tishrei, 22), "Yizkor (Shmini Atzeret)")
 	}
 	return out
 }

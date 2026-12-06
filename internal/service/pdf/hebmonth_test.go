@@ -3,15 +3,15 @@ package pdf
 import (
 	"testing"
 
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/hebcal"
 
 	"github.com/hebcal/hebcal-api-go/internal/model"
 )
 
 func hebEvent(hy int, hm hdate.HMonth, hd int, subject string) Event {
-	d := hdate.New(hy, hm, hd)
+	d := hdate.MustNew(hy, hm, hd)
 	return Event{HD: d, Greg: model.GregorianOf(d), Subject: subject}
 }
 
@@ -110,7 +110,7 @@ func TestLeapYearHasBothAdars(t *testing.T) {
 
 // Each page's events are ordered the same way the Gregorian pages order theirs.
 func TestHebrewPagesSortTheirDays(t *testing.T) {
-	d := hdate.New(5787, hdate.Tishrei, 15)
+	d := hdate.MustNew(5787, hdate.Tishrei, 15)
 	timed := Event{HD: d, Greg: model.GregorianOf(d), Subject: "Candle lighting",
 		TimeStr: "6:00p", Flags: event.LightCandles, rank: hebcal.DayPartNight}
 	holiday := Event{HD: d, Greg: model.GregorianOf(d), Subject: "Sukkot I", Flags: event.Chag, rank: hebcal.DayPartDay}

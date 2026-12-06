@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/hebcal/gematriya"
-	"github.com/hebcal/hdate"
 	"github.com/hebcal/hebcal-go/event"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/locales"
 
 	// Aliased because this package is itself named pdf; pdflib is seehuhn's
@@ -70,7 +70,7 @@ func rgb(hex string) color.Color {
 // an event can carry several flags and the first match wins.
 func eventColor(f event.Flags) color.Color {
 	switch {
-	case f.HasAny(download.LearningFlags | event.OmerCount | event.HebrewDate):
+	case f.HasAny(event.DailyLearning | event.OmerCount | event.HebrewDate):
 		return colorLearning
 	case f.Has(event.RoshChodesh):
 		return colorRoshChod
@@ -674,7 +674,7 @@ func (r *Renderer) addLink(page *document.Page, href string, x, yTopDown, w, h f
 func (r *Renderer) renderHebMonth(doc *document.MultiPage, inst *Instances, p *download.Params, hp HebMonthPage, campaign string) error {
 	page := doc.AddPage()
 
-	first := hdate.New(hp.Year, hp.Month, 1)
+	first := hdate.MustNew(hp.Year, hp.Month, 1)
 	daysInMonth := first.DaysInMonth()
 	startDow := int(model.GregorianOf(first).Weekday())
 	rows := rowsFor(daysInMonth, startDow)
@@ -711,7 +711,7 @@ func (r *Renderer) drawHebMonthTitle(page *document.Page, inst *Instances, p *do
 	title := jsutil.SmartApostrophe(hebMonthName(first, p.Locale)) + " " + hebTitleYear(p, hp.Year)
 	r.drawCentered(page, inst, titleFont, 26, colorBlack, pdfTMargin-24, title)
 
-	last := hdate.New(hp.Year, hp.Month, daysInMonth)
+	last := hdate.MustNew(hp.Year, hp.Month, daysInMonth)
 	r.drawCentered(page, inst, subFont, 14, colorBlack, pdfTMargin+4,
 		gregRange(model.GregorianOf(first), model.GregorianOf(last), model.NamesFor(p.Locale)))
 }

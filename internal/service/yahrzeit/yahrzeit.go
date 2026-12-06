@@ -8,7 +8,8 @@ import (
 	"time"
 	"unicode/utf16"
 
-	"github.com/hebcal/hdate"
+	"github.com/hebcal/hebcal-go/greg"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/zmanim"
 	"github.com/twmb/murmur3"
 
@@ -44,7 +45,7 @@ type Calendar struct {
 // New resolves a request into a calendar as of today. It fails only on an
 // out-of-range start year; the entries themselves are read by ICS.
 func New(req *Request, today model.GregDate) (*Calendar, error) {
-	hd := hdate.FromProlepticGregorian(today.Year, today.Month, today.Day)
+	hd := today.HDate()
 	rng, err := rangeFor(req.Query, hd)
 	if err != nil {
 		return nil, err
@@ -57,7 +58,7 @@ func New(req *Request, today model.GregDate) (*Calendar, error) {
 func (c *Calendar) Attachment() bool { return c.req.Query.Get("dl") == "1" }
 
 // sunday is the day number of the Sunday that begins the current week.
-func (c *Calendar) sunday() int64 {
+func (c *Calendar) sunday() greg.RD {
 	return c.today.OnOrBefore(time.Sunday).Abs()
 }
 
@@ -71,7 +72,7 @@ func (c *Calendar) Variant(userAgent string) string {
 		v += "/" + c.req.Version
 	}
 	if !c.Attachment() {
-		v += "/" + strconv.FormatInt(c.sunday(), 10)
+		v += "/" + strconv.FormatInt(int64(c.sunday()), 10)
 	}
 	if userAgent == GoogleImporter {
 		v += "/google"

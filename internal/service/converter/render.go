@@ -6,7 +6,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/hebcal/hdate"
+	"github.com/hebcal/hebcal-go/hdate"
 
 	"github.com/hebcal/hebcal-api-go/internal/jsutil"
 	"github.com/hebcal/hebcal-api-go/internal/model"
@@ -206,7 +206,7 @@ func FutureYearsHeb(orig hdate.HDate, numYears int) []hdate.HDate {
 	var arr []hdate.HDate
 	for i := -5; i <= numYears; i++ {
 		hyear := hy + i
-		if hyear < 1 {
+		if hyear < 1 || hyear > hdate.MaxYear {
 			continue
 		}
 		isLeap := hdate.IsLeapYear(hyear)

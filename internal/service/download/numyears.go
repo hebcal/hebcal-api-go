@@ -3,7 +3,7 @@ package download
 import (
 	"time"
 
-	"github.com/hebcal/hdate"
+	"github.com/hebcal/hebcal-go/hdate"
 
 	"github.com/hebcal/hebcal-api-go/internal/model"
 	"github.com/hebcal/hebcal-api-go/pkg/downloadpb"
@@ -79,11 +79,11 @@ func LearningRange(p *Params) (time.Time, time.Time) {
 	}
 	n := max(o.NumYears, 1)
 	if o.IsHebrewYear {
-		first := model.GregorianOf(hdate.New(year, hdate.Tishrei, 1))
+		first := model.GregorianOf(hdate.MustNew(year, hdate.Tishrei, 1))
 		if year > 1 {
 			first = first.AddDate(0, 0, -1)
 		}
-		last := model.GregorianOf(hdate.New(year+n, hdate.Tishrei, 1)).AddDate(0, 0, -1)
+		last := model.GregorianOf(hdate.MustNew(year+n-1, hdate.Elul, 29)) // the last year's last day
 		return first, last
 	}
 	if o.Month >= time.January && o.Month <= time.December {

@@ -13,7 +13,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/hebcal/hdate"
+	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/sedra"
 
 	"github.com/hebcal/hebcal-api-go/internal/httpx"
