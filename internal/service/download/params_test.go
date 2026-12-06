@@ -138,8 +138,8 @@ func TestMonthMode(t *testing.T) {
 	}
 }
 
-// A start/end pair wins over year, and the epoch-seconds form is equivalent to
-// the string form.
+// A start/end pair wins over year, and the epoch-seconds and R.D. forms are
+// equivalent to the string form.
 func TestDateRange(t *testing.T) {
 	byStr := &pb.Download{
 		StartOneof: &pb.Download_StartStr{StartStr: "2026-08-01"},
@@ -165,6 +165,34 @@ func TestDateRange(t *testing.T) {
 	}
 	if p2.Opts.Start.Abs() != p.Opts.Start.Abs() {
 		t.Errorf("epoch-seconds start does not match the string form")
+	}
+
+	rd := uint32(p.Opts.Start.Abs())
+	byRD := &pb.Download{
+		StartOneof: &pb.Download_StartRd{StartRd: rd},
+		EndOneof:   &pb.Download_EndRd{EndRd: rd + 30},
+	}
+	p3, err := DecodeParams(encode(t, byRD), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p3.Opts.Start != p.Opts.Start || p3.Opts.End != p.Opts.End {
+		t.Errorf("R.D. range = %v..%v, want %v..%v",
+			p3.Opts.Start, p3.Opts.End, p.Opts.Start, p.Opts.End)
+	}
+}
+
+// An R.D. day number is read as a proleptic Gregorian date, before 1752 too.
+func TestRDDateIsProleptic(t *testing.T) {
+	rd := uint32((model.GregDate{Year: 1752, Month: time.March, Day: 1}).HDate().Abs())
+	if got := rdDate(rd); got != "1752-03-01" {
+		t.Errorf("rdDate(%d) = %q, want 1752-03-01", rd, got)
+	}
+	if got := rdDate(739829); got != "2026-08-01" {
+		t.Errorf("rdDate(739829) = %q, want 2026-08-01", got)
+	}
+	if got := rdDate(0); got != "" {
+		t.Errorf("rdDate(0) = %q, want empty", got)
 	}
 }
 

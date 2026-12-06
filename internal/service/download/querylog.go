@@ -4,7 +4,6 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/hebcal/hebcal-api-go/pkg/downloadpb"
 )
@@ -113,15 +112,11 @@ func MessageToQuery(msg *downloadpb.Download) string {
 	if tzid := msg.GetTzid(); tzid != "" {
 		q.set("tzid", tzid)
 	}
-	if _, ok := msg.GetStartOneof().(*downloadpb.Download_StartStr); ok {
-		q.set("start", msg.GetStartStr())
-	} else if secs := msg.GetStart(); secs != 0 {
-		q.set("start", time.Unix(secs, 0).UTC().Format("2006-01-02"))
+	if start := startDate(msg); start != "" {
+		q.set("start", start)
 	}
-	if _, ok := msg.GetEndOneof().(*downloadpb.Download_EndStr); ok {
-		q.set("end", msg.GetEndStr())
-	} else if secs := msg.GetEnd(); secs != 0 {
-		q.set("end", time.Unix(secs, 0).UTC().Format("2006-01-02"))
+	if end := endDate(msg); end != "" {
+		q.set("end", end)
 	}
 	return q.String()
 }

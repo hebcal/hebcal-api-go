@@ -81,8 +81,14 @@ once, in `location.FromLegacyLatLong`.
 Two encodings deliberately differ from what hebcal.com itself writes, neither
 observable in the rendered calendar: protobuf field order (Go writes `oneof`
 fields last), and `start`/`end`, which travel as the ISO string the message can
-also carry rather than as epoch seconds — the same date, without a trip through
+also carry rather than as a number — the same date, without a trip through
 the server's local timezone.
+
+The message accepts `start`/`end` in three forms, one `oneof` each: the ISO
+string (`start_str`/`end_str`), Unix seconds at UTC midnight (`start`/`end`),
+and a proleptic Gregorian R.D. day number (`start_rd`/`end_rd`, `uint32`, 1 =
+0001-01-01), the most compact. `startDate`/`endDate` in params.go turn any of
+them into the ISO string; a zero number counts as unset.
 
 Only `/v2/h/` and only `.pdf`, `.csv` and `.ics` are ours on this path (an
 `.ics` is a holiday feed, [holiday-feeds.md](holiday-feeds.md)), and a URL with no `v=` is 404. A URL whose

@@ -65,6 +65,11 @@ func TestMessageToQuery(t *testing.T) {
 			"v=1&maj=on&M=on&yt=G&lg=s&mm=0&start=2026-01-01&end=2026-03-31",
 		},
 		{
+			"start/end date range as R.D. day numbers",
+			"CAFAAegEoZIt8AT6ki0",
+			"v=1&maj=on&M=on&yt=G&lg=s&mm=0&start=2026-01-01&end=2026-03-31",
+		},
+		{
 			"the six unsupported learning series",
 			"QAFg6g-4AgGAAwGIAwHIAwHwAwGQBAE",
 			"v=1&M=on&yt=G&year=2026&lg=s&h12=1&dsm=on&dcc=on&dshl=on&ayd=on&ahsy=on&mm=0",

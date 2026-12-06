@@ -434,13 +434,7 @@ func applyDateRange(msg *downloadpb.Download, p *Params) error {
 	// A Gregorian year is proleptic, like every date in this service.
 	o.NoJulian = true
 
-	startStr, endStr := msg.GetStartStr(), msg.GetEndStr()
-	if startStr == "" && msg.GetStart() != 0 {
-		startStr = time.Unix(msg.GetStart(), 0).UTC().Format("2006-01-02")
-	}
-	if endStr == "" && msg.GetEnd() != 0 {
-		endStr = time.Unix(msg.GetEnd(), 0).UTC().Format("2006-01-02")
-	}
+	startStr, endStr := startDate(msg), endDate(msg)
 	if startStr != "" && endStr != "" {
 		start, err := parseISODate(startStr)
 		if err != nil {
@@ -495,6 +489,53 @@ func applyDateRange(msg *downloadpb.Download, p *Params) error {
 }
 
 // parseISODate parses YYYY-MM-DD into an HDate.
+// startDate gives the message's start date as YYYY-MM-DD, whichever of its
+// three encodings carried it (an ISO string, Unix seconds at UTC midnight, or
+// a proleptic Gregorian R.D. day number), or "" when there is none. A zero
+// number counts as unset.
+func startDate(msg *downloadpb.Download) string {
+	switch v := msg.GetStartOneof().(type) {
+	case *downloadpb.Download_StartStr:
+		return v.StartStr
+	case *downloadpb.Download_Start:
+		return epochDate(v.Start)
+	case *downloadpb.Download_StartRd:
+		return rdDate(v.StartRd)
+	}
+	return ""
+}
+
+// endDate is startDate for the end of the range.
+func endDate(msg *downloadpb.Download) string {
+	switch v := msg.GetEndOneof().(type) {
+	case *downloadpb.Download_EndStr:
+		return v.EndStr
+	case *downloadpb.Download_End:
+		return epochDate(v.End)
+	case *downloadpb.Download_EndRd:
+		return rdDate(v.EndRd)
+	}
+	return ""
+}
+
+func epochDate(secs int64) string {
+	if secs == 0 {
+		return ""
+	}
+	return time.Unix(secs, 0).UTC().Format("2006-01-02")
+}
+
+// rdDate formats a proleptic Gregorian R.D. day number (1 is 0001-01-01). A
+// number past the int32 range wraps to a negative year, which parseISODate
+// then rejects.
+func rdDate(rd uint32) string {
+	if rd == 0 {
+		return ""
+	}
+	y, m, d := greg.ProlepticFromRD(greg.RD(int32(rd)))
+	return fmt.Sprintf("%04d-%02d-%02d", y, int(m), d)
+}
+
 func parseISODate(s string) (hdate.HDate, error) {
 	t, err := time.Parse("2006-01-02", s)
 	if err != nil {
