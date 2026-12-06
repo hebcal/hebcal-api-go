@@ -86,7 +86,7 @@ install: build
 	install -m 0644 etc/$(BIN).service /etc/systemd/system/$(BIN).service
 	install -m 0644 etc/$(BIN).logrotate /etc/logrotate.d/$(BIN)
 	install -d -m 0755 /var/www/html
-	install -m 0644 static/favicon.ico /var/www/html/favicon.ico
+	install -p -m 0644 static/favicon.ico /var/www/html/favicon.ico
 	systemctl daemon-reload
 	systemctl enable $(BIN).service
 	@echo ""
