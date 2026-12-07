@@ -4,6 +4,7 @@ import (
 	"net/url"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 // QueryGet returns the query param value, or "undefined" when the parameter is
@@ -42,11 +43,18 @@ func TrimTrailingWhitespace(q url.Values) {
 	}
 }
 
+const forbiddenQueryChars = "<>&\"'`"
+
 // CleanQueryValue drops the characters <>&"'` from a query value, as the
-// website does to every parameter its options read.
+// website does to every parameter its options read. Invalid UTF-8 comes out
+// as U+FFFD, so the result is always valid UTF-8. A valid value with none of
+// those characters is returned as is, without allocating.
 func CleanQueryValue(v string) string {
+	if !strings.ContainsAny(v, forbiddenQueryChars) && utf8.ValidString(v) {
+		return v
+	}
 	return strings.Map(func(r rune) rune {
-		if strings.ContainsRune("<>&\"'`", r) {
+		if strings.ContainsRune(forbiddenQueryChars, r) {
 			return -1
 		}
 		return r
