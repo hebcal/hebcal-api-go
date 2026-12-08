@@ -71,7 +71,7 @@ are in [docs/](docs/); [CLAUDE.md](CLAUDE.md) indexes them.
 
 - [**Fridge page**](#candle-lighting-times-for-a-year)
   (`/shabbat/fridge.cgi`) — a printable year of candle-lighting times
-- [**Shabbat widgets**](#shabbat-widgets) (`/shabbat?cfg=i|i2|j`) — the
+- [**Shabbat widgets**](#shabbat-widgets) (`/shabbat?cfg=i|i2|j|j2`) — the
   week's times as HTML or a script for other sites to embed
 - [**Short URL redirects**](#short-url-redirects) (`/h/`, `/s/`, `/o/`) —
   www.hebcal.com's short links to holiday, Torah portion and Omer pages
@@ -245,10 +245,13 @@ altogether.
 
 - `GET|HEAD /shabbat?cfg=i2&…` — the `cfg=json` week as an HTML fragment for
   another site to `fetch()` and insert; `cfg=i` wraps it in a whole document
-  for an `<iframe>`, and `cfg=j` writes it with `document.write()` for a
-  `<script src>`. The query is read and cached as for `cfg=json`; `tgt` sets
-  the links' `target` (default `_top`), and the `Referer`'s site is the
-  links' `utm_source`. Errors are plain text. See
+  for an `<iframe>`, `cfg=j2` is a script that inserts it (for
+  `<script async src>`; before the script, or into the element its
+  `data-target` names), and the older `cfg=j` writes it with
+  `document.write()`. The query is read and cached as for `cfg=json`; `tgt`
+  sets the links' `target` (default `_top`), and the `Referer`'s site is the
+  links' `utm_source`. Errors are plain text, or for `cfg=j2` a
+  `console.error()` script. See
   [docs/shabbat-widgets.md](docs/shabbat-widgets.md).
 
 #### Candle-lighting times for a year

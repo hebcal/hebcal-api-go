@@ -38,6 +38,9 @@ const (
 	ContentTypeCSV   = "text/x-csv; charset=utf-8"
 	ContentTypeText  = "text/plain; charset=utf-8"
 	ContentTypeJSONP = "text/javascript; charset=utf-8"
+	// ContentTypeJS is ContentTypeJSONP's value, for a script that is not
+	// JSONP.
+	ContentTypeJS = ContentTypeJSONP
 )
 
 // PreflightMaxAge is the Access-Control-Max-Age of a preflight response, in
@@ -110,6 +113,19 @@ func WritePlainError(w http.ResponseWriter, err error) {
 	w.Header().Set("Content-Type", ContentTypeText)
 	w.WriteHeader(model.StatusOf(err))
 	fmt.Fprintln(w, err.Error())
+}
+
+// WriteScriptError emits an error as a script that logs it with
+// console.error and does nothing else, for a route whose body a page runs
+// from <script src>: the page gets neither a syntax error nor an error
+// message in its content. Like WritePlainError it carries the error's own
+// status and drops any caching headers.
+func WriteScriptError(w http.ResponseWriter, err error) {
+	RecordError(w, err)
+	clearCaching(w)
+	w.Header().Set("Content-Type", ContentTypeJS)
+	w.WriteHeader(model.StatusOf(err))
+	fmt.Fprintf(w, "console.error(%s);\n", jsutil.ScriptString("Hebcal: "+err.Error()))
 }
 
 // JSONErrorBody marshals a {"error": message} body with a trailing newline,

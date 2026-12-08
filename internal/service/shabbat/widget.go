@@ -31,16 +31,31 @@ const (
 	// WidgetScript (cfg=j) is the fragment written out by document.write()
 	// calls, for a <script src>.
 	WidgetScript = "j"
+	// WidgetInsert (cfg=j2) is a script that inserts the fragment without
+	// document.write(), so it works as <script async src>: before its own
+	// <script> element, or into the element its data-target attribute
+	// names.
+	WidgetInsert = "j2"
 )
 
 // IsWidget reports whether cfg names one of the embeddable widgets.
 func IsWidget(cfg string) bool {
-	return cfg == WidgetIframe || cfg == WidgetFragment || cfg == WidgetScript
+	switch cfg {
+	case WidgetIframe, WidgetFragment, WidgetScript, WidgetInsert:
+		return true
+	}
+	return false
+}
+
+// IsScript reports whether the widget cfg names is JavaScript rather than
+// HTML.
+func IsScript(cfg string) bool {
+	return cfg == WidgetScript || cfg == WidgetInsert
 }
 
 // Widget is what one widget response shows.
 type Widget struct {
-	// Cfg is WidgetIframe, WidgetFragment or WidgetScript.
+	// Cfg is WidgetIframe, WidgetFragment, WidgetScript or WidgetInsert.
 	Cfg      string
 	Events   []event.CalEvent
 	Location *geodb.Location
@@ -84,7 +99,8 @@ type widgetPage struct {
 }
 
 // Render writes the widget: an HTML document, an HTML fragment, or a
-// script.
+// script. WidgetInsert's script carries exactly WidgetFragment's HTML apart
+// from the links' utm_medium (js-j2 for js-i2).
 func (wg *Widget) Render() ([]byte, error) {
 	loc := wg.Location
 	campaign := "s1c-" + jsutil.MakeAnchor(loc.ShortName())
@@ -93,7 +109,7 @@ func (wg *Widget) Render() ([]byte, error) {
 		Lang:        "en",
 		Title:       FeedTitle(loc, wg.Locale),
 		Heading:     Heading(loc, wg.Locale),
-		ContainerID: wg.Cfg != WidgetFragment,
+		ContainerID: wg.Cfg != WidgetFragment && wg.Cfg != WidgetInsert,
 		GeoID:       loc.GeoID(),
 		Target:      wg.Target,
 		On:          model.Gettext("on", wg.Locale),
@@ -113,8 +129,11 @@ func (wg *Widget) Render() ([]byte, error) {
 	if err := widgetTemplate.ExecuteTemplate(&buf, name, p); err != nil {
 		return nil, err
 	}
-	if wg.Cfg == WidgetScript {
+	switch wg.Cfg {
+	case WidgetScript:
 		return documentWrite(buf.Bytes()), nil
+	case WidgetInsert:
+		return insertScript(buf.String()), nil
 	}
 	return buf.Bytes(), nil
 }
@@ -168,3 +187,24 @@ func documentWrite(html []byte) []byte {
 	}
 	return b.Bytes()
 }
+
+// insertScript turns an HTML fragment into a script that inserts it. The
+// script finds its own element through document.currentScript, which a
+// classic script has whether loaded synchronously, async or defer (it is
+// null only for a module or a script run from an event handler, where the
+// script does nothing). With data-target="id" on the <script> and an
+// element of that id on the page, the fragment becomes that element's
+// content; otherwise it goes in just before the <script> element.
+func insertScript(html string) []byte {
+	return []byte("(function () {\n" +
+		"  var html = " + jsutil.ScriptString(html) + ";\n" +
+		insertScriptBody)
+}
+
+const insertScriptBody = `  var s = document.currentScript;
+  var id = s && s.getAttribute('data-target');
+  var t = (id && document.getElementById(id)) || null;
+  if (t) { t.innerHTML = html; }
+  else if (s) { s.insertAdjacentHTML('beforebegin', html); }
+})();
+`
