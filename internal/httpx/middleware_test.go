@@ -351,7 +351,7 @@ func TestRouteLabel(t *testing.T) {
 		"/converter": "converter", "/converter/": "converter", "/converter/csv": "converter-csv",
 		"/shabbat": "shabbat-json", "/shabbat/": "shabbat-json", "/shabbat?cfg=r": "shabbat-rss",
 		"/shabbat?cfg=i": "shabbat-widget", "/shabbat?cfg=i2": "shabbat-widget", "/shabbat?cfg=j": "shabbat-widget",
-		"/sedrot/index-fr.xml": "rss", "/etc/hdate-en.xml": "rss",
+		"/shabbat?cfg=j2": "shabbat-widget", "/sedrot/index-fr.xml": "rss", "/etc/hdate-en.xml": "rss",
 		"/zmanim": "zmanim", "/zmanim2": "zmanim", "/sunrs": "zmanim",
 		"/ical/x.ics": "static", "/favicon.ico": "static", "/robots.txt": "static",
 		"/": "other", "/ping": "other", "/shabbatx": "other", "/v2/z": "other",

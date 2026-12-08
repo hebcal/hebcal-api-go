@@ -23,9 +23,9 @@ import (
 
 // shabbat implements GET /shabbat: the week's candle-lighting, Havdalah,
 // portion and holidays as classic-API JSON (cfg=json), an RSS feed (cfg=r),
-// or one of the widgets other sites embed (cfg=i, i2, j). All of them read
-// the query and cache the same way; JSON errors are JSON, the others' plain
-// text.
+// or one of the widgets other sites embed (cfg=i, i2, j, j2). All of them
+// read the query and cache the same way; JSON errors are JSON, cfg=j2's a
+// script that logs them, the others' plain text.
 func (s *Server) shabbat(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	jsutil.TrimTrailingWhitespace(q)
@@ -44,13 +44,16 @@ func (s *Server) shabbat(w http.ResponseWriter, r *http.Request) {
 	cfg := q.Get("cfg")
 	widget := shabbat.IsWidget(cfg)
 	if cfg != "json" && cfg != "r" && !widget {
-		writeUnsupportedCfg(w, r, "Only cfg=json, r, i, i2 and j are supported by this endpoint")
+		writeUnsupportedCfg(w, r, "Only cfg=json, r, i, i2, j and j2 are supported by this endpoint")
 		return
 	}
 	writeError := httpx.WritePlainError
-	if cfg == "json" {
+	switch cfg {
+	case "json":
 		writeError = httpx.WriteJSONError
 		w.Header().Set("Content-Type", httpx.ContentTypeJSON)
+	case shabbat.WidgetInsert:
+		writeError = httpx.WriteScriptError
 	}
 	leyningParam := q.Get("leyning")
 	leyningOff := leyningParam == "off" || leyningParam == "0"
@@ -157,7 +160,7 @@ func (s *Server) shabbat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if widget {
-		s.shabbatWidget(w, r, q, cfg, events, loc, il, locale, &opts)
+		s.shabbatWidget(w, r, q, cfg, events, loc, il, locale, &opts, writeError)
 		return
 	}
 
@@ -212,11 +215,12 @@ func (s *Server) shabbatRSS(w http.ResponseWriter, r *http.Request, q url.Values
 // whose only resource is its inline <style>.
 const widgetCSP = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
 
-// shabbatWidget answers cfg=i, i2 and j: the week as a list for another site
-// to embed. Its links credit the embedding site (the Referer) or else
+// shabbatWidget answers cfg=i, i2, j and j2: the week as a list for another
+// site to embed. Its links credit the embedding site (the Referer) or else
 // shabbat1c.
 func (s *Server) shabbatWidget(w http.ResponseWriter, r *http.Request, q url.Values, cfg string,
-	events []event.CalEvent, loc *geodb.Location, il bool, locale string, opts *hebcal.Options) {
+	events []event.CalEvent, loc *geodb.Location, il bool, locale string, opts *hebcal.Options,
+	writeError func(http.ResponseWriter, error)) {
 	target := "_top"
 	if v, ok := q["tgt"]; ok && len(v) > 0 {
 		target = v[0]
@@ -238,13 +242,13 @@ func (s *Server) shabbatWidget(w http.ResponseWriter, r *http.Request, q url.Val
 	}
 	body, err := wg.Render()
 	if err != nil {
-		httpx.WritePlainError(w, err)
+		writeError(w, err)
 		return
 	}
-	switch cfg {
-	case shabbat.WidgetScript:
-		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
-	case shabbat.WidgetIframe:
+	switch {
+	case shabbat.IsScript(cfg):
+		w.Header().Set("Content-Type", httpx.ContentTypeJS)
+	case cfg == shabbat.WidgetIframe:
 		w.Header().Set("Content-Security-Policy", widgetCSP)
 		fallthrough
 	default:

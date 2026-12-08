@@ -62,3 +62,17 @@ func marshal(v interface{}) ([]byte, error) {
 	}
 	return bytes.TrimSuffix(buf.Bytes(), []byte{'\n'}), nil
 }
+
+// ScriptString is s as a JavaScript string literal that is safe anywhere in
+// an inline or external script: a JSON string with <, > and & escaped
+// (<, >, &), so "</script>" or "<!--" in s cannot end or
+// change the script element, and U+2028 and U+2029 escaped, which older
+// JavaScript engines read as line terminators inside a string.
+// encoding/json escapes those two whatever its HTML setting.
+func ScriptString(s string) string {
+	b, err := json.Marshal(s)
+	if err != nil {
+		panic(err) // a string always marshals
+	}
+	return string(b)
+}
