@@ -447,8 +447,8 @@ func TestProtocol20260728(t *testing.T) {
 	if status != http.StatusOK {
 		t.Fatalf("tools/list status = %d: %s", status, raw)
 	}
-	if names := toolNames(t, strings.NewReader(raw)); len(names) != 7 {
-		t.Errorf("tools/list returned %d tools %v, want 7", len(names), names)
+	if names := toolNames(t, strings.NewReader(raw)); len(names) != 8 {
+		t.Errorf("tools/list returned %d tools %v, want 8", len(names), names)
 	}
 
 	status, raw = mcpPost20260728(t, srv.URL, "tools/call", "daf-yomi",
