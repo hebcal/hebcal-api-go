@@ -57,6 +57,39 @@ func guard[In any](name string, h mcpsdk.ToolHandlerFor[In, any]) mcpsdk.ToolHan
 	}
 }
 
+// serverInstructions is sent in the initialize result so a client can route
+// a question to the right tool without reading every description.
+const serverInstructions = "Hebcal answers Jewish calendar questions. " +
+	"Use shabbat-times for candle-lighting and Havdalah times " +
+	"(it needs latitude and longitude, so geocode a city first), " +
+	"jewish-holidays-year for holiday dates in a civil year, " +
+	"the two convert tools for Hebrew and Gregorian dates, " +
+	"yahrzeit for memorial anniversaries, " +
+	"torah-portion for the weekly parsha (set il to true for Israel), " +
+	"and daf-yomi for the daily Talmud page. All tools only read data."
+
+// readOnlyTool describes one hebcal tool. Every tool is a pure computation
+// over Hebcal's own calendar data: it changes nothing, gives the same answer
+// for the same arguments, and reaches nothing outside the service. All four
+// hints are set explicitly (the SDK omits a nil destructiveHint or
+// openWorldHint, whose spec defaults are true), because some directories
+// reject a tool that leaves any of them unset.
+func readOnlyTool(name, title, description string) *mcpsdk.Tool {
+	f := false
+	return &mcpsdk.Tool{
+		Name:        name,
+		Title:       title,
+		Description: description,
+		Annotations: &mcpsdk.ToolAnnotations{
+			Title:           title,
+			ReadOnlyHint:    true,
+			DestructiveHint: &f,
+			IdempotentHint:  true,
+			OpenWorldHint:   &f,
+		},
+	}
+}
+
 // NewServer builds the MCP server with all seven hebcal tools registered. rd
 // may be nil, in which case torah-portion omits the readings-svc "Reading:"
 // line.
@@ -65,6 +98,7 @@ func NewServer(rd *readings.Client) *mcpsdk.Server {
 	srv := mcpsdk.NewServer(
 		&mcpsdk.Implementation{Name: "hebcal", Version: serverVersion},
 		&mcpsdk.ServerOptions{
+			Instructions: serverInstructions,
 			// hebcal's tool set is static; advertising listChanged makes clients
 			// hold a subscriptions/listen stream open (SEP-2575) that Varnish's
 			// 10s first_byte_timeout then kills every 10s. Pin it off.
@@ -73,40 +107,47 @@ func NewServer(rd *readings.Client) *mcpsdk.Server {
 			},
 		},
 	)
-	mcpsdk.AddTool(srv, &mcpsdk.Tool{
-		Name:        "convert-gregorian-to-hebrew",
-		Description: "Converts a Gregorian (civil) date to a Hebrew date (Jewish calendar)",
-	}, guard("convert-gregorian-to-hebrew", t.convertGregorianToHebrew))
+	mcpsdk.AddTool(srv, readOnlyTool(
+		"convert-gregorian-to-hebrew",
+		"Convert Gregorian date to Hebrew",
+		"Converts a Gregorian (civil) date to a Hebrew date (Jewish calendar)",
+	), guard("convert-gregorian-to-hebrew", t.convertGregorianToHebrew))
 
-	mcpsdk.AddTool(srv, &mcpsdk.Tool{
-		Name:        "convert-hebrew-to-gregorian",
-		Description: "Converts a Hebrew date to a Gregorian (civil) date",
-	}, guard("convert-hebrew-to-gregorian", t.convertHebrewToGregorian))
+	mcpsdk.AddTool(srv, readOnlyTool(
+		"convert-hebrew-to-gregorian",
+		"Convert Hebrew date to Gregorian",
+		"Converts a Hebrew date to a Gregorian (civil) date",
+	), guard("convert-hebrew-to-gregorian", t.convertHebrewToGregorian))
 
-	mcpsdk.AddTool(srv, &mcpsdk.Tool{
-		Name:        "yahrzeit",
-		Description: "Calculates the Yahrzeit, the anniversary of the day of death of a loved one, according to the Hebrew calendar for a specified date",
-	}, guard("yahrzeit", t.yahrzeit))
+	mcpsdk.AddTool(srv, readOnlyTool(
+		"yahrzeit",
+		"Yahrzeit dates",
+		"Calculates the Yahrzeit, the anniversary of the day of death of a loved one, according to the Hebrew calendar for a specified date",
+	), guard("yahrzeit", t.yahrzeit))
 
-	mcpsdk.AddTool(srv, &mcpsdk.Tool{
-		Name:        "torah-portion",
-		Description: "Calculates the weekly Torah portion (also called parashat haShavua) for a specified date",
-	}, guard("torah-portion", t.torahPortion))
+	mcpsdk.AddTool(srv, readOnlyTool(
+		"torah-portion",
+		"Weekly Torah portion",
+		"Calculates the weekly Torah portion (also called parashat haShavua) for a specified date",
+	), guard("torah-portion", t.torahPortion))
 
-	mcpsdk.AddTool(srv, &mcpsdk.Tool{
-		Name:        "jewish-holidays-year",
-		Description: "Calculates a list of all Jewish holidays during a Gregorian (civil) year",
-	}, guard("jewish-holidays-year", t.jewishHolidaysYear))
+	mcpsdk.AddTool(srv, readOnlyTool(
+		"jewish-holidays-year",
+		"Jewish holidays by year",
+		"Calculates a list of all Jewish holidays during a Gregorian (civil) year",
+	), guard("jewish-holidays-year", t.jewishHolidaysYear))
 
-	mcpsdk.AddTool(srv, &mcpsdk.Tool{
-		Name:        "daf-yomi",
-		Description: "Calculates the Daf Yomi (Babylonian Talmud) learning for a specified date",
-	}, guard("daf-yomi", t.dafYomi))
+	mcpsdk.AddTool(srv, readOnlyTool(
+		"daf-yomi",
+		"Daf Yomi",
+		"Calculates the Daf Yomi (Babylonian Talmud) learning for a specified date",
+	), guard("daf-yomi", t.dafYomi))
 
-	mcpsdk.AddTool(srv, &mcpsdk.Tool{
-		Name:        "shabbat-times",
-		Description: "Generates Shabbat and holiday candle-lighting and Havdalah times for a given location and date range",
-	}, guard("shabbat-times", t.shabbatTimes))
+	mcpsdk.AddTool(srv, readOnlyTool(
+		"shabbat-times",
+		"Shabbat times",
+		"Generates Shabbat and holiday candle-lighting and Havdalah times for a given location and date range",
+	), guard("shabbat-times", t.shabbatTimes))
 
 	return srv
 }
