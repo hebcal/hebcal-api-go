@@ -76,7 +76,7 @@ are in [docs/](docs/); [CLAUDE.md](CLAUDE.md) indexes them.
 - [**Short URL redirects**](#short-url-redirects) (`/h/`, `/s/`, `/o/`) —
   www.hebcal.com's short links to holiday, Torah portion and Omer pages
 - [**MCP server**](#mcp-server) (`/mcp`) — a Model Context Protocol server
-  with seven Hebrew-calendar tools
+  with eight Hebrew-calendar tools
 
 Date conversions use [hebcal/hdate](https://github.com/hebcal/hdate)
 (`FromProlepticGregorian`, matching JavaScript `Date` behavior); holidays,
@@ -610,9 +610,10 @@ cacheable for a day; only `GET` and `HEAD` are accepted (`405` otherwise).
 - `POST /mcp` — a stateless [Model Context Protocol](https://modelcontextprotocol.io)
   server (streamable-HTTP transport), served at `www.hebcal.com/mcp`, using the official
   [`modelcontextprotocol/go-sdk`](https://github.com/modelcontextprotocol/go-sdk).
-  It exposes seven tools: `convert-gregorian-to-hebrew`,
+  It exposes eight tools: `convert-gregorian-to-hebrew`,
   `convert-hebrew-to-gregorian`, `yahrzeit`, `torah-portion`,
-  `jewish-holidays-year`, `daf-yomi`, and `shabbat-times`. All compute
+  `jewish-holidays-year`, `daf-yomi`, `shabbat-times`, and `zmanim` (one
+  day's halachic times, the same list the `/zmanim2` feed gives). All compute
   in-process; `torah-portion`'s reading summary comes from the readings-svc
   sidecar's `/shabbatTorahReading` route and is omitted if the sidecar is
   unreachable. `GET` and `DELETE` return `405`.

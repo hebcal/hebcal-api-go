@@ -20,6 +20,10 @@ changing its UID -- and, at Tromsø on the first day of polar night, a few
 sunrise-derived times one library computes and the other does not.
 `internal/handler/zmanim_feed_test.go` pins lines captured from that server.
 
+The MCP `zmanim` tool lists one day of `/zmanim2` through `DayZmanim`, which
+shares `feedDay` and `inTimeOrder` with `allDayEvents`; see
+[mcp.md](mcp.md). `TestZmanimMatchesZmanim2Feed` holds the two together.
+
 Things that are not obvious:
 
 - **The zman titles and memos come from hebcal-web's catalogs, via

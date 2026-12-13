@@ -3,6 +3,7 @@ package mcp
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -20,6 +21,7 @@ import (
 	"github.com/hebcal/hebcal-api-go/internal/model"
 	"github.com/hebcal/hebcal-api-go/internal/repository/readings"
 	"github.com/hebcal/hebcal-api-go/internal/service/location"
+	zmansvc "github.com/hebcal/hebcal-api-go/internal/service/zmanim"
 )
 
 // parseISODate parses a "YYYY-MM-DD" string into an HDate. ok is false when the
@@ -312,6 +314,68 @@ func (t *tools) shabbatTimes(_ context.Context, _ *mcpsdk.CallToolRequest, in sh
 		}
 		out = append(out, fmt.Sprintf("| %s | %s | %s | %s |",
 			model.IsoGreg(te.Date()), te.Time().Format("15:04"), te.Desc(), associated))
+	}
+	return textResult(strings.Join(out, "\n")), nil, nil
+}
+
+// zmanim
+
+type zmanimArgs struct {
+	Latitude  float64 `json:"latitude" jsonschema:"Latitude as decimal, valid range -90 to +90 (e.g. 41.85003)"`
+	Longitude float64 `json:"longitude" jsonschema:"Longitude as decimal, valid range -180 to +180 (e.g. -87.65005)"`
+	Tzid      string  `json:"tzid,omitempty" jsonschema:"Olson timezone ID (e.g. \"America/Chicago\", \"Europe/Moscow\"); omit to use the time zone the coordinates fall in"`
+	Date      string  `json:"date,omitempty" jsonschema:"Gregorian date in yyyy-MM-dd format; omit for today at the location"`
+}
+
+// zmanim lists one day's halachic times for a latitude and longitude. The
+// location is resolved exactly as a /zmanim2?latitude=&longitude=&tzid= URL
+// resolves it, and the times are those the /zmanim2 feed lists for that day:
+// rounded to the minute, without elevation, the molad on the date it falls,
+// and the Kiddush Levana times moved to the night.
+func (t *tools) zmanim(_ context.Context, _ *mcpsdk.CallToolRequest, in zmanimArgs) (*mcpsdk.CallToolResult, any, error) {
+	q := url.Values{
+		"latitude":  {strconv.FormatFloat(in.Latitude, 'f', -1, 64)},
+		"longitude": {strconv.FormatFloat(in.Longitude, 'f', -1, 64)},
+	}
+	if in.Tzid != "" {
+		q.Set("tzid", in.Tzid)
+	}
+	// The lat/long branch never touches the database.
+	loc, err := location.FromQuery(nil, q)
+	if err != nil {
+		return errorCard(err.Error()), nil, nil
+	}
+	var d model.GregDate
+	if in.Date == "" {
+		now := time.Now()
+		if tz, err := zmanim.LoadLocation(loc.TimeZoneID); err == nil {
+			now = now.In(tz)
+		}
+		d = model.GregDateOf(now)
+	} else if d, err = model.IsoDateStringToDate(in.Date); err != nil {
+		return errorCard("Error parsing date: " + in.Date), nil, nil
+	}
+	times, ok := zmansvc.DayZmanim(d, loc)
+	if !ok {
+		return errorCard(fmt.Sprintf("No zmanim available for %s on %s", loc.Name, d)), nil, nil
+	}
+	out := []string{
+		"Location: " + loc.Name,
+		"Date: " + d.String() + " (" + d.Noon(time.UTC).Weekday().String() + ")",
+		"Hebrew date: " + model.HDateString(d.HDate()),
+		"",
+		"| Time | Zman | Description |",
+		"| ---- | ---- | ---- |",
+	}
+	for _, z := range times {
+		// Chatzot HaLailah belongs to the date it was computed for but can
+		// fall on the evening before or after it, so such a time says which.
+		clock := z.Time.Format("15:04")
+		if day := model.GregDateOf(z.Time); day != d {
+			clock += " (" + day.String() + ")"
+		}
+		memo := strings.ReplaceAll(strings.TrimSpace(z.Memo), "|", `\|`)
+		out = append(out, fmt.Sprintf("| %s | %s | %s |", clock, z.Title, memo))
 	}
 	return textResult(strings.Join(out, "\n")), nil, nil
 }
