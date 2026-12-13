@@ -377,6 +377,113 @@ func TestStatelessHandler(t *testing.T) {
 	}
 }
 
+// mcpPost20260728 sends one request in the handshake-less 2026-07-28 form:
+// no initialize, the version and client info in each request's _meta, and
+// the method (and tool name) repeated in the Mcp-Method / Mcp-Name headers.
+// It returns the HTTP status and the raw body.
+func mcpPost20260728(t *testing.T, url, method, toolName, params string) (int, string) {
+	t.Helper()
+	if params != "" {
+		params += ","
+	}
+	body := `{"jsonrpc":"2.0","id":1,"method":"` + method + `","params":{` + params +
+		`"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28",` +
+		`"io.modelcontextprotocol/clientInfo":{"name":"test","version":"1"},` +
+		`"io.modelcontextprotocol/clientCapabilities":{}}}}`
+	req, _ := http.NewRequest(http.MethodPost, url, strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json, text/event-stream")
+	req.Header.Set("MCP-Protocol-Version", "2026-07-28")
+	req.Header.Set("Mcp-Method", method)
+	if toolName != "" {
+		req.Header.Set("Mcp-Name", toolName)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("POST %s: %v", method, err)
+	}
+	defer resp.Body.Close()
+	raw, _ := io.ReadAll(resp.Body)
+	return resp.StatusCode, string(raw)
+}
+
+// TestProtocol20260728 checks that a client speaking the handshake-less
+// 2026-07-28 protocol can discover the server, list the tools and call one
+// without an initialize round trip.
+func TestProtocol20260728(t *testing.T) {
+	srv := httptest.NewServer(Handler(nil))
+	defer srv.Close()
+
+	status, raw := mcpPost20260728(t, srv.URL, "server/discover", "", "")
+	if status != http.StatusOK {
+		t.Fatalf("server/discover status = %d: %s", status, raw)
+	}
+	var discover struct {
+		Result struct {
+			SupportedVersions []string `json:"supportedVersions"`
+		} `json:"result"`
+	}
+	for _, line := range strings.Split(raw, "\n") {
+		if strings.HasPrefix(line, "data: ") {
+			if err := json.Unmarshal([]byte(line[6:]), &discover); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	versions := strings.Join(discover.Result.SupportedVersions, " ")
+	for _, v := range []string{"2026-07-28", "2025-11-25", "2024-11-05"} {
+		if !strings.Contains(versions, v) {
+			t.Errorf("server/discover supportedVersions %q lacks %s", versions, v)
+		}
+	}
+
+	status, raw = mcpPost20260728(t, srv.URL, "tools/list", "", "")
+	if status != http.StatusOK {
+		t.Fatalf("tools/list status = %d: %s", status, raw)
+	}
+	if names := toolNames(t, strings.NewReader(raw)); len(names) != 7 {
+		t.Errorf("tools/list returned %d tools %v, want 7", len(names), names)
+	}
+
+	status, raw = mcpPost20260728(t, srv.URL, "tools/call", "daf-yomi",
+		`"name":"daf-yomi","arguments":{"date":"2026-12-13"}`)
+	if status != http.StatusOK {
+		t.Fatalf("tools/call status = %d: %s", status, raw)
+	}
+	if !strings.Contains(raw, "Arachin 26") {
+		t.Errorf("tools/call daf-yomi for 2026-12-13 lacks Arachin 26: %s", raw)
+	}
+}
+
+// TestInitializeNegotiation checks the version an initialize answers with:
+// every handshake-era version is echoed back, and a version the server does
+// not speak over initialize -- an unknown one, or 2026-07-28, which has no
+// initialize -- is answered with 2025-11-25, the newest that does.
+func TestInitializeNegotiation(t *testing.T) {
+	srv := httptest.NewServer(Handler(nil))
+	defer srv.Close()
+	for asked, want := range map[string]string{
+		"2024-11-05": "2024-11-05",
+		"2025-03-26": "2025-03-26",
+		"2025-06-18": "2025-06-18",
+		"2025-11-25": "2025-11-25",
+		"2026-07-28": "2025-11-25",
+		"1999-01-01": "2025-11-25",
+	} {
+		res := mcpPost(t, srv.URL, `{"jsonrpc":"2.0","method":"initialize","id":1,"params":{"protocolVersion":"`+
+			asked+`","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}`)
+		var init struct {
+			ProtocolVersion string `json:"protocolVersion"`
+		}
+		if err := json.Unmarshal(res, &init); err != nil {
+			t.Fatal(err)
+		}
+		if init.ProtocolVersion != want {
+			t.Errorf("initialize %s: protocolVersion = %q, want %q", asked, init.ProtocolVersion, want)
+		}
+	}
+}
+
 // toolNames parses the SSE response of a tools/list call into a set of names.
 func toolNames(t *testing.T, r io.Reader) map[string]bool {
 	t.Helper()

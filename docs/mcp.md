@@ -69,6 +69,17 @@ Jerusalem, the noaa-go vs @hebcal/core sunset divergence. Go tests in
 `internal/service/mcp` pin the tool outputs and exercise the real stateless
 streamable-HTTP transport (`tools/list` returns 7; a GET is 405).
 
+**Protocol versions.** Nothing here names a version: the go-sdk negotiates
+it, and `ServerOptions.SupportedProtocolVersions` is left unset so the SDK's
+whole list is served -- 2026-07-28 and every handshake-era version back to
+2024-11-05. 2026-07-28 has no `initialize`: a client sends the version and
+client info in each request's `_meta` and repeats the method in the
+`Mcp-Method` header (a request without it is a 400), and `server/discover`
+lists the versions. An `initialize` asking for 2026-07-28 or an unknown
+version is answered with 2025-11-25, the newest version that has one.
+`TestProtocol20260728` and `TestInitializeNegotiation` pin both; re-run them
+after an SDK upgrade.
+
 **Annotations and instructions.** Every tool is built by `readOnlyTool`,
 which sets `title` (on the tool and in `annotations`) and all four hints
 explicitly: `readOnlyHint: true`, `destructiveHint: false`,
