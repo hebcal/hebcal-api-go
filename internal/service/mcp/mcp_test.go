@@ -404,3 +404,85 @@ func toolNames(t *testing.T, r io.Reader) map[string]bool {
 	t.Fatalf("no data: line in SSE response:\n%s", raw)
 	return nil
 }
+
+// mcpPost sends one JSON-RPC request to a stateless handler and returns the
+// "result" of the first SSE data line.
+func mcpPost(t *testing.T, url, body string) json.RawMessage {
+	t.Helper()
+	req, _ := http.NewRequest(http.MethodPost, url, strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json, text/event-stream")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("POST: %v", err)
+	}
+	defer resp.Body.Close()
+	raw, _ := io.ReadAll(resp.Body)
+	for _, line := range strings.Split(string(raw), "\n") {
+		if !strings.HasPrefix(line, "data: ") {
+			continue
+		}
+		var msg struct {
+			Result json.RawMessage `json:"result"`
+		}
+		if json.Unmarshal([]byte(line[6:]), &msg) == nil && msg.Result != nil {
+			return msg.Result
+		}
+	}
+	t.Fatalf("no result in response: %s", raw)
+	return nil
+}
+
+// TestToolAnnotations checks that every tool sends a title and all four hints
+// explicitly: some directories reject a tool whose destructiveHint or
+// openWorldHint is absent (the spec defaults both to true).
+func TestToolAnnotations(t *testing.T) {
+	srv := httptest.NewServer(Handler(nil))
+	defer srv.Close()
+	res := mcpPost(t, srv.URL, `{"jsonrpc":"2.0","method":"tools/list","id":1}`)
+	var list struct {
+		Tools []struct {
+			Name        string         `json:"name"`
+			Title       string         `json:"title"`
+			Annotations map[string]any `json:"annotations"`
+		} `json:"tools"`
+	}
+	if err := json.Unmarshal(res, &list); err != nil {
+		t.Fatal(err)
+	}
+	if len(list.Tools) != 7 {
+		t.Fatalf("got %d tools, want 7", len(list.Tools))
+	}
+	want := map[string]bool{
+		"readOnlyHint": true, "destructiveHint": false,
+		"idempotentHint": true, "openWorldHint": false,
+	}
+	for _, tool := range list.Tools {
+		if tool.Title == "" || tool.Annotations["title"] != tool.Title {
+			t.Errorf("%s: title %q, annotations.title %v", tool.Name, tool.Title, tool.Annotations["title"])
+		}
+		for k, v := range want {
+			got, ok := tool.Annotations[k].(bool)
+			if !ok || got != v {
+				t.Errorf("%s: %s = %v, want %v", tool.Name, k, tool.Annotations[k], v)
+			}
+		}
+	}
+}
+
+// TestServerInstructions checks that initialize carries the routing
+// instructions.
+func TestServerInstructions(t *testing.T) {
+	srv := httptest.NewServer(Handler(nil))
+	defer srv.Close()
+	res := mcpPost(t, srv.URL, `{"jsonrpc":"2.0","method":"initialize","id":1,"params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}`)
+	var init struct {
+		Instructions string `json:"instructions"`
+	}
+	if err := json.Unmarshal(res, &init); err != nil {
+		t.Fatal(err)
+	}
+	if init.Instructions != serverInstructions {
+		t.Errorf("instructions = %q", init.Instructions)
+	}
+}

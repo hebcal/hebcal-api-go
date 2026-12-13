@@ -69,6 +69,18 @@ Jerusalem, the noaa-go vs @hebcal/core sunset divergence. Go tests in
 `internal/service/mcp` pin the tool outputs and exercise the real stateless
 streamable-HTTP transport (`tools/list` returns 7; a GET is 405).
 
+**Annotations and instructions.** Every tool is built by `readOnlyTool`,
+which sets `title` (on the tool and in `annotations`) and all four hints
+explicitly: `readOnlyHint: true`, `destructiveHint: false`,
+`idempotentHint: true`, `openWorldHint: false`. The SDK leaves a nil
+`destructiveHint`/`openWorldHint` out of the JSON, and the spec defaults both
+to true, so they are pointers to `false`, not omitted; OpenAI's app review
+rejects a tool that leaves any hint unset. `openWorldHint` is false even for
+`torah-portion`, whose readings-svc call is Hebcal's own sidecar, not the open
+web. `ServerOptions.Instructions` (`serverInstructions`) goes out in the
+`initialize` result as routing advice for clients. `TestToolAnnotations` and
+`TestServerInstructions` pin both.
+
 Wiring: `main.go` sets `app.MCP = mcp.Handler(app.Readings)`; `server.go`'s
 `Routes()` mounts `mux.HandleFunc("/mcp", mw.Serve(s.mcp))`. Tool names:
 `convert-gregorian-to-hebrew`, `convert-hebrew-to-gregorian`, `yahrzeit`,
