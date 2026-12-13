@@ -1,7 +1,7 @@
 # The MCP server (`/mcp`)
 
 `www.hebcal.com/mcp` is a Model Context Protocol server, ported from the
-Node.js `../hebcal-mcp` (`@hebcal/mcp`). It exposes **seven tools**, all pure
+Node.js `../hebcal-mcp` (`@hebcal/mcp`). It exposes **eight tools**, all pure
 calendar computations, over a
 **stateless streamable-HTTP** transport (POST `/mcp`; GET/DELETE → 405). No
 stdio CLI is ported: the deployed remote endpoint is the only target.
@@ -14,7 +14,7 @@ port is 1:1 — `McpServer`/`registerTool` → `mcp.NewServer` + generic
 
 | file | role |
 |---|---|
-| `internal/service/mcp/` | the seven tools; `Handler()` builds the `*mcpsdk.Server` and wraps it stateless. Package `mcp`; the SDK is aliased `mcpsdk` |
+| `internal/service/mcp/` | the eight tools; `Handler()` builds the `*mcpsdk.Server` and wraps it stateless. Package `mcp`; the SDK is aliased `mcpsdk` |
 | `internal/handler/mcp.go` | mounts `s.MCP` at `/mcp` through the shared middleware (access log + metrics) |
 
 **Almost everything is computed in-process** with the same libraries the JSON
@@ -61,13 +61,13 @@ carries `name.he` and `summary`, so the chag branch emits `Name in Hebrew:`
 (from `name.he`) and `Reading:` (from `summary`) whenever the sidecar supplied
 them. This is an intentional improvement, not a parity target.
 
-The seven tools' output strings (markdown tables / labelled lines) match
+The seven ported tools' output strings (markdown tables / labelled lines) match
 hebcal-mcp's line for line, except the chag `torah-portion` lines above and
 two accepted divergences: the gematriya ב-prefix on "Date in Hebrew letters"
 (below), and a ~2-minute candle-lighting difference in `shabbat-times` for
 Jerusalem, the noaa-go vs @hebcal/core sunset divergence. Go tests in
 `internal/service/mcp` pin the tool outputs and exercise the real stateless
-streamable-HTTP transport (`tools/list` returns 7; a GET is 405).
+streamable-HTTP transport (`tools/list` returns 8; a GET is 405).
 
 **Protocol versions.** Nothing here names a version: the go-sdk negotiates
 it, and `ServerOptions.SupportedProtocolVersions` is left unset so the SDK's
@@ -95,7 +95,7 @@ web. `ServerOptions.Instructions` (`serverInstructions`) goes out in the
 Wiring: `main.go` sets `app.MCP = mcp.Handler(app.Readings)`; `server.go`'s
 `Routes()` mounts `mux.HandleFunc("/mcp", mw.Serve(s.mcp))`. Tool names:
 `convert-gregorian-to-hebrew`, `convert-hebrew-to-gregorian`, `yahrzeit`,
-`torah-portion`, `jewish-holidays-year`, `daf-yomi`, `shabbat-times`. Parse and
+`torah-portion`, `jewish-holidays-year`, `daf-yomi`, `shabbat-times`, `zmanim`. Parse and
 range errors are returned as normal (non-`IsError`) text content, matching the
 Node `errorCard`, so the model sees them. `shabbat-times` takes its
 lat/long range error from `zmanim.NewLocation`, and an unknown time zone from
@@ -113,3 +113,25 @@ difference rather than carry a second gematriya formatter. Month **transliterati
 matches, because `@hebcal/hdate` and `model` both spell Tamuz with one m and
 `Sh'vat` with a typewriter apostrophe (`render()`'s smartened `Sh’vat` is
 reproduced with `jsutil.SmartApostrophe` in the yahrzeit day-and-month column).
+
+**`zmanim` is not a port: it is one day of the `/zmanim2` feed.** hebcal-mcp
+has no zmanim tool. This one takes `latitude`, `longitude`, an optional
+`tzid` (empty or `auto` looks it up, as on `/zmanim2`) and an optional `date`
+(default: today in the location's zone). It builds the location with
+`location.FromQuery` from a `latitude`/`longitude`/`tzid` query -- the lat/long
+branch, which never touches the database, so the same name, zone and range
+errors as `/zmanim2?latitude=…` -- and lists `zmanim.DayZmanim`, the very
+function the feed's all-day events are written from (`allDayEvents` and
+`DayZmanim` share `feedDay` and `inTimeOrder`): rounded to the minute, no
+elevation, sorted by instant with ties in table order, the molad on the date
+it falls, and Kiddush Levana moved to the night. Only the presentation
+differs: a markdown table with a 24-hour clock (as `shabbat-times` uses) and
+each zman's English memo, where the feed writes a 12-hour clock outside
+24-hour countries and titles only. A time that falls on another civil date
+-- Chatzot HaLailah, stamped on the date it was computed for, is usually the
+evening before -- carries that date in parentheses. A day with no time but
+the molad (a pole) is the feed's "No zmanim available" error, for that one
+day. `TestZmanimMatchesZmanim2Feed` renders the real `/zmanim2` ICS for four
+locations (Chicago, Jerusalem with a looked-up zone, Sydney, Tromsø in polar
+night) and checks all 92 days of each line for line against the tool; any
+change to what the feed lists must keep it passing.

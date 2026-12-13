@@ -3,17 +3,23 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	_ "time/tzdata"
 
+	"github.com/hebcal/hebcal-go/event"
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/hebcal/hebcal-api-go/internal/repository/readings/readingstest"
+	"github.com/hebcal/hebcal-api-go/internal/service/location"
+	zmansvc "github.com/hebcal/hebcal-api-go/internal/service/zmanim"
 )
 
 // tt binds *testing.T so its text method can take a tool handler's three
@@ -335,7 +341,7 @@ func TestShabbatTimesOutOfRange(t *testing.T) {
 }
 
 // TestStatelessHandler exercises the real streamable-HTTP transport: tools/list
-// over POST returns all seven tools, and a GET is refused.
+// over POST returns all eight tools, and a GET is refused.
 func TestStatelessHandler(t *testing.T) {
 	srv := httptest.NewServer(Handler(nil))
 	defer srv.Close()
@@ -355,7 +361,7 @@ func TestStatelessHandler(t *testing.T) {
 	names := toolNames(t, resp.Body)
 	want := []string{
 		"convert-gregorian-to-hebrew", "convert-hebrew-to-gregorian", "yahrzeit",
-		"torah-portion", "jewish-holidays-year", "daf-yomi", "shabbat-times",
+		"torah-portion", "jewish-holidays-year", "daf-yomi", "shabbat-times", "zmanim",
 	}
 	if len(names) != len(want) {
 		t.Fatalf("got %d tools %v, want %d", len(names), names, len(want))
@@ -557,8 +563,8 @@ func TestToolAnnotations(t *testing.T) {
 	if err := json.Unmarshal(res, &list); err != nil {
 		t.Fatal(err)
 	}
-	if len(list.Tools) != 7 {
-		t.Fatalf("got %d tools, want 7", len(list.Tools))
+	if len(list.Tools) != 8 {
+		t.Fatalf("got %d tools, want 8", len(list.Tools))
 	}
 	want := map[string]bool{
 		"readOnlyHint": true, "destructiveHint": false,
@@ -592,4 +598,137 @@ func TestServerInstructions(t *testing.T) {
 	if init.Instructions != serverInstructions {
 		t.Errorf("instructions = %q", init.Instructions)
 	}
+}
+
+func TestZmanim(t *testing.T) {
+	tl := &tools{}
+	got := tt{t}.text(tl.zmanim(context.Background(), nil, zmanimArgs{
+		Latitude: 41.85003, Longitude: -87.65005, Tzid: "America/Chicago", Date: "2024-01-11",
+	}))
+	for _, want := range []string{
+		"Location: 41°51′N 87°39′W America/Chicago\n",
+		"Date: 2024-01-11 (Thursday)\n",
+		"Hebrew date: 1 Sh'vat 5784\n",
+		"| Time | Zman | Description |\n",
+		// Chatzot HaLailah of the 11th falls on the evening of the 10th.
+		"\n| 23:58 (2024-01-10) | Chatzot HaLailah | Sunset plus 6 halachic hours |\n| 00:24 | Molad |",
+		"\n| 07:17 | Sunrise | Upper edge of the Sun appears",
+		"\n| 09:38 | Kriat Shema, sof zeman (Gra) | Latest Shema (Gra).",
+		// A memo's trailing space is trimmed.
+		"| Latest Shacharit (MGA). Sunrise plus 4 halachic hours, according to Magen Avraham. |\n",
+		"\n| 16:40 | Sunset |",
+		"\n| 17:52 | Tzeit 72 min (Rabbeinu Tam) |",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("output missing %q\ngot:\n%s", want, got)
+		}
+	}
+}
+
+// TestZmanimTimezoneLookup: with no tzid, or "auto", the zone is the one the
+// coordinates fall in, as on /zmanim2.
+func TestZmanimTimezoneLookup(t *testing.T) {
+	tl := &tools{}
+	for _, tzid := range []string{"", "auto"} {
+		got := tt{t}.text(tl.zmanim(context.Background(), nil, zmanimArgs{
+			Latitude: 31.76904, Longitude: 35.21633, Tzid: tzid, Date: "2026-12-13",
+		}))
+		if !strings.Contains(got, "Location: 31°46′N 35°12′E Asia/Jerusalem\n") ||
+			!strings.Contains(got, "\n| 06:30 | Sunrise |") {
+			t.Errorf("tzid %q: want Jerusalem times:\n%s", tzid, got)
+		}
+	}
+}
+
+func TestZmanimErrors(t *testing.T) {
+	tl := &tools{}
+	for _, tc := range []struct {
+		in   zmanimArgs
+		want string
+	}{
+		{zmanimArgs{Latitude: 91, Longitude: 0}, "Invalid latitude specified: 91"},
+		{zmanimArgs{Latitude: 0, Longitude: -181}, "Invalid longitude specified: -181"},
+		{zmanimArgs{Latitude: 40, Longitude: -74, Tzid: "Bogus/Zone"}, "Invalid time zone specified: Bogus/Zone"},
+		{zmanimArgs{Latitude: 40, Longitude: -74, Date: "nope"}, "Error parsing date: nope"},
+		{zmanimArgs{Latitude: 90, Longitude: 0, Date: "2024-01-11"}, "No zmanim available for 90°0′N 0°0′E Etc/GMT on 2024-01-11"},
+	} {
+		got := tt{t}.text(tl.zmanim(context.Background(), nil, tc.in))
+		if got != tc.want {
+			t.Errorf("%+v: got %q, want %q", tc.in, got, tc.want)
+		}
+	}
+}
+
+// TestZmanimMatchesZmanim2Feed renders the /zmanim2 iCalendar feed for a
+// location and checks that every day of it lists the same times, in the same
+// order and with the same titles, as the zmanim tool gives for that date.
+func TestZmanimMatchesZmanim2Feed(t *testing.T) {
+	tl := &tools{}
+	now := time.Date(2024, 1, 10, 12, 0, 0, 0, time.UTC)
+	for _, args := range []zmanimArgs{
+		{Latitude: 41.85003, Longitude: -87.65005, Tzid: "America/Chicago"},
+		{Latitude: 31.76904, Longitude: 35.21633},
+		{Latitude: -33.86785, Longitude: 151.20732, Tzid: "Australia/Sydney"},
+		{Latitude: 69.6489, Longitude: 18.95508, Tzid: "Europe/Oslo"}, // Tromsø
+	} {
+		q := url.Values{
+			"latitude":  {fmt.Sprint(args.Latitude)},
+			"longitude": {fmt.Sprint(args.Longitude)},
+			"tzid":      {args.Tzid},
+		}
+		loc, err := location.FromQuery(nil, q)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ics, err := zmansvc.NewFeed(zmansvc.FeedZmanimAllDay, q, loc, now).ICS(nil, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		days := zmanim2Days(string(ics))
+		if len(days) < 90 {
+			t.Fatalf("%s: %d days in the feed", loc.Name, len(days))
+		}
+		for date, lines := range days {
+			args.Date = date
+			got := tt{t}.text(tl.zmanim(context.Background(), nil, args))
+			var want []string
+			for _, row := range strings.Split(got, "\n") {
+				cells := strings.Split(row, " | ")
+				if !strings.HasPrefix(row, "| ") || len(cells) < 3 || cells[0] == "| Time" || cells[0] == "| ----" {
+					continue
+				}
+				clock, _, _ := strings.Cut(strings.TrimPrefix(cells[0], "| "), " ")
+				str := event.ReformatTimeStr(clock, "pm", loc.CC, event.ClockAuto)
+				if h, _, _ := strings.Cut(str, ":"); len(h) != 2 {
+					str = " " + str
+				}
+				want = append(want, str+" "+cells[1])
+			}
+			if strings.Join(want, "\n") != strings.Join(lines, "\n") {
+				t.Errorf("%s %s:\nfeed:\n%s\ntool:\n%s", loc.Name, date,
+					strings.Join(lines, "\n"), got)
+			}
+		}
+	}
+}
+
+// zmanim2Days returns each event's date (yyyy-mm-dd) and the time lines of its
+// description, from a /zmanim2 iCalendar file.
+func zmanim2Days(ics string) map[string][]string {
+	ics = strings.ReplaceAll(ics, "\r\n ", "") // unfold
+	out := make(map[string][]string)
+	var date string
+	for _, line := range strings.Split(ics, "\r\n") {
+		switch {
+		case strings.HasPrefix(line, "DTSTART;VALUE=DATE:"):
+			d := strings.TrimPrefix(line, "DTSTART;VALUE=DATE:")
+			date = d[:4] + "-" + d[4:6] + "-" + d[6:]
+		case strings.HasPrefix(line, "DESCRIPTION:"):
+			desc := strings.NewReplacer(`\n`, "\n", `\,`, ",", `\;`, ";", `\\`, `\`).
+				Replace(strings.TrimPrefix(line, "DESCRIPTION:"))
+			times, _, _ := strings.Cut(desc, "\n\n")
+			out[date] = strings.Split(times, "\n")
+		}
+	}
+	return out
 }

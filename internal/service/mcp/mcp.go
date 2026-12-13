@@ -1,7 +1,7 @@
 // Package mcp is the Model Context Protocol server behind www.hebcal.com/mcp.
-// It exposes seven calendar tools over a stateless streamable-HTTP transport.
+// It exposes eight calendar tools over a stateless streamable-HTTP transport.
 //
-// All seven tools compute in-process with the same libraries the JSON APIs
+// All eight tools compute in-process with the same libraries the JSON APIs
 // use. The one exception is torah-portion's reading name and summary, which
 // come from the readings-svc sidecar's /shabbatTorahReading route because the
 // merged verse-range summary and the chag reading label have no hebcal-go
@@ -62,6 +62,8 @@ func guard[In any](name string, h mcpsdk.ToolHandlerFor[In, any]) mcpsdk.ToolHan
 const serverInstructions = "Hebcal answers Jewish calendar questions. " +
 	"Use shabbat-times for candle-lighting and Havdalah times " +
 	"(it needs latitude and longitude, so geocode a city first), " +
+	"zmanim for a day's halachic times such as sunrise, sof zman shma and tzeit " +
+	"(also by latitude and longitude), " +
 	"jewish-holidays-year for holiday dates in a civil year, " +
 	"the two convert tools for Hebrew and Gregorian dates, " +
 	"yahrzeit for memorial anniversaries, " +
@@ -90,7 +92,7 @@ func readOnlyTool(name, title, description string) *mcpsdk.Tool {
 	}
 }
 
-// NewServer builds the MCP server with all seven hebcal tools registered. rd
+// NewServer builds the MCP server with all eight hebcal tools registered. rd
 // may be nil, in which case torah-portion omits the readings-svc "Reading:"
 // line.
 func NewServer(rd *readings.Client) *mcpsdk.Server {
@@ -148,6 +150,12 @@ func NewServer(rd *readings.Client) *mcpsdk.Server {
 		"Shabbat times",
 		"Generates Shabbat and holiday candle-lighting and Havdalah times for a given location and date range",
 	), guard("shabbat-times", t.shabbatTimes))
+
+	mcpsdk.AddTool(srv, readOnlyTool(
+		"zmanim",
+		"Zmanim (halachic times)",
+		"Calculates the zmanim (halachic times of day) for a given location and date: dawn, sunrise, latest Shema and Tefillah, midday, Mincha, sunset, nightfall and other opinions, plus the molad and Kiddush Levana times when they fall on that date",
+	), guard("zmanim", t.zmanim))
 
 	return srv
 }

@@ -407,6 +407,8 @@ this is an addition rather than a parity target. `ceilMinute` /
 ## `internal/service/mcp/` — `@hebcal/mcp` (`../hebcal-mcp`)
 
 `package` / tools ← `@hebcal/mcp`'s seven tools over stateless streamable-HTTP.
+The eighth, `zmanim`, has no `@hebcal/mcp` counterpart: it is
+`zmanim.DayZmanim`, one day of the `/zmanim2` feed (`src/zmanimDownload.js`).
 `torah-portion`'s reading summary and chag reading ← readings-svc's
 `/shabbatTorahReading` (`getLeyningForParshaHaShavua().summary` /
 `getLeyningForHoliday()`; the merged summary is `makeSummaryFromParts`, which is

@@ -122,17 +122,71 @@ func (f *Feed) compute() []dayTimes {
 	end := f.Today.RD() + greg.RD(f.Kind.days())
 	out := make([]dayTimes, 0, end-start+1)
 	for rd := start; rd <= end; rd++ {
-		d := model.GregFromRD(rd)
-		all := computeTimes(d, f.Loc, names, true, false, true)
-		times := all[:0]
-		for _, nt := range all {
-			if !nt.t.IsZero() {
-				times = append(times, nt)
-			}
-		}
-		out = append(out, dayTimes{d, times})
+		out = append(out, feedDay(model.GregFromRD(rd), f.Loc, names))
 	}
 	return out
+}
+
+// feedDay returns the zmanim a feed lists for one date: names (then, for the
+// full set, the molad and the Kiddush Levana times moved to the night), each
+// rounded to the minute, without elevation, dropping a time that does not
+// occur.
+func feedDay(d model.GregDate, loc *geodb.Location, names []string) dayTimes {
+	all := computeTimes(d, loc, names, true, false, true)
+	times := all[:0]
+	for _, nt := range all {
+		if !nt.t.IsZero() {
+			times = append(times, nt)
+		}
+	}
+	return dayTimes{d, times}
+}
+
+// inTimeOrder returns a day's times sorted by instant, a tie keeping table
+// order, each in the zone tz (left as computed when tz is nil). This is the
+// order and the clock time of a /zmanim2 description line.
+func inTimeOrder(day dayTimes, tz *time.Location) []namedTime {
+	times := append([]namedTime{}, day.times...)
+	sort.SliceStable(times, func(a, b int) bool { return times[a].t.Before(times[b].t) })
+	if tz != nil {
+		for i := range times {
+			times[i].t = times[i].t.In(tz)
+		}
+	}
+	return times
+}
+
+// DayZman is one line of a /zmanim2 day.
+type DayZman struct {
+	// Name is the zman's key, as in the /zmanim API ("sunrise",
+	// "tzeit85deg", "molad").
+	Name string
+	// Title is its English title and Memo its English explanation (empty
+	// when there is none).
+	Title, Memo string
+	// Time is rounded to the minute and in the location's time zone.
+	Time time.Time
+}
+
+// DayZmanim returns what the /zmanim2 feed lists for date d at loc, in the
+// order it lists them: every zman that occurs that day, the molad when it
+// falls on the date, and the Kiddush Levana times moved to the night. ok is
+// false when no time other than the molad occurs, as at a pole.
+func DayZmanim(d model.GregDate, loc *geodb.Location) (times []DayZman, ok bool) {
+	day := feedDay(d, loc, allTimesOrder)
+	if !hasSolarTimes([]dayTimes{day}) {
+		return nil, false
+	}
+	tz, _ := zman.LoadLocation(loc.TimeZoneID)
+	for _, nt := range inTimeOrder(day, tz) {
+		times = append(times, DayZman{
+			Name:  nt.name,
+			Title: zmanTitle(nt.name),
+			Memo:  zmanMemo(nt.name),
+			Time:  nt.t,
+		})
+	}
+	return times, true
 }
 
 // hasSolarTimes reports whether any day has a time other than the molad.
@@ -264,15 +318,10 @@ func (f *Feed) allDayEvents(days []dayTimes) []icalendar.Event {
 	shortName := f.Loc.ShortName()
 	events := make([]icalendar.Event, len(days))
 	for i, day := range days {
-		times := append([]namedTime{}, day.times...)
-		sort.SliceStable(times, func(a, b int) bool { return times[a].t.Before(times[b].t) })
+		times := inTimeOrder(day, tz)
 		lines := make([]string, len(times))
 		for j, nt := range times {
-			t := nt.t
-			if tz != nil {
-				t = t.In(tz)
-			}
-			str := event.ReformatTimeStr(t.Format("15:04"), "pm", f.Loc.CC, event.ClockAuto)
+			str := event.ReformatTimeStr(nt.t.Format("15:04"), "pm", f.Loc.CC, event.ClockAuto)
 			prefix := ""
 			if h, _, _ := strings.Cut(str, ":"); len(h) != 2 {
 				prefix = " "
