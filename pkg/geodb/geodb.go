@@ -69,6 +69,7 @@ type geonames struct {
 	stmt         *sql.Stmt
 	compStmt     *sql.Stmt // geoname full-text autocomplete (FTS5)
 	legacyStmt   *sql.Stmt // legacy city key -> geonameid
+	nearestStmt  *sql.Stmt // geoname_rtree nearest places; nil without the table
 	cache        *lru.Cache[int, *Location]
 	countryNames map[string]string // ISO country code -> full country name
 	info         os.FileInfo       // the file as it was when opened
@@ -134,6 +135,11 @@ func openGeonames(path string) (*geonames, error) {
 		g.close()
 		return nil, fmt.Errorf("preparing legacy_city query (a geonames.sqlite3 built before the table existed?): %w", err)
 	}
+	// geoname_rtree is optional: a database built before it existed still
+	// serves every other lookup, and Nearest reports ErrNoSpatialIndex.
+	if stmt, err := sdb.Prepare(nearestSQL); err == nil {
+		g.nearestStmt = stmt
+	}
 	g.cache, _ = lru.New[int, *Location](750)
 	if err := g.loadCountryNames(); err != nil {
 		g.close()
@@ -179,6 +185,9 @@ func (g *geonames) close() error {
 	}
 	if g.legacyStmt != nil {
 		g.legacyStmt.Close()
+	}
+	if g.nearestStmt != nil {
+		g.nearestStmt.Close()
 	}
 	return g.db.Close()
 }

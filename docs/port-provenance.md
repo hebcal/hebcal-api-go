@@ -267,7 +267,7 @@ whose `Content-Disposition` ← Koa's `ctx.attachment()`). `writeCalendarError` 
 |---|---|
 | `converter.go` date-less redirect | `src/converter.js`'s noCache/message check; HEAD parity and `cfg=xml` preservation are deliberate fixes |
 | `converter.go` `redirectConverterNoCache` | `src/converter.js`; no per-request location because `/converter` has no IP geo |
-| `geo.go` `/geo` route | `src/router.js` `/geo` (`getLocationFromQuery` serialized by Koa); `ctx.body = null` ⇒ 204 |
+| `geo.go` `/geo` route | `src/router.js` `/geo` (`getLocationFromQuery` serialized by Koa). Not a port any more: no location is 400 here (204 there), and coordinates give the nearest places (`geodb.Nearest`, new) |
 | `shabbat.go` default New York | hebcal-web default when no location given |
 | `shabbat.go` locale validation | `makeHebcalOptions`'s `Locale.useLocale` throw; `/shabbat`-only |
 | `shabbat.go` yto-after-empty-check | **deliberate divergence** — production filters before its check and 400s |

@@ -1,11 +1,17 @@
 package handler
 
 import (
+	"database/sql"
+	"encoding/json"
 	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/hebcal/hebcal-api-go/internal/httpx"
+	"github.com/hebcal/hebcal-api-go/pkg/geodb"
 )
 
 // The expected bodies below were captured from the reference /geo route using
@@ -64,57 +70,140 @@ func TestGeoLegacyCity(t *testing.T) {
 	}
 }
 
-func TestGeoPos(t *testing.T) {
+// Parameters unrelated to the location, like the M=on and cfg=json real
+// clients send, do not get in the way.
+func TestGeoZipIgnoresOtherParams(t *testing.T) {
 	srv := testServerWithDB(t)
-	resp, body := get(t, srv, "/geo?latitude=37.5&longitude=-122.3&tzid=America/Los_Angeles")
+	resp, body := get(t, srv, "/geo?cfg=json&zip=90210&M=on")
 	if resp.StatusCode != 200 {
 		t.Fatalf("status = %d body=%s", resp.StatusCode, body)
 	}
-	// geo=pos: no cc/geoid, elevation defaults to 0 but is still present.
-	want := `{"latitude":37.5,"longitude":-122.3,"locationName":"37°30′N 122°17′W America/Los_Angeles","timeZoneId":"America/Los_Angeles","elevation":0,"il":false,"geo":"pos"}`
-	if body != want {
-		t.Errorf("body mismatch\n got: %s\nwant: %s", body, want)
+	if !strings.HasPrefix(body, `{"latitude":34.103131,`) {
+		t.Errorf("body = %s", body)
 	}
 }
 
-// Trailing whitespace on a query value (URL-encoded as "+" or "%20") is
-// tolerated rather than rejected; leading whitespace still is not.
-func TestGeoPosTrailingWhitespace(t *testing.T) {
+// A request that names no place answers 400, including the q= searches that
+// belong to /complete.
+func TestGeoNoLocation(t *testing.T) {
 	srv := testServerWithDB(t)
-	resp, body := get(t, srv, "/geo?latitude=37.5&longitude=-122.3+&tzid=America/Los_Angeles")
+	for _, path := range []string{
+		"/geo",
+		"/geo?cfg=json",
+		"/geo?M=on",
+		"/geo?q=Or%20Akiva&cfg=json",
+		"/geo?cfg=json&q=Monsey%2C%20NY&geonames=1",
+		"/geo?latitude=31.5",
+		"/geo?longitude=34.9",
+		"/geo?ladeg=31&lamin=30&ladir=N&lodeg=34&lomin=54&lodir=E&tzid=Asia/Jerusalem",
+	} {
+		resp, body := get(t, srv, path)
+		if resp.StatusCode != http.StatusBadRequest {
+			t.Errorf("%s: status = %d, want 400; body=%s", path, resp.StatusCode, body)
+			continue
+		}
+		if ct := resp.Header.Get("Content-Type"); ct != httpx.ContentTypeJSON {
+			t.Errorf("%s: Content-Type = %q", path, ct)
+		}
+		wantComplete := strings.Contains(path, "q=")
+		if got := strings.Contains(body, "/complete"); got != wantComplete {
+			t.Errorf("%s: body mentions /complete = %v: %s", path, got, body)
+		}
+	}
+}
+
+func TestGeoNearest(t *testing.T) {
+	srv := testServerWithDB(t)
+	resp, body := get(t, srv, "/geo?latitude=31.77&longitude=35.21")
 	if resp.StatusCode != 200 {
 		t.Fatalf("status = %d body=%s", resp.StatusCode, body)
 	}
-	if !strings.Contains(body, `"longitude":-122.3`) {
-		t.Errorf("expected trimmed longitude: %s", body)
+	if ct := resp.Header.Get("Content-Type"); ct != httpx.ContentTypeJSON {
+		t.Errorf("Content-Type = %q, want %q", ct, httpx.ContentTypeJSON)
 	}
-	resp, body = get(t, srv, "/geo?latitude=37.5&longitude=+-122.3&tzid=America/Los_Angeles")
-	if resp.StatusCode != 400 {
-		t.Errorf("leading whitespace: status = %d, want 400: %s", resp.StatusCode, body)
+	var got []map[string]any
+	if err := json.Unmarshal([]byte(body), &got); err != nil {
+		t.Fatalf("%v: %s", err, body)
+	}
+	if len(got) != 3 {
+		t.Fatalf("%d places, want 3: %s", len(got), body)
+	}
+	// The first is the /geo?geonameid=281184 object plus its distance.
+	want := `[{"latitude":31.76904,"longitude":35.21633,"locationName":"Jerusalem, Israel","timeZoneId":"Asia/Jerusalem","elevation":786,"il":true,"cc":"IL","geoid":281184,"admin1":"Jerusalem District","geo":"geoname","population":801000,"asciiname":"Jerusalem","geonameid":281184,"distanceKm":0.61},`
+	if !strings.HasPrefix(body, want) {
+		t.Errorf("body mismatch\n got: %s\nwant prefix: %s", body, want)
+	}
+	prev := 0.0
+	for i, p := range got {
+		d := p["distanceKm"].(float64)
+		if d < prev {
+			t.Errorf("place %d at %v km after one at %v km", i, d, prev)
+		}
+		prev = d
+		if p["population"].(float64) < 1000 {
+			t.Errorf("place %d: population %v", i, p["population"])
+		}
 	}
 }
 
-func TestGeoPosIsrael(t *testing.T) {
+func TestGeoNearestN(t *testing.T) {
 	srv := testServerWithDB(t)
-	resp, body := get(t, srv, "/geo?latitude=31.5&longitude=34.9&tzid=Asia/Jerusalem")
+	for _, tc := range []struct {
+		n    string
+		want int
+	}{{"1", 1}, {"3", 3}, {"10", 10}} {
+		resp, body := get(t, srv, "/geo?latitude=25.817&longitude=-80.13&n="+tc.n)
+		if resp.StatusCode != 200 {
+			t.Fatalf("n=%s: status = %d body=%s", tc.n, resp.StatusCode, body)
+		}
+		var got []map[string]any
+		if err := json.Unmarshal([]byte(body), &got); err != nil {
+			t.Fatalf("n=%s: %v: %s", tc.n, err, body)
+		}
+		if len(got) != tc.want {
+			t.Errorf("n=%s: %d places, want %d", tc.n, len(got), tc.want)
+		}
+		if got[0]["geonameid"].(float64) != 4164138 {
+			t.Errorf("n=%s: nearest to Miami Beach is %v, want Miami", tc.n, got[0]["locationName"])
+		}
+	}
+	for _, n := range []string{"0", "11", "-1", "abc", "3abc"} {
+		resp, body := get(t, srv, "/geo?latitude=25.817&longitude=-80.13&n="+n)
+		if resp.StatusCode != http.StatusBadRequest {
+			t.Errorf("n=%s: status = %d, want 400; body=%s", n, resp.StatusCode, body)
+		}
+	}
+}
+
+func TestGeoNearestBadCoordinates(t *testing.T) {
+	srv := testServerWithDB(t)
+	for _, path := range []string{
+		"/geo?latitude=91&longitude=0",
+		"/geo?latitude=0&longitude=-181",
+		"/geo?latitude=abc&longitude=0",
+		"/geo?latitude=37.5&longitude=+-122.3", // leading whitespace
+	} {
+		resp, body := get(t, srv, path)
+		if resp.StatusCode != http.StatusBadRequest {
+			t.Errorf("%s: status = %d, want 400; body=%s", path, resp.StatusCode, body)
+		}
+	}
+	// Trailing whitespace on a value (URL-encoded as "+" or "%20") is tolerated.
+	resp, body := get(t, srv, "/geo?latitude=37.5&longitude=-122.3+")
+	if resp.StatusCode != 200 {
+		t.Errorf("trailing whitespace: status = %d body=%s", resp.StatusCode, body)
+	}
+}
+
+// A named place wins over coordinates in the same request.
+func TestGeoNamedBeatsCoordinates(t *testing.T) {
+	srv := testServerWithDB(t)
+	resp, body := get(t, srv, "/geo?geonameid=281184&latitude=25.817&longitude=-80.13")
 	if resp.StatusCode != 200 {
 		t.Fatalf("status = %d body=%s", resp.StatusCode, body)
 	}
-	// Asia/Jerusalem forces il=true even without i=on.
-	if !strings.Contains(body, `"il":true`) {
-		t.Errorf("expected il=true for Asia/Jerusalem, got %s", body)
-	}
-}
-
-func TestGeoNoParams(t *testing.T) {
-	srv := testServerWithDB(t)
-	// No location parameters: 204 No Content.
-	resp, body := get(t, srv, "/geo")
-	if resp.StatusCode != http.StatusNoContent {
-		t.Fatalf("status = %d, want 204; body=%s", resp.StatusCode, body)
-	}
-	if body != "" {
-		t.Errorf("expected empty body, got %q", body)
+	if !strings.HasPrefix(body, `{"latitude":31.76904,`) {
+		t.Errorf("body = %s", body)
 	}
 }
 
@@ -192,5 +281,54 @@ func TestGeoDBUnavailable(t *testing.T) {
 	resp, body := get(t, srv, "/geo?geonameid=281184")
 	if resp.StatusCode != http.StatusServiceUnavailable {
 		t.Fatalf("status = %d, want 503; body=%s", resp.StatusCode, body)
+	}
+}
+
+func TestGeoUnknownLegacyCity(t *testing.T) {
+	srv := testServerWithDB(t)
+	resp, body := get(t, srv, "/geo?city=Pardes%20Hanna")
+	if resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404; body=%s", resp.StatusCode, body)
+	}
+}
+
+// A geonames database built before geoname_rtree existed still answers the
+// named forms; the coordinate form is a 503 with Retry-After.
+func TestGeoNearestWithoutIndex(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "geonames.sqlite3")
+	src, err := os.ReadFile("testdata/geonames.sqlite3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, src, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	w, err := sql.Open("sqlite3", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.Exec("DROP TABLE geoname_rtree"); err != nil {
+		t.Fatal(err)
+	}
+	w.Close()
+	app, _ := testServer(t)
+	db, err := geodb.New("testdata/zips.sqlite3", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	app.DB = db
+	srv := httptest.NewServer(app.Routes())
+	t.Cleanup(srv.Close)
+
+	if resp, body := get(t, srv, "/geo?geonameid=281184"); resp.StatusCode != 200 {
+		t.Errorf("geonameid: status = %d body=%s", resp.StatusCode, body)
+	}
+	resp, body := get(t, srv, "/geo?latitude=31.77&longitude=35.21")
+	if resp.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d, want 503; body=%s", resp.StatusCode, body)
+	}
+	if resp.Header.Get("Retry-After") == "" {
+		t.Error("no Retry-After")
 	}
 }

@@ -28,8 +28,8 @@ are in [docs/](docs/); [CLAUDE.md](CLAUDE.md) indexes them.
 - [**RSS feeds**](#rss-feeds) — `/shabbat?cfg=r`, `/hebcal?cfg=rss`, the
   weekly Torah reading (`/sedrot/*.xml`), today's Hebrew date, Daf Yomi and
   Mishna Yomi (`/etc/*.xml`)
-- [**Geolocation**](#geolocation) (`/geo`) — resolve query parameters to a
-  location
+- [**Geolocation**](#geolocation) (`/geo`) — look up a place by id, ZIP
+  or legacy city name, or the places nearest to a latitude/longitude
 - [**Geo autocomplete**](#geo-autocomplete) (`/complete`) — city/ZIP typeahead
 
 ### XML API
@@ -320,22 +320,36 @@ language in a file name is a 404, and anything else under `/sedrot/` and
 
 ### Geolocation
 
-- `GET|HEAD /geo?…` — resolve a location from query parameters and
-  return the location as JSON. `OPTIONS` returns a CORS preflight; other
-  methods return `405`. Accepts the same location parameters as
-  `/zmanim` (see [Location resolution](#location-resolution)), and returns
-  the raw `@hebcal/core` Location shape:
+- `GET|HEAD /geo?…` — look up a place in the location databases and
+  return it as JSON. `OPTIONS` returns a CORS preflight; other methods
+  return `405`. Requires the geonames/zips databases (503 otherwise).
+  - `geonameid=`, `zip=` (or a ZIP code in `city-typeahead=`) or a legacy
+    `city=` (see [Location resolution](#location-resolution)) returns one
+    object, the raw `@hebcal/core` Location shape:
 
-  ```json
-  {"latitude":31.76904,"longitude":35.21633,"locationName":"Jerusalem, Israel","timeZoneId":"Asia/Jerusalem","elevation":786,"il":true,"cc":"IL","geoid":281184,"admin1":"Jerusalem District","geo":"geoname","population":801000,"asciiname":"Jerusalem","geonameid":281184}
-  ```
+    ```json
+    {"latitude":31.76904,"longitude":35.21633,"locationName":"Jerusalem, Israel","timeZoneId":"Asia/Jerusalem","elevation":786,"il":true,"cc":"IL","geoid":281184,"admin1":"Jerusalem District","geo":"geoname","population":801000,"asciiname":"Jerusalem","geonameid":281184}
+    ```
+
+    An unknown `geonameid`/`zip`/`city` returns `404`, and a malformed ZIP
+    code `400`.
+  - `latitude=` and `longitude=` return a JSON **array** of the `n=` places
+    (default 3, `1`–`10`) with a population of at least 1000 nearest to
+    the point, nearest first. Each is the object above plus `distanceKm`,
+    the great-circle distance rounded to 10 m. A bad coordinate or `n`
+    returns `400`. The search uses the `geoname_rtree` table of
+    `geonames.sqlite3` (@hebcal/geo-sqlite 7.1.0 and later); with a database
+    built before it, this form returns `503` and the others still work.
+    `tzid`, `elev` and the legacy `ladeg`/`lamin` form are not accepted
+    here.
+  - Anything else -- no location, or a place name in `q=`, which is
+    `/complete`'s parameter -- returns `400`. A named place wins over
+    coordinates when a request has both. Parameters with no bearing on the
+    location (`cfg=json`, `M=on`) are ignored.
 
   This differs from the trimmed `location` object embedded in the `/zmanim`
   and `/shabbat` responses (different key names, and it always includes
-  `elevation`, `il`, `geoid` and `population`). A request with no location
-  parameters returns `204 No Content`; an unknown `geonameid`/`zip`/`city`
-  returns `404`, and malformed input returns `400`. Requires the
-  geonames/zips databases (503 otherwise).
+  `elevation`, `il`, `geoid` and `population`).
 
 ### Geo autocomplete
 
@@ -668,6 +682,18 @@ JSON in geo-sqlite and rebuild the database; no release here is needed. The
 test database's copy of the table was taken from a full `download-and-make-dbs`
 build: after a change, copy the table from a new build into
 `internal/handler/testdata/geonames.sqlite3` again.
+
+`geoname_rtree` (geo-sqlite 7.1.0 and later) is an R*Tree of the places
+with a population of at least 1000, one point each, and is what `/geo`
+searches for the places nearest a latitude/longitude (`geodb.Nearest`). It
+is optional: a database without it opens and serves everything else, and
+only that search answers `503`. The test database's copy was built with
+geo-sqlite's own `CREATE VIRTUAL TABLE`/`INSERT … WHERE population >= 1000`
+over the fixture's `geoname` table; rebuild it the same way if `geoname`
+changes there. `geodb.Nearest` doubles its search radius from 25 km until
+enough places lie inside the circle (a box corner can hold a place farther
+away than one just outside its edge), and `TestNearestMatchesBruteForce`
+checks it against a scan of the whole table, poles and ±180° included.
 
 ## Caching and compression
 

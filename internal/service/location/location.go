@@ -33,6 +33,26 @@ var reGmtSpace = regexp.MustCompile(`^Etc/GMT (\d{1,2})$`)
 // when no location parameters are present (the caller decides whether that is
 // an error), or a non-nil *model.HTTPError for malformed or unresolvable input.
 func FromQuery(db *geodb.DB, q url.Values) (*geodb.Location, error) {
+	if loc, err := FromNamedQuery(db, q); loc != nil || err != nil {
+		return loc, err
+	}
+	cityTypeahead := strings.TrimSpace(q.Get("city-typeahead"))
+	switch {
+	case !jsutil.QueryEmpty(q, "latitude") && !jsutil.QueryEmpty(q, "longitude"):
+		return fromLatLong(q, cityTypeahead)
+
+	case hasLatLongLegacy(q):
+		return fromLatLongLegacy(q, cityTypeahead)
+	}
+	return nil, nil
+}
+
+// FromNamedQuery resolves the forms of FromQuery that name a place in the
+// databases -- geonameid, zip (or a ZIP code typed into city-typeahead) and a
+// legacy city -- and ignores the coordinate forms. It returns (nil, nil) when
+// none of those is present, a 404 *model.HTTPError when the place is not found
+// and a 400 for a malformed ZIP code.
+func FromNamedQuery(db *geodb.DB, q url.Values) (*geodb.Location, error) {
 	cityTypeahead := strings.TrimSpace(q.Get("city-typeahead"))
 	if geodb.Is5DigitZip(cityTypeahead) {
 		q.Set("zip", cityTypeahead)
@@ -70,12 +90,6 @@ func FromQuery(db *geodb.DB, q url.Values) (*geodb.Location, error) {
 			return nil, model.NotFound("Invalid legacy city specified: %s", q.Get("city"))
 		}
 		return loc, nil
-
-	case !jsutil.QueryEmpty(q, "latitude") && !jsutil.QueryEmpty(q, "longitude"):
-		return fromLatLong(q, cityTypeahead)
-
-	case hasLatLongLegacy(q):
-		return fromLatLongLegacy(q, cityTypeahead)
 	}
 	return nil, nil
 }
@@ -210,13 +224,9 @@ func legacyTzToTzid(tz, dst string) string {
 
 // fromLatLong builds a geo=pos location from latitude/longitude/tzid.
 func fromLatLong(q url.Values, cityTypeahead string) (*geodb.Location, error) {
-	latitude, err := strconv.ParseFloat(q.Get("latitude"), 64)
-	if err != nil || math.IsNaN(latitude) || latitude > 90 || latitude < -90 {
-		return nil, model.BadRequest("Invalid latitude specified: %s", q.Get("latitude"))
-	}
-	longitude, err := strconv.ParseFloat(q.Get("longitude"), 64)
-	if err != nil || math.IsNaN(longitude) || longitude > 180 || longitude < -180 {
-		return nil, model.BadRequest("Invalid longitude specified: %s", q.Get("longitude"))
+	latitude, longitude, err := parseLatLong(q)
+	if err != nil {
+		return nil, err
 	}
 	il := q.Get("i") == "on"
 	tzid := RequestedTzid(q.Get("tzid"))
@@ -263,6 +273,19 @@ func fromLatLong(q url.Values, cityTypeahead string) (*geodb.Location, error) {
 		Geo:        "pos",
 		IL:         il,
 	}, nil
+}
+
+// parseLatLong reads and range-checks the latitude and longitude parameters.
+func parseLatLong(q url.Values) (latitude, longitude float64, err error) {
+	latitude, err = strconv.ParseFloat(q.Get("latitude"), 64)
+	if err != nil || math.IsNaN(latitude) || latitude > 90 || latitude < -90 {
+		return 0, 0, model.BadRequest("Invalid latitude specified: %s", q.Get("latitude"))
+	}
+	longitude, err = strconv.ParseFloat(q.Get("longitude"), 64)
+	if err != nil || math.IsNaN(longitude) || longitude > 180 || longitude < -180 {
+		return 0, 0, model.BadRequest("Invalid longitude specified: %s", q.Get("longitude"))
+	}
+	return latitude, longitude, nil
 }
 
 // MakeGeoCityName formats a latitude/longitude/tzid as a human-readable name

@@ -208,7 +208,6 @@ func toRad(deg float64) float64 { return deg * math.Pi / 180 }
 // haversineKm returns the great-circle distance in kilometers between two
 // points given in decimal degrees, using the haversine formula.
 func haversineKm(lat1, lon1, lat2, lon2 float64) float64 {
-	const earthRadiusKm = 6371.0088
 	dLat := toRad(lat2 - lat1)
 	dLon := toRad(lon2 - lon1)
 	rLat1 := toRad(lat1)
