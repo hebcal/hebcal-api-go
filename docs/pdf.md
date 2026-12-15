@@ -118,6 +118,22 @@ old set the upgrade moves text about 0.3pt up (hhea 1024 → 1000) and narrows
 Bold by up to 0.2pt a run; no line wraps or shrinks differently across a
 sample of locales, locations and month modes.
 
+**The hints are stripped at load time.** Source Sans 3's TTFs are
+TrueType-hinted (ttfautohint); 3.006 Regular and Bold were not. seehuhn copies
+`fpgm`/`prep`/`cvt ` and each glyph's instructions into every subset, which
+made a calendar about 10 KB larger. `stripHinting` in `fonts.go` drops them
+from the parsed font, so the subsets are smaller than they were with 3.006
+(a typical calendar is ~2 KB below its old size) and pages rasterise
+pixel-identically to the hinted build. It is done in memory, not by editing the
+files: under the OFL a dehinted file is a Modified Version and could not keep
+the Reserved Font Name "Source". `TestStripHintingKeepsOutlines` checks every
+outline survives and `TestEmbeddedSubsetsCarryNoHinting` checks the output.
+
+The OTF (CFF) build of 3.052 also works as a drop-in -- `newIdentityComposite`
+picks the CFF path by outline type -- but came out ~400 bytes larger per
+calendar than the dehinted TTF (CFF keeps its PostScript hints), so the TTFs
+stay.
+
 ### Shape at a reference size, never at the drawing size
 
 HarfBuzz quantises advances to the pixel grid at whatever ppem it is given. At

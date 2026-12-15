@@ -17,6 +17,7 @@ import (
 	"seehuhn.de/go/pdf/font/cmap"
 	"seehuhn.de/go/pdf/font/truetype"
 	"seehuhn.de/go/sfnt"
+	"seehuhn.de/go/sfnt/glyf"
 	"seehuhn.de/go/sfnt/parser"
 
 	"github.com/hebcal/hebcal-api-go/fonts"
@@ -78,6 +79,9 @@ func LoadFonts(fsys fs.FS) (*FontSet, error) {
 		if err != nil {
 			return nil, fmt.Errorf("parsing font %s (%s): %w", name, rel, err)
 		}
+		if err := stripHinting(f); err != nil {
+			return nil, fmt.Errorf("font %s (%s): %w", name, rel, err)
+		}
 		set.parsed[name] = f
 
 		face, err := gotextfont.ParseTTF(bytes.NewReader(data))
@@ -93,6 +97,56 @@ func LoadFonts(fsys fs.FS) (*FontSet, error) {
 		set.hheaAscent[name] = asc
 	}
 	return set, nil
+}
+
+// stripHinting removes the TrueType hinting from a glyf-outline font: the
+// fpgm, prep, cvt and gasp tables and every glyph's instructions. Hints grid-fit
+// outlines to screen pixels, which a PDF viewer at print or zoom resolution
+// does not need, and they would otherwise be copied into every document's
+// subset -- for the Source Sans 3 faces about 4 KB of programs per font plus
+// the per-glyph instructions, roughly doubling each subset. Outlines, advances
+// and the hhea/OS/2 metrics are untouched, so nothing on the page moves.
+//
+// This runs on the parsed font in memory; the files under fonts/ stay as the
+// foundry published them.
+func stripHinting(f *sfnt.Font) error {
+	o, ok := f.Outlines.(*glyf.Outlines)
+	if !ok {
+		return nil // CFF outlines carry no TrueType instructions
+	}
+	for _, tag := range []string{"fpgm", "prep", "cvt ", "gasp"} {
+		delete(o.Tables, tag)
+	}
+	for _, g := range o.Glyphs {
+		if g == nil {
+			continue
+		}
+		switch d := g.Data.(type) {
+		case glyf.SimpleGlyph:
+			u, err := d.Unpack()
+			if err != nil {
+				return err
+			}
+			if len(u.Instructions) == 0 {
+				continue
+			}
+			u.Instructions = nil
+			g.Data = u.Pack()
+		case glyf.CompositeGlyph:
+			d.Instructions = nil
+			g.Data = d
+		}
+	}
+	if m := o.Maxp; m != nil {
+		m.MaxZones = 1
+		m.MaxTwilightPoints = 0
+		m.MaxStorage = 0
+		m.MaxFunctionDefs = 0
+		m.MaxInstructionDefs = 0
+		m.MaxStackElements = 0
+		m.MaxSizeOfInstructions = 0
+	}
+	return nil
 }
 
 // DefaultRenderer returns the Renderer for the fonts compiled into the
