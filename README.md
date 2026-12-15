@@ -465,7 +465,7 @@ header (which the access log records as `unsupported`):
 
 #### Fonts
 
-The calendars are drawn with the Source Sans Pro and Adobe Hebrew families,
+The calendars are drawn with the Source Sans 3 (3.052) and Adobe Hebrew families,
 checked into this repository under `fonts/` and compiled into the binary
 with `go:embed` (`fonts/embed.go`), so there is nothing to install and no
 way to run without them. They are parsed once and shared by every request;

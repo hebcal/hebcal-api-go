@@ -145,7 +145,7 @@ func TestRenderEmbedsTrackedLinks(t *testing.T) {
 	}
 }
 
-// Both font formats have to reach the page: Source Sans Pro is TrueType and
+// Both font formats have to reach the page: Source Sans 3 is TrueType and
 // Adobe Hebrew is OpenType/CFF, embedded through different code paths.
 func TestHebrewCalendarEmbedsTheHebrewFont(t *testing.T) {
 	all := inflateAll(renderCalendar(t, hebrewParams()))

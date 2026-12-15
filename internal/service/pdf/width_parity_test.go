@@ -38,12 +38,15 @@ func TestHebrewWidthsMatchPdfkit(t *testing.T) {
 }
 
 // The Latin faces carry most of the text, and the bold face positions every
-// event subject that follows a time, so these have to agree closely.
-//
-// They only do because runs are shaped at a reference size and scaled:
+// event subject that follows a time, so widths must scale linearly from font
+// units. They only do because runs are shaped at a reference size and scaled:
 // shaping directly at 8.5pt quantises advances to the pixel grid and comes out
 // about 5.8% wide.
-func TestLatinWidthsMatchPdfkit(t *testing.T) {
+//
+// The reference values are Source Sans 3 (3.052) advances. Regular and Bold
+// are within 0.2pt of what the published calendars drew with Source Sans Pro
+// 3.006; SemiBold is unchanged.
+func TestLatinWidths(t *testing.T) {
 	sh := testShaper(t)
 	const tol = 0.01
 	cases := []struct {
@@ -52,11 +55,11 @@ func TestLatinWidthsMatchPdfkit(t *testing.T) {
 		s    string
 		want float64
 	}{
-		{FontPlain, 10, "Candle lighting: 6:56pm", 98.92},
-		{FontPlain, 10, "Parashat Vayakhel-Pekudei", 112.61},
+		{FontPlain, 10, "Candle lighting: 6:56pm", 98.85},
+		{FontPlain, 10, "Parashat Vayakhel-Pekudei", 112.54},
 		{FontSemi, 10, "Rosh Chodesh Adar II", 90.34},
-		{FontBold, 8.5, "7:12pm ", 30.0815},
-		{FontBold, 8.5, "8:51p ", 22.7630},
+		{FontBold, 8.5, "7:12pm ", 29.8690},
+		{FontBold, 8.5, "8:51p ", 22.5845},
 		{FontBold, 8.5, " ", 1.7000},
 		{FontSemi, 26, "August 2026", 135.46},
 	}
