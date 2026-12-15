@@ -14,17 +14,19 @@ import (
 	"seehuhn.de/go/pdf/font/mapping"
 )
 
-// identityEncoder is a drop-in replacement for cidenc.NewCompositeIdentity that
-// does not materialise the two 65536-entry code<->CID maps its factory builds
-// on every call.
+// identityEncoder is an Identity-H cidenc.CIDEncoder that does not
+// materialise the two 65536-entry code<->CID maps the library's encoder
+// builds for it.
 //
-// seehuhn's default identity encoder (cidenc.NewFromCMap, reached through
-// truetype/cff.NewComposite's MakeEncoder hook) walks the whole Identity-H code
-// space and fills a map[CID]Code and a map[Code]CID with all 65536 entries,
-// then never adds to them. Because Instances.Embed builds a fresh encoder per
-// font per document, that rebuild dominated a render: profiling a Spanish
-// full-holiday calendar put it at ~40% of the render's CPU and ~65% of its
-// allocations, none of it document-specific.
+// seehuhn's encoder for a CMap with mappings (cidenc.NewFromCMap, which
+// truetype/cff.NewComposite call for cmap.IdentityH) walks the whole
+// Identity-H code space twice and fills a map[Code]CID and a map[CID]Code
+// with all 65536 entries, then never adds to them: about 7.5 ms and 4.9 MB a
+// font on an M1 Max. Instances.Embed builds five fonts per document, so that
+// rebuild would dominate a render -- about four fifths of its CPU and of its
+// allocated bytes, none of it document-specific. Embed therefore constructs
+// each font with a CMap whose encoder is cheap and installs this one in the
+// font's exported CIDEncoder field (see Embed).
 //
 // The Identity-H mapping is fixed and arithmetic, so those maps are avoidable
 // entirely. cmap.All enumerates the single CID range 0x0000-0xFFFF big-endian
@@ -33,51 +35,47 @@ import (
 // CID with its two bytes swapped -- and the inverse is the same swap. swap16
 // replaces both lookups. Everything document-specific (the per-code text and
 // per-CID width, and the ToUnicode CMap built from them) is kept exactly as the
-// library's encoder keeps it, and CMap/Codec return the same shared predefined
-// Identity-H objects, so the embedded font is identical.
+// library's encoder keeps it, and CMap/Codec return the shared predefined
+// Identity-H objects, so the font is written with /Encoding /Identity-H as it
+// would be by the library's encoder.
+//
+// One document is rendered by one goroutine, so unlike the library's encoder
+// this one takes no lock.
 type identityEncoder struct {
 	cmap  *cmap.File
 	codec *charcode.Codec
-	wMode font.WritingMode
 	text  map[charcode.Code]string
 	width map[cid.CID]float64
 }
 
 var _ cidenc.CIDEncoder = (*identityEncoder)(nil)
 
+// identityHCodec is cmap.IdentityH's codec. The CMap is predefined and
+// read-only, so one codec serves every document.
+var identityHCodec = func() *charcode.Codec {
+	codec, err := cmap.IdentityH.Codec()
+	if err != nil {
+		panic("pdf: the Identity-H codec: " + err.Error())
+	}
+	return codec
+}()
+
 // swap16 exchanges the two low bytes of a 16-bit value, which is both the
 // CID->code and the code->CID mapping for Identity-H (see the type doc).
 func swap16(v uint32) uint32 { return ((v & 0xFF) << 8) | ((v >> 8) & 0xFF) }
 
-// makeIdentityEncoder is the MakeEncoder hook passed to NewComposite. It matches
-// cidenc.NewCompositeIdentity's signature and result for horizontal writing,
-// which is the only mode this service uses; a vertical request falls back to
-// the library so no behaviour is silently lost.
-func makeIdentityEncoder(cid0Width float64, wMode font.WritingMode) cidenc.CIDEncoder {
-	if wMode != font.Horizontal {
-		return cidenc.NewCompositeIdentity(cid0Width, wMode)
-	}
-	// Both Predefined and its Codec are cheap and, in seehuhn, globally cached
-	// and read-only, which is why sharing them across documents is safe -- the
-	// library's own default encoder shares the same predefined File.
-	file, err := cmap.Predefined("Identity-H")
-	if err != nil {
-		return cidenc.NewCompositeIdentity(cid0Width, wMode)
-	}
-	codec, err := file.Codec()
-	if err != nil {
-		return cidenc.NewCompositeIdentity(cid0Width, wMode)
-	}
+// newIdentityEncoder returns an empty horizontal Identity-H encoder whose
+// CID 0 (.notdef) is cid0Width wide, in PDF glyph space units.
+func newIdentityEncoder(cid0Width float64) *identityEncoder {
 	return &identityEncoder{
-		cmap:  file,
-		codec: codec,
-		wMode: wMode,
+		cmap:  cmap.IdentityH,
+		codec: identityHCodec,
 		text:  make(map[charcode.Code]string),
 		width: map[cid.CID]float64{0: cid0Width},
 	}
 }
 
-func (f *identityEncoder) WritingMode() font.WritingMode { return f.wMode }
+func (f *identityEncoder) WritingMode() font.WritingMode { return font.Horizontal }
 
 func (f *identityEncoder) CMap(ros *cid.SystemInfo) *cmap.File { return f.cmap }
 
@@ -85,27 +83,29 @@ func (f *identityEncoder) Codec() *charcode.Codec { return f.codec }
 
 func (f *identityEncoder) CodesRemaining() int { return 0 }
 
-// Encode records a CID's text and width and returns its code, the port of
-// cidenc.(*fixed).Encode with the map lookup replaced by swap16.
+// Encode records a CID's text and width and returns its code, as
+// cidenc.(*fixed).Encode does with the map lookup replaced by swap16. Both
+// conflicts are checked before either map is written, so a rejected call
+// leaves the encoder unchanged.
 func (f *identityEncoder) Encode(cidVal cid.CID, text string, width float64) (charcode.Code, error) {
 	if uint32(cidVal) > 0xFFFF {
 		return 0, errors.New("CID not found in CMap")
 	}
 	code := charcode.Code(swap16(uint32(cidVal)))
 
-	if existingWidth, hasWidth := f.width[cidVal]; hasWidth {
-		if existingWidth != width {
-			return 0, errors.New("width already set to different value")
-		}
-	} else {
-		f.width[cidVal] = width
+	existingWidth, hasWidth := f.width[cidVal]
+	if hasWidth && existingWidth != width {
+		return 0, errors.New("width already set to different value")
+	}
+	existingText, hasText := f.text[code]
+	if hasText && existingText != text {
+		return 0, errors.New("text already set to different value")
 	}
 
-	if existingText, hasText := f.text[code]; hasText {
-		if existingText != text {
-			return 0, errors.New("text already set to different value")
-		}
-	} else {
+	if !hasWidth {
+		f.width[cidVal] = width
+	}
+	if !hasText {
 		f.text[code] = text
 	}
 

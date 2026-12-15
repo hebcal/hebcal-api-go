@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"io/fs"
+	"math"
 	"sync"
 
 	gotextfont "github.com/go-text/typesetting/font"
@@ -13,6 +14,7 @@ import (
 	pdflib "seehuhn.de/go/pdf"
 	"seehuhn.de/go/pdf/font"
 	"seehuhn.de/go/pdf/font/cff"
+	"seehuhn.de/go/pdf/font/cmap"
 	"seehuhn.de/go/pdf/font/truetype"
 	"seehuhn.de/go/sfnt"
 	"seehuhn.de/go/sfnt/parser"
@@ -139,27 +141,56 @@ func (fs *FontSet) Embed() (*Instances, error) {
 		shapes: make(map[shapeKey][]ShapedRun),
 	}
 	for name, parsed := range fs.parsed {
-		var (
-			l   font.Layouter
-			err error
-		)
-		// Composite (Type0/CID) rather than simple fonts. A simple font
-		// addresses at most 256 glyphs through a custom encoding, and viewers
-		// differ in how they treat one whose encoding is not a standard base:
-		// Chrome's PDFium rendered the Hebrew noticeably heavier than macOS
-		// Preview did from the same file. Composite fonts sidestep that and
-		// lift the 256-glyph ceiling.
-		if parsed.Outlines != nil && parsed.AsCFF() != nil {
-			l, err = cff.NewComposite(parsed, &cff.OptionsComposite{MakeEncoder: makeIdentityEncoder})
-		} else {
-			l, err = truetype.NewComposite(parsed, &truetype.OptionsComposite{MakeEncoder: makeIdentityEncoder})
-		}
+		l, err := newIdentityComposite(parsed)
 		if err != nil {
 			return nil, fmt.Errorf("embedding font %s: %w", name, err)
 		}
 		in.byName[name] = l
 	}
 	return in, nil
+}
+
+// newIdentityComposite returns a composite (Type0/CID) font for one document,
+// written with the Identity-H CMap and CIDs allocated in the order glyphs are
+// first used.
+//
+// Composite rather than simple fonts: a simple font addresses at most 256
+// glyphs through a custom encoding, and viewers differ in how they treat one
+// whose encoding is not a standard base: Chrome's PDFium rendered the Hebrew
+// noticeably heavier than macOS Preview did from the same file. Composite
+// fonts sidestep that and lift the 256-glyph ceiling.
+//
+// Passing cmap.IdentityH to NewComposite would build the library's
+// map-backed encoder, which costs more than the rest of the render (see
+// identityEncoder). The font is instead constructed with cmap.UTF8H, a CMap
+// without mappings whose encoder is cheap, and that encoder is replaced by an
+// identityEncoder before any glyph is encoded. The replacement is complete:
+// the font dictionary takes its CMap, widths and ToUnicode from the
+// CIDEncoder field, and its CIDSystemInfo from the GID-to-CID mapping, which
+// is the sequential one the library would choose for Identity-H.
+// TestEmbedUsesIdentityH pins the result.
+func newIdentityComposite(parsed *sfnt.Font) (font.Layouter, error) {
+	enc := newIdentityEncoder(math.Round(parsed.GlyphWidthPDF(0)))
+	if parsed.Outlines != nil && parsed.AsCFF() != nil {
+		c, err := cff.NewComposite(parsed, &cff.OptionsComposite{
+			CMap:     cmap.UTF8H,
+			GIDToCID: cmap.NewGIDToCIDSequential(),
+		})
+		if err != nil {
+			return nil, err
+		}
+		c.CIDEncoder = enc
+		return c, nil
+	}
+	c, err := truetype.NewComposite(parsed, &truetype.OptionsComposite{
+		CMap:     cmap.UTF8H,
+		GIDToCID: cmap.NewGIDToCIDSequential(),
+	})
+	if err != nil {
+		return nil, err
+	}
+	c.CIDEncoder = enc
+	return c, nil
 }
 
 // Get returns the embedded instance for a registered font name.

@@ -2,13 +2,17 @@ package pdf
 
 import (
 	"reflect"
+	"regexp"
 	"testing"
 
 	"seehuhn.de/go/postscript/cid"
 
 	"seehuhn.de/go/pdf"
 	"seehuhn.de/go/pdf/font"
+	"seehuhn.de/go/pdf/font/cff"
+	"seehuhn.de/go/pdf/font/cmap"
 	"seehuhn.de/go/pdf/font/encoding/cidenc"
+	"seehuhn.de/go/pdf/font/truetype"
 )
 
 // TestIdentityEncoderMatchesLibrary asserts the arithmetic identity encoder
@@ -19,11 +23,13 @@ import (
 // the profiling optimisation in identenc.go.
 func TestIdentityEncoderMatchesLibrary(t *testing.T) {
 	const cid0Width = 500.0
-	ref := cidenc.NewCompositeIdentity(cid0Width, font.Horizontal)
-	got := makeIdentityEncoder(cid0Width, font.Horizontal)
-
-	if _, ok := got.(*identityEncoder); !ok {
-		t.Fatalf("makeIdentityEncoder returned %T, want *identityEncoder", got)
+	ref, err := cidenc.NewFromCMap(cmap.IdentityH, cid0Width)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got cidenc.CIDEncoder = newIdentityEncoder(cid0Width)
+	if got.CMap(nil) != ref.CMap(nil) {
+		t.Errorf("CMap = %v, want the predefined Identity-H", got.CMap(nil).Name)
 	}
 	if got.WritingMode() != ref.WritingMode() {
 		t.Errorf("WritingMode = %v, want %v", got.WritingMode(), ref.WritingMode())
@@ -60,6 +66,21 @@ func TestIdentityEncoderMatchesLibrary(t *testing.T) {
 		t.Error("Encode of out-of-range CID should fail")
 	}
 
+	// A conflicting width or text is refused, and a refused call stores
+	// nothing: the CID stays unencoded for both.
+	const fresh = cid.CID(0x4242)
+	for _, enc := range []cidenc.CIDEncoder{ref, got} {
+		if _, err := enc.Encode(0x41, "other", float64(0x41%900+100)); err == nil {
+			t.Errorf("%T: Encode with conflicting text should fail", enc)
+		}
+		if _, err := enc.Encode(0x41, "xP", 1); err == nil {
+			t.Errorf("%T: Encode with conflicting width should fail", enc)
+		}
+		if _, ok := enc.GetCode(fresh, ""); ok {
+			t.Errorf("%T: CID %d has a code before it was encoded", enc, fresh)
+		}
+	}
+
 	// Decode a string built from several codes and compare the yielded
 	// font.Code sequence.
 	var s pdf.String
@@ -89,4 +110,40 @@ func collect(seq func(yield func(font.Code) bool)) []font.Code {
 	var out []font.Code
 	seq(func(c font.Code) bool { out = append(out, c); return true })
 	return out
+}
+
+// TestEmbedUsesIdentityH asserts that every font Embed builds encodes through
+// identityEncoder, not through the map-backed encoder NewComposite installs,
+// and that a rendered calendar names the predefined Identity-H CMap rather
+// than embedding a CMap stream.
+func TestEmbedUsesIdentityH(t *testing.T) {
+	inst, err := DefaultRenderer().fonts.Embed()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, l := range inst.byName {
+		var enc cidenc.CIDEncoder
+		switch c := l.(type) {
+		case *truetype.Composite:
+			enc = c.CIDEncoder
+		case *cff.Composite:
+			enc = c.CIDEncoder
+		default:
+			t.Fatalf("%s: font is %T, want a composite font", name, l)
+		}
+		if _, ok := enc.(*identityEncoder); !ok {
+			t.Errorf("%s: encoder is %T, want *identityEncoder", name, enc)
+		}
+	}
+}
+
+func TestRenderedFontsNameIdentityH(t *testing.T) {
+	all := inflateAll(renderCalendar(t, hebrewParams()))
+	// The Hebrew calendar draws with both a Hebrew and a Latin face.
+	if n := len(regexp.MustCompile(`/Encoding\s*/Identity-H\b`).FindAll(all, -1)); n < 2 {
+		t.Errorf("%d fonts name /Identity-H, want at least 2", n)
+	}
+	if regexp.MustCompile(`/Type\s*/CMap\b`).Match(all) {
+		t.Error("document embeds a CMap stream; the fonts should name the predefined Identity-H")
+	}
 }
