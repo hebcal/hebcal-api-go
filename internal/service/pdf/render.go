@@ -20,6 +20,7 @@ import (
 	"seehuhn.de/go/pdf/document"
 	pdffont "seehuhn.de/go/pdf/font"
 	"seehuhn.de/go/pdf/graphics/color"
+	pdfpage "seehuhn.de/go/pdf/page"
 
 	"github.com/hebcal/hebcal-api-go/internal/config"
 	"github.com/hebcal/hebcal-api-go/internal/jsutil"
@@ -108,13 +109,13 @@ func (r *Renderer) Render(w io.Writer, p *download.Params, events []Event, title
 		return err
 	}
 	doc.Out.GetMeta().Info = &pdflib.Info{
-		Title: pdflib.TextString(title),
+		Title: pdflib.Text(title),
 		// Subject is set to the title as well; macOS shows it as the file's
 		// Description.
-		Subject:  pdflib.TextString(title),
-		Keywords: pdflib.TextString(documentKeywords(p)),
-		Author:   pdflib.TextString("Hebcal Jewish Calendar (hebcal.com)"),
-		Producer: pdflib.TextString("hebcal-api-go " + config.APIVersion),
+		Subject:  pdflib.Text(title),
+		Keywords: pdflib.Text(documentKeywords(p)),
+		Author:   pdflib.Text("Hebcal Jewish Calendar (hebcal.com)"),
+		Producer: pdflib.Text("hebcal-api-go " + config.APIVersion),
 	}
 
 	if p.MonthMode != download.GregorianArabic {
@@ -656,7 +657,13 @@ func (r *Renderer) addLink(page *document.Page, href string, x, yTopDown, w, h f
 		return
 	}
 	y1 := yLine(yTopDown)
-	page.Page.Annots = append(page.Page.Annots, &annotation.Link{
+	if page.Page.Annots == nil {
+		// Inline in the page dictionary: nothing ever updates a page's
+		// annotations incrementally, so an indirect object would only add
+		// bytes.
+		page.Page.Annots = &pdfpage.Annots{SingleUse: true}
+	}
+	page.Page.Annots.Add(&annotation.Link{
 		Common: annotation.Common{
 			Rect:  pdflib.Rectangle{LLx: x, LLy: y1 - h, URx: x + w, URy: y1},
 			Flags: annotation.FlagPrint,

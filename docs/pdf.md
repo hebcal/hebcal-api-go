@@ -41,6 +41,7 @@ The service follows the repository's usual direction — `handler` → `service`
 | `internal/service/pdf/text.go` | bidi and shaping |
 | `fonts/embed.go` | the font files, compiled into the binary |
 | `internal/service/pdf/fonts.go` | font loading, metrics, per-document embedding |
+| `internal/service/pdf/identenc.go` | the arithmetic Identity-H encoder every embedded font uses |
 | `internal/service/download/links.go` | URL shortening and tracking, shared with the iCalendar feeds (`pdf/links.go` sets the PDF's utm_medium) |
 | `internal/service/pdf/fallback.go` | merging the fetched learning rows into the cells |
 | `internal/service/holidaypdf/` | `/holidays/hebcal-<year>.pdf` URL parsing |
@@ -168,6 +169,26 @@ viewers disagree about one whose encoding is not a standard base — Chrome
 rendered the Hebrew heavier than macOS Preview did from the same file.
 Preview, poppler and ink measurement never showed a difference, so the
 composite choice is a precaution rather than a confirmed fix.
+
+### The Identity-H encoder is ours, installed after construction
+
+Each document embeds five fonts, and seehuhn builds each one's encoder
+afresh. For `cmap.IdentityH` its encoder (`cidenc.NewFromCMap`) walks all
+65536 codes and fills two maps: on seehuhn.de/go/pdf v0.8.0 that is 7.5 ms
+and 4.9 MB a font on an M1 Max, and it took `BenchmarkRender` from 10.2 ms to
+47 ms and 5.8 MB to 31 MB. `identenc.go` replaces those maps with arithmetic
+(an Identity-H code is the CID with its bytes swapped).
+
+v0.8.0 dropped the `MakeEncoder` option that used to install it, so
+`newIdentityComposite` constructs each font with `cmap.UTF8H` (no mappings,
+so a cheap encoder) and an explicit sequential `GIDToCID`, then overwrites
+the font's exported `CIDEncoder` field. That is a complete replacement: the
+font dictionary takes its CMap, widths and ToUnicode from that field and its
+CIDSystemInfo from the GID-to-CID mapping. `TestEmbedUsesIdentityH` and
+`TestRenderedFontsNameIdentityH` fail if a library upgrade breaks it -- the
+symptom would be `/Encoding` naming an embedded UTF-8 CMap stream rather than
+`/Identity-H`. If upstream ever makes the Identity encoder cheap, pass
+`cmap.IdentityH` and delete `identenc.go`.
 
 ### A calendar with no events is a 400
 
