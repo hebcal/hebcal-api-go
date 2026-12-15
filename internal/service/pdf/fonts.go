@@ -31,7 +31,7 @@ const (
 	FontHebrewBold = "hebrew-bold"
 )
 
-// fontFiles maps each font name to its file. The Source Sans Pro faces are
+// fontFiles maps each font name to its file. The Source Sans 3 faces are
 // TrueType (glyf outlines); the Adobe Hebrew faces are OpenType/CFF, which is
 // why they are embedded through a different package below.
 var fontFiles = map[string]string{
@@ -203,10 +203,10 @@ func (in *Instances) Get(name string) font.Layouter {
 // The layout in render.go treats a y as the top of the text box and puts the
 // baseline one ascender below it, while PDF coordinates run bottom-up from the
 // page edge. That conversion needs the hhea table's ascender specifically.
-// sfnt.Font.Ascent exposes the OS/2 typographic ascender instead, and the two
-// disagree sharply for Source Sans Pro -- 984 against 750 -- which put every
-// day number about 3.3pt too high in its cell. They happen to agree for Adobe
-// Hebrew, which is why only the Latin faces looked wrong.
+// sfnt.Font.Ascent exposes the OS/2 typographic ascender instead. The two can
+// disagree sharply -- 984 against 750 in Source Sans Pro 2.021 SemiBold --
+// which puts every day number about 3.3pt too high in its cell. Every face
+// compiled in today agrees on the two, but a font swap could change that.
 func (fs *FontSet) Ascent(name string, size float64) float64 {
 	f := fs.parsed[name]
 	if f == nil || f.UnitsPerEm == 0 {

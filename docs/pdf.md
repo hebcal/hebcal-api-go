@@ -99,9 +99,24 @@ The constant names mislead: the grid rectangle is
 
 A baseline sits one ascender below the top of the text box, and that ascender
 is the font's **hhea** value. `sfnt.Font.Ascent` exposes the OS/2 typographic
-ascender instead. For Source Sans Pro they disagree sharply — 984 against 750 —
-which sat every day number about 3.3pt high. Adobe Hebrew happens to agree at
-727, so only the Latin faces looked wrong. `fonts.go` reads hhea directly.
+ascender instead. For Source Sans Pro 2.021 SemiBold they disagreed sharply —
+984 against 750 — which sat every day number about 3.3pt high. `fonts.go` reads
+hhea directly. The faces compiled in now agree on the two (1000 for Source Sans
+3, 727 for Adobe Hebrew), so the distinction only matters again if a font is
+swapped; `TestAscentComesFromHhea` pins the values.
+
+### The Latin faces are Source Sans 3
+
+`fonts/Source_Sans_Pro/` holds Regular, Semibold and Bold from Source Sans 3
+3.052 (`TTF-source-sans-3.052R.zip` from github.com/adobe-fonts/source-sans),
+under the file names the Source Sans Pro faces had, so nothing else changed.
+Adobe renamed the family at 3.028; the PDFs name `SourceSans3-*`. Before
+December 2026 the set was mismatched -- Regular and Bold were 3.006 and
+SemiBold 2.021 -- and that SemiBold had no U+0332 COMBINING LOW LINE, so a
+French Hebrew-month title such as "H̲echvan" drew a .notdef box. Against the
+old set the upgrade moves text about 0.3pt up (hhea 1024 → 1000) and narrows
+Bold by up to 0.2pt a run; no line wraps or shrinks differently across a
+sample of locales, locations and month modes.
 
 ### Shape at a reference size, never at the drawing size
 

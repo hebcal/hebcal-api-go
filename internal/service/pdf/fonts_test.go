@@ -10,16 +10,20 @@ import (
 
 // Ascent must come from the hhea table, which is what the layout code uses to
 // place a baseline. sfnt.Font.Ascent exposes the OS/2 typographic ascender
-// instead, and for Source Sans Pro the two disagree by 234 units -- enough to
-// sit every day number about 3.3pt high in its cell.
+// instead. The faces compiled in today agree on the two, but Source Sans Pro
+// 2.021 SemiBold did not (984 against 750), which sat every day number about
+// 3.3pt high in its cell; a font swap could bring that back.
 func TestAscentComesFromHhea(t *testing.T) {
 	fs := testFonts(t)
 	tests := []struct {
 		font string
 		want float64 // hhea ascender, in units per em
 	}{
-		{FontSemi, 984},
+		{FontPlain, 1000},
+		{FontSemi, 1000},
+		{FontBold, 1000},
 		{FontHebrew, 727},
+		{FontHebrewBold, 727},
 	}
 	for _, tt := range tests {
 		f := fs.parsed[tt.font]
@@ -30,13 +34,6 @@ func TestAscentComesFromHhea(t *testing.T) {
 		if got != tt.want {
 			t.Errorf("%s: Ascent at 1em = %v, want %v (the hhea ascender)", tt.font, got, tt.want)
 		}
-	}
-	// The Latin faces are the ones where hhea and OS/2 disagree; if this ever
-	// stops being true the bug it guards against has changed shape.
-	semi := fs.parsed[FontSemi]
-	if float64(semi.Ascent) == fs.Ascent(FontSemi, float64(semi.UnitsPerEm)) {
-		t.Error("hhea and OS/2 ascenders now agree for Source Sans Pro; " +
-			"this test no longer guards anything")
 	}
 }
 
@@ -49,8 +46,8 @@ func TestReadHheaAscent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("readHheaAscent: %v", err)
 	}
-	if got != 984 {
-		t.Errorf("readHheaAscent(SemiBold) = %v, want 984", got)
+	if got != 1000 {
+		t.Errorf("readHheaAscent(SemiBold) = %v, want 1000", got)
 	}
 	if _, err := readHheaAscent(data[:8]); err == nil {
 		t.Error("expected an error for a truncated file")
@@ -87,7 +84,7 @@ func TestAscentUnknownFont(t *testing.T) {
 	}
 }
 
-// Both font formats must load: the Source Sans Pro faces are TrueType and the
+// Both font formats must load: the Source Sans 3 faces are TrueType and the
 // Adobe Hebrew faces are OpenType/CFF, which are embedded through different
 // code paths.
 func TestBothFontFormatsLoadAndEmbed(t *testing.T) {
