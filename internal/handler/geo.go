@@ -56,8 +56,7 @@ func (s *Server) geo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if loc != nil {
-		w.Header().Set("Content-Type", httpx.ContentTypeJSON)
-		w.Write(jsutil.Marshal(location.ToGeoJSON(loc)))
+		writeGeoJSON(w, r, location.ToGeoJSON(loc))
 		return
 	}
 	if !location.HasLatLong(q) {
@@ -76,8 +75,23 @@ func (s *Server) geo(w http.ResponseWriter, r *http.Request) {
 	for i, p := range places {
 		out[i] = location.NearbyToGeoJSON(p)
 	}
+	writeGeoJSON(w, r, out)
+}
+
+// writeGeoJSON writes a 200 /geo answer: public for three days, with a weak
+// ETag from the request, answering 304 to a matching If-None-Match. The
+// headers are set only here, so an error response never carries them. The
+// answer is a function of the URL and the location databases alone.
+func writeGeoJSON(w http.ResponseWriter, r *http.Request, v any) {
+	etag := httpx.MakeETag(r, "")
+	w.Header().Set("Cache-Control", "public, max-age=259200")
+	w.Header().Set("ETag", etag)
+	if httpx.CheckFresh(r, etag) {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
 	w.Header().Set("Content-Type", httpx.ContentTypeJSON)
-	w.Write(jsutil.Marshal(out))
+	w.Write(jsutil.Marshal(v))
 }
 
 // missingGeoLocation is the 400 for a /geo request that names no location. A

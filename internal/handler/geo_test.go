@@ -332,3 +332,44 @@ func TestGeoNearestWithoutIndex(t *testing.T) {
 		t.Error("no Retry-After")
 	}
 }
+
+func TestGeoCacheHeadersAndETag(t *testing.T) {
+	srv := testServerWithDB(t)
+	for _, path := range []string{"/geo?geonameid=281184", "/geo?latitude=31.77&longitude=35.21"} {
+		resp, _ := get(t, srv, path)
+		if resp.StatusCode != 200 {
+			t.Fatalf("%s: status = %d", path, resp.StatusCode)
+		}
+		if cc := resp.Header.Get("Cache-Control"); cc != "public, max-age=259200" {
+			t.Errorf("%s: Cache-Control = %q", path, cc)
+		}
+		etag := resp.Header.Get("ETag")
+		if !strings.HasPrefix(etag, `W/"`) {
+			t.Fatalf("%s: ETag = %q", path, etag)
+		}
+		req, _ := http.NewRequest("GET", srv.URL+path, nil)
+		req.Header.Set("If-None-Match", etag)
+		r2, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r2.Body.Close()
+		if r2.StatusCode != http.StatusNotModified {
+			t.Errorf("%s: conditional status = %d, want 304", path, r2.StatusCode)
+		}
+	}
+}
+
+func TestGeoErrorsNotCached(t *testing.T) {
+	srv := testServerWithDB(t)
+	resp, _ := get(t, srv, "/geo?geonameid=999999999")
+	if resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("status = %d", resp.StatusCode)
+	}
+	if h := resp.Header.Get("Cache-Control"); strings.Contains(h, "max-age=259200") {
+		t.Errorf("404 Cache-Control = %q", h)
+	}
+	if resp.Header.Get("ETag") != "" {
+		t.Errorf("404 carries an ETag")
+	}
+}
