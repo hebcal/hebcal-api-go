@@ -92,6 +92,17 @@ web. `ServerOptions.Instructions` (`serverInstructions`) goes out in the
 `initialize` result as routing advice for clients. `TestToolAnnotations` and
 `TestServerInstructions` pin both.
 
+**Descriptions say what comes back and name the sibling to use instead.**
+The tools return markdown text with no output schema, so each description
+states the shape of its result (table columns or labelled lines), the input
+conventions a schema field cannot carry (Adar I/II naming, `afterSunset`
+shifting the Hebrew date, the Diaspora-only holiday list, Daf Yomi starting
+1923-09-11), and points at the overlapping tool (`zmanim` vs
+`shabbat-times`, the two converters, `yahrzeit` vs a plain conversion). The
+original hebcal-mcp descriptions were one-liners; directory graders such as
+Glama score usage guidance and return-shape disclosure, and so do the models
+that choose between the tools. Keep each to a few sentences.
+
 Wiring: `main.go` sets `app.MCP = mcp.Handler(app.Readings)`; `server.go`'s
 `Routes()` mounts `mux.HandleFunc("/mcp", mw.Serve(s.mcp))`. Tool names:
 `convert-gregorian-to-hebrew`, `convert-hebrew-to-gregorian`, `yahrzeit`,

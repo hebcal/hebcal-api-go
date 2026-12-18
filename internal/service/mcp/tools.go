@@ -65,7 +65,7 @@ func (t *tools) convertGregorianToHebrew(_ context.Context, _ *mcpsdk.CallToolRe
 
 type convertHebrewToGregorianArgs struct {
 	Day   int    `json:"day" jsonschema:"Hebrew day of month"`
-	Month string `json:"month" jsonschema:"Hebrew month name transliterated, like Elul or Tishrei"`
+	Month string `json:"month" jsonschema:"Hebrew month name transliterated, like Tishrei, Elul, Adar I or Adar II"`
 	Year  int    `json:"year" jsonschema:"Hebrew year"`
 }
 
@@ -95,7 +95,7 @@ func (t *tools) convertHebrewToGregorian(_ context.Context, _ *mcpsdk.CallToolRe
 
 type yahrzeitArgs struct {
 	Date        string `json:"date" jsonschema:"Gregorian date of death (in yyyy-MM-dd format)"`
-	AfterSunset bool   `json:"afterSunset" jsonschema:"after sunset"`
+	AfterSunset bool   `json:"afterSunset" jsonschema:"True if the death occurred after sunset (the Hebrew date is then the next day)"`
 }
 
 func (t *tools) yahrzeit(_ context.Context, _ *mcpsdk.CallToolRequest, in yahrzeitArgs) (*mcpsdk.CallToolResult, any, error) {
@@ -141,7 +141,7 @@ func hebDayMonthEn(hd hdate.HDate) string {
 
 type torahPortionArgs struct {
 	Date string `json:"date" jsonschema:"Gregorian date in yyyy-MM-dd format"`
-	IL   bool   `json:"il" jsonschema:"True if in Israel, false for Diaspora"`
+	IL   bool   `json:"il" jsonschema:"True for the Israel reading schedule, false for the Diaspora"`
 }
 
 func (t *tools) torahPortion(ctx context.Context, _ *mcpsdk.CallToolRequest, in torahPortionArgs) (*mcpsdk.CallToolResult, any, error) {
