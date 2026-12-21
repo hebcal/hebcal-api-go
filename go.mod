@@ -9,7 +9,7 @@ require (
 	github.com/go-text/typesetting v0.3.5
 	github.com/hashicorp/golang-lru/v2 v2.0.7
 	github.com/hebcal/gematriya v1.1.0
-	github.com/hebcal/hebcal-go v0.81.0
+	github.com/hebcal/hebcal-go v0.81.1
 	github.com/hebcal/learning v0.8.0
 	github.com/hebcal/locales v1.2.1
 	github.com/klauspost/compress v1.21.0
