@@ -93,14 +93,30 @@ func parshaEvents(hd hdate.HDate, il bool) []calEv {
 // Omer. Appended after the parsha so the events array matches the documented
 // API output order.
 func omerEvents(hd hdate.HDate) []calEv {
-	mm := hd.Month()
-	if mm == hdate.Nisan || mm == hdate.Iyyar || mm == hdate.Sivan {
-		beginOmer := hdate.MustToRD(hd.Year(), hdate.Nisan, 16)
-		abs := hd.Abs()
-		if abs >= beginOmer && abs < beginOmer+49 {
-			// the day is between 1 and 49 by the bounds just tested
-			return []calEv{omerEv{omer.MustNewOmerEvent(hd, int(abs-beginOmer)+1)}}
-		}
+	if day := omerDay(hd); day != 0 {
+		// the day is between 1 and 49 by construction
+		return []calEv{omerEv{omer.MustNewOmerEvent(hd, day)}}
 	}
 	return nil
+}
+
+// omerDay returns the day of the Omer (1-49) for a Hebrew date, or 0 if the
+// date is not during the Omer. The Omer runs from 16 Nisan through 5 Sivan;
+// Nisan always has 30 days and Iyyar always has 29, so the count follows from
+// the month and day alone.
+func omerDay(hd hdate.HDate) int {
+	dd := hd.Day()
+	switch hd.Month() {
+	case hdate.Nisan:
+		if dd >= 16 {
+			return dd - 15 // 1-15
+		}
+	case hdate.Iyyar:
+		return dd + 15 // 16-44
+	case hdate.Sivan:
+		if dd <= 5 {
+			return dd + 44 // 45-49
+		}
+	}
+	return 0
 }
