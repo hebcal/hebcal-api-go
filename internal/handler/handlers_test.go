@@ -322,24 +322,10 @@ func TestDefaultsToToday(t *testing.T) {
 	}
 }
 
-func TestMissingCfg(t *testing.T) {
-	_, srv := testServer(t)
-	for _, path := range []string{
-		"/converter?gd=5&gm=7&gy=2026&g2h=1",
-		"/converter?cfg=html&gd=5&gm=7&gy=2026&g2h=1",
-		"/converter",
-	} {
-		resp, _ := get(t, srv, path)
-		if resp.StatusCode != http.StatusNotImplemented {
-			t.Errorf("%s: status = %d, want 501", path, resp.StatusCode)
-		}
-	}
-}
-
 // TestConverterJunkPaths verifies that bogus paths caught by the
 // "/converter/" subtree pattern (SQL-injection and vulnerability probes that
 // miss the exact /converter/csv route) are rejected with 400 rather than
-// falling through to the cfg check and answering 501.
+// falling through to the page.
 func TestConverterJunkPaths(t *testing.T) {
 	_, srv := testServer(t)
 	for _, path := range []string{
@@ -358,8 +344,7 @@ func TestConverterJunkPaths(t *testing.T) {
 // TestBareConverterRedirects covers the edge case where /converter is
 // requested with a valid cfg but no date parameters at all: since the
 // response would depend on "now", it must 302 to a URL with the date pinned
-// rather than caching it. Requests that omit cfg entirely, or pass an
-// unsupported cfg, still 501 regardless of the date params (TestMissingCfg).
+// rather than caching it. The page's own redirect is TestConverterPageRedirect.
 func TestBareConverterRedirects(t *testing.T) {
 	_, srv := testServer(t)
 	cases := []struct{ path, wantLocation string }{

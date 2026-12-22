@@ -8,8 +8,8 @@ import (
 )
 
 // TestUnsupportedCfgMisdirected verifies that a /shabbat or /converter
-// request without a supported cfg is 421 on download.hebcal.com and still
-// 501 on www.hebcal.com, and that a query string glued on with & instead
+// request without a supported cfg is 421 on download.hebcal.com, that such a
+// /shabbat request is still 501 on www.hebcal.com, and that a query string glued on with & instead
 // of ? is 400 on either host.
 func TestUnsupportedCfgMisdirected(t *testing.T) {
 	srv := testServerWithDB(t)
@@ -23,7 +23,7 @@ func TestUnsupportedCfgMisdirected(t *testing.T) {
 		{"download.hebcal.com", "/converter", http.StatusMisdirectedRequest},
 		{"download.hebcal.com", "/converter?gd=14&gm=11&gy=2026&g2h=1", http.StatusMisdirectedRequest},
 		{"www.hebcal.com", "/shabbat", http.StatusNotImplemented},
-		{"www.hebcal.com", "/converter?gd=14&gm=11&gy=2026&g2h=1", http.StatusNotImplemented},
+		{"download.hebcal.com", "/converter?cfg=html&gd=14&gm=11&gy=2026&g2h=1", http.StatusMisdirectedRequest},
 		{"www.hebcal.com", "/hebcal&v=1&cfg=json&maj=on", http.StatusBadRequest},
 		{"www.hebcal.com", "/shabbat/fridge.cgi&city=Whistler&country=CA&i=on", http.StatusBadRequest},
 		{"download.hebcal.com", "/hebcal&v=1&cfg=json", http.StatusBadRequest},

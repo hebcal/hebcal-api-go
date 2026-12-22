@@ -27,6 +27,7 @@ type Props struct {
 	DT      model.GregDate // Gregorian civil date (before any sunset adjustment)
 	HD      hdate.HDate    // Hebrew date (after sunset adjustment when GS is true)
 	GS      bool           // after sunset
+	H2G     bool           // the request named the Hebrew date
 	NoCache bool           // date came from the current clock
 }
 
@@ -78,7 +79,7 @@ func ParseQuery(q url.Values, now model.GregDate) (Props, error) {
 			}
 			return Props{IsRange: true, StartRD: rd, EndRD: rd + greg.RD(numDays)}, nil
 		}
-		return Props{DT: dt, HD: hd}, nil
+		return Props{DT: dt, HD: hd, H2G: true}, nil
 	}
 	if q.Has("g2h") && q.Get("strict") == "1" {
 		if q.Has("date") {

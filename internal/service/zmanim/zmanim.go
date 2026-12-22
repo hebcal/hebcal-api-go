@@ -173,6 +173,21 @@ func forDate(d model.GregDate, loc *geodb.Location, useElevation bool) zman.Zman
 	return z
 }
 
+// DateAndSunset returns the civil date at loc at the instant now, and whether
+// the sun has set there by then, so that the Hebrew date is already the next
+// day's. Where the sun does not set that day it is never after sunset.
+func DateAndSunset(now time.Time, loc *geodb.Location) (model.GregDate, bool) {
+	z := loc.ZmanimLocation()
+	tz, err := time.LoadLocation(z.TimeZoneID)
+	if err != nil {
+		tz = time.UTC
+	}
+	d := model.GregDateOf(now.In(tz))
+	calc := forDate(d, loc, false)
+	sunset := calc.Sunset()
+	return d, !sunset.IsZero() && !now.Before(sunset)
+}
+
 // namedTime is one zman on one date. A zero T is a time that does not occur
 // that day (e.g. at polar latitudes).
 type namedTime struct {

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/hebcal/hebcal-api-go/internal/httpx"
 	"github.com/hebcal/hebcal-api-go/internal/jsutil"
@@ -11,7 +12,8 @@ import (
 	"github.com/hebcal/hebcal-api-go/internal/service/converter"
 )
 
-// converter implements the /converter JSON and XML APIs.
+// converter implements /converter: the HTML page, and with cfg=json or cfg=xml
+// the JSON and XML APIs.
 func (s *Server) converter(w http.ResponseWriter, r *http.Request) {
 	// The "/converter/" subtree pattern also catches bogus paths such as
 	// /converter/csv0"XOR(...) — typically SQL-injection or vulnerability
@@ -23,6 +25,7 @@ func (s *Server) converter(w http.ResponseWriter, r *http.Request) {
 		httpx.WritePlainError(w, model.BadRequest("Not a valid converter request: %s", r.URL.Path))
 		return
 	}
+	r = withAmpersands(r)
 	q := r.URL.Query()
 	// strict=1 keeps the historical behavior of rejecting a value with
 	// trailing whitespace outright; every other request tolerates it,
@@ -45,8 +48,17 @@ func (s *Server) converter(w http.ResponseWriter, r *http.Request) {
 		httpx.MethodNotAllowed(w, r.Method, "GET, POST, HEAD, OPTIONS")
 		return
 	}
-	if cfg != "json" && cfg != "xml" {
-		writeUnsupportedCfg(w, r, "Only cfg={json,xml} is supported by this endpoint")
+	switch {
+	case cfg == "json", cfg == "xml":
+	case isDownloadHost(r):
+		// the page belongs to www, whose links and assets it uses
+		writeUnsupportedCfg(w, r, "")
+		return
+	case cfg == "", cfg == "html":
+		s.converterPage(w, r, q)
+		return
+	default:
+		httpx.WritePlainError(w, model.BadRequest("Invalid cfg parameter"))
 		return
 	}
 	now := s.Now()
@@ -121,29 +133,45 @@ func writeConverterError(w http.ResponseWriter, cfg string, err error) {
 	httpx.WriteJSONError(w, err)
 }
 
-// redirectConverterNoCache 302s a date-less /converter GET to an equivalent
-// URL with gd/gm/gy pinned to today, with one deliberate fix over production:
-// production only re-appends &cfg=json (never &cfg=xml) to the redirect
-// target, silently dropping cfg=xml from the round trip. The caller only
-// reaches this function once cfg has already passed the {json,xml} gate, so
-// cfg is always one of those two values here and we preserve it either way.
-// This microservice does not resolve a per-request location (there is no IP
-// geolocation for /converter, only the fixed New-York "today" also used by
-// Server.Now), so the redirect never appends &gs=on or &i=on: those require
-// knowing the caller's location to
-// determine after-sunset/Israel status.
+// redirectConverterNoCache 302s a date-less API request to an equivalent URL
+// with gd/gm/gy pinned to today, keeping cfg and lg. The API does not look up
+// the caller's location, so today is New York's civil date and the redirect
+// never carries gs=on or i=on, which depend on where the caller is.
 func redirectConverterNoCache(w http.ResponseWriter, q url.Values, cfg string, gd model.GregDate) {
-	lg := ""
+	redirectConverter(w, converter.GregorianQuery(gd, false, false)+"&cfg="+cfg+lgParam(q))
+}
+
+// lgParam repeats the request's lg in a redirect's query string.
+func lgParam(q url.Values) string {
 	if v := q.Get("lg"); v != "" {
-		lg = "&lg=" + url.QueryEscape(v)
+		return "&lg=" + url.QueryEscape(v)
 	}
-	location := fmt.Sprintf("https://www.hebcal.com/converter?gd=%d&gm=%d&gy=%d&g2h=1&cfg=%s%s",
-		gd.Day, int(gd.Month), gd.Year, cfg, lg)
+	return ""
+}
+
+// redirectConverter sends a request for today's date to /converter with the
+// given query, which names it. The answer depends on the time and perhaps on
+// the caller, so it is private and short-lived.
+func redirectConverter(w http.ResponseWriter, query string) {
+	location := "https://www.hebcal.com/converter?" + query
 	w.Header().Set("Cache-Control", "private, max-age=1200")
 	w.Header().Set("Location", location)
 	w.Header().Set("Content-Type", httpx.ContentTypeText)
 	w.WriteHeader(http.StatusFound)
 	fmt.Fprintf(w, "Redirecting to %s\n", location)
+}
+
+// withAmpersands returns r with ';' between query parameters, as old links to
+// the site have it, replaced by '&'. The request itself is left alone for the
+// access log.
+func withAmpersands(r *http.Request) *http.Request {
+	if !strings.Contains(r.URL.RawQuery, ";") {
+		return r
+	}
+	r2, u := *r, *r.URL
+	u.RawQuery = strings.ReplaceAll(u.RawQuery, ";", "&")
+	r2.URL = &u
+	return &r2
 }
 
 // converterCSV implements the /converter/csv download.
@@ -152,6 +180,7 @@ func (s *Server) converterCSV(w http.ResponseWriter, r *http.Request) {
 		httpx.MethodNotAllowed(w, r.Method, "GET, HEAD")
 		return
 	}
+	r = withAmpersands(r)
 	q := r.URL.Query()
 	if q.Get("strict") != "1" {
 		jsutil.TrimTrailingWhitespace(q)

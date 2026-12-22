@@ -2,9 +2,7 @@ package fridge
 
 import (
 	"bytes"
-	"crypto/rand"
 	_ "embed"
-	"encoding/base64"
 	"encoding/csv"
 	"fmt"
 	"html/template"
@@ -79,14 +77,6 @@ type page struct {
 	CandleMins     int
 	Havdalah       HavdalahNote
 	Nonce          string
-}
-
-// NewNonce returns a fresh random value for a Content-Security-Policy nonce
-// and the script tags that carry it.
-func NewNonce() string {
-	var buf [9]byte
-	rand.Read(buf[:])
-	return base64.RawURLEncoding.EncodeToString(buf[:])
 }
 
 // HTML renders the page. Its inline script carries nonce, which the

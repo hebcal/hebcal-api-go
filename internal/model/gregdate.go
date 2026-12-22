@@ -76,6 +76,14 @@ func (g GregDate) Midnight(loc *time.Location) time.Time {
 	return time.Date(g.Year, g.Month, g.Day, 0, 0, 0, 0, loc)
 }
 
+// DaysInGregMonth returns the length of a month in the proleptic calendar.
+// greg.DaysIn counts by the Julian rule before 1752, which gives February 1700
+// a 29th day that GregDate does not have.
+func DaysInGregMonth(year int, month time.Month) int {
+	// day 0 of the next month is the last of this one
+	return time.Date(year, month+1, 0, 0, 0, 0, 0, time.UTC).Day()
+}
+
 // Noon returns midday of the date in loc, an instant that stays on the same
 // date whatever a DST transition does to the hours around it.
 func (g GregDate) Noon(loc *time.Location) time.Time {

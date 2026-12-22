@@ -129,47 +129,24 @@ func RenderXML(p Props, q url.Values, lg string) []byte {
 	il := q.Get("i") == "on"
 	events := getEvents(hd, il)
 	if len(events) != 0 {
-		diaspora := getEvents(hd, false)
-		israel := getEvents(hd, true)
-		inIsrael := func(desc string) bool {
-			for _, b := range israel {
-				if b.Desc() == desc {
-					return true
-				}
-			}
-			return false
-		}
-		inDiaspora := func(desc string) bool {
-			for _, b := range diaspora {
-				if b.Desc() == desc {
-					return true
-				}
-			}
-			return false
-		}
+		both, diasporaOnly, israelOnly := splitEvents(hd)
 		buf.WriteString("<events>\n")
-		for _, ev := range diaspora {
-			if inIsrael(ev.Desc()) {
-				// href attribute omitted entirely when the event has no URL
-				href := ""
-				if u := ev.URL(); u != "" {
-					href = fmt.Sprintf("href=\"%s\"", jsutil.XMLEscape(u))
-				}
-				fmt.Fprintf(&buf, " <event name=\"%s\" diaspora=\"1\" israel=\"1\" %s />\n",
-					jsutil.XMLEscape(renderEvent(ev, lg)), href)
+		for _, ev := range both {
+			// href attribute omitted entirely when the event has no URL
+			href := ""
+			if u := ev.URL(); u != "" {
+				href = fmt.Sprintf("href=\"%s\"", jsutil.XMLEscape(u))
 			}
+			fmt.Fprintf(&buf, " <event name=\"%s\" diaspora=\"1\" israel=\"1\" %s />\n",
+				jsutil.XMLEscape(renderEvent(ev, lg)), href)
 		}
-		for _, ev := range diaspora {
-			if !inIsrael(ev.Desc()) {
-				fmt.Fprintf(&buf, " <event name=\"%s\" diaspora=\"1\" israel=\"0\" href=\"%s\" />\n",
-					jsutil.XMLEscape(renderEvent(ev, lg)), jsutil.XMLEscape(ev.URL()))
-			}
+		for _, ev := range diasporaOnly {
+			fmt.Fprintf(&buf, " <event name=\"%s\" diaspora=\"1\" israel=\"0\" href=\"%s\" />\n",
+				jsutil.XMLEscape(renderEvent(ev, lg)), jsutil.XMLEscape(ev.URL()))
 		}
-		for _, ev := range israel {
-			if !inDiaspora(ev.Desc()) {
-				fmt.Fprintf(&buf, " <event name=\"%s\" diaspora=\"0\" israel=\"1\" href=\"%s\" />\n",
-					jsutil.XMLEscape(renderEvent(ev, lg)), jsutil.XMLEscape(ev.URL()))
-			}
+		for _, ev := range israelOnly {
+			fmt.Fprintf(&buf, " <event name=\"%s\" diaspora=\"0\" israel=\"1\" href=\"%s\" />\n",
+				jsutil.XMLEscape(renderEvent(ev, lg)), jsutil.XMLEscape(ev.URL()))
 		}
 		buf.WriteString("</events>\n")
 	}

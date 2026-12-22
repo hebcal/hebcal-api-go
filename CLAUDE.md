@@ -65,7 +65,8 @@ not, and several record a comparison harness to re-run first.
 | Zmanim feeds (`/zmanim`, `/zmanim2`, `/sunrs`) | `internal/service/zmanim/feed.go` | [docs/zmanim-feeds.md](docs/zmanim-feeds.md) |
 | Static `/ical/` calendars, static file serving | `internal/service/staticcal`, `cmd/hebcal-static-ical`, `handler.serveStatic` | [docs/static-ical.md](docs/static-ical.md) |
 | Calendar API (`/hebcal?cfg=json\|fc\|ics\|csv\|e\|e2`) | `internal/service/hebcalapi`, `internal/handler/hebcal.go` | [docs/calendar-api.md](docs/calendar-api.md) |
-| `/converter`, `/zmanim`, `/shabbat`, `/geo`, `/complete` | `internal/service/{converter,zmanim,shabbat,location}` | [docs/json-apis.md](docs/json-apis.md) |
+| Converter HTML page (`/converter`), the website's navbar/footer, asset names | `internal/service/converter/page.go`, `*.html.tmpl`, `internal/handler/converter_page.go`, `internal/webconfig/site.go` | [docs/converter.md](docs/converter.md) |
+| `/converter?cfg=json\|xml`, `/zmanim`, `/shabbat`, `/geo`, `/complete` | `internal/service/{converter,zmanim,shabbat,location}` | [docs/json-apis.md](docs/json-apis.md) |
 | Shabbat widgets (`/shabbat?cfg=i\|i2\|j\|j2`) | `internal/service/shabbat/widget.go`, `handler.shabbatWidget` | [docs/shabbat-widgets.md](docs/shabbat-widgets.md) |
 | RSS feeds (`/shabbat?cfg=r`, `/hebcal?cfg=rss`, `/sedrot/*.xml`, `/etc/{hdate,dafyomi,myomi}-*.xml`) | `pkg/rss`, `internal/service/rssfeed`, `internal/handler/rss.go` | [docs/rss.md](docs/rss.md) |
 | Fridge page | `internal/service/fridge` | [docs/fridge.md](docs/fridge.md) |
@@ -274,8 +275,10 @@ download.hebcal.com any more.
   else under `/holidays/` is ours, and this service answers it 404. A 503
   from here carries `Retry-After`. Since all of download.hebcal.com arrives
   here, crawlers reach `/shabbat` and `/converter` on it too; a request there
-  without a supported `cfg` -- 501 on www.hebcal.com -- is answered `421
-  Misdirected Request` (`writeUnsupportedCfg`, by `Host`).
+  without a supported `cfg` is answered `421 Misdirected Request`
+  (`writeUnsupportedCfg`, by `Host`). On www.hebcal.com such a `/shabbat` is
+  501, and such a `/converter` is the HTML page, which Varnish does not send
+  here yet (December 2026).
   Both Varnish configurations set `X-Content-Type-Options: nosniff` on every
   response, so no handler here sets it.
 

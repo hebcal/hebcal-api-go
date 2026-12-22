@@ -28,7 +28,11 @@ GEO_DIR := ../hebcal-web
 #   make sync-webconfig && make test
 # and commit the copied files. Override WEB_DIR if hebcal-web lives elsewhere.
 WEB_DIR := ../hebcal-web
-WEBCONFIG_FILES := dailyLearningConfig.json staticCalendars.json
+WEBCONFIG_FILES := src/dailyLearningConfig.json src/staticCalendars.json \
+	views/partials/critical-converter.css
+# The versioned /i/ file names a page links to, from hebcal-web's package.json.
+SITE_ASSETS = node -p 'const c = require("$(abspath $(WEB_DIR))/package.json").config; \
+	JSON.stringify({sprite: c.sprite, mainCss: c.mainCss}, null, 2)'
 
 build:
 	CGO_ENABLED=1 go build -tags $(GOTAGS) -trimpath -ldflags="-s -w" -o $(BIN) $(CMD)
@@ -46,16 +50,19 @@ run: build
 # Copies hebcal-web's calendar configuration into internal/webconfig.
 sync-webconfig:
 	@for f in $(WEBCONFIG_FILES); do \
-		cp $(WEB_DIR)/src/$$f internal/webconfig/$$f || exit 1; \
+		cp $(WEB_DIR)/$$f internal/webconfig/$$(basename $$f) || exit 1; \
 	done
+	@$(SITE_ASSETS) > internal/webconfig/siteAssets.json
 	@git status --short internal/webconfig
 
 # Fails if the embedded copies differ from hebcal-web's.
 check-webconfig:
 	@for f in $(WEBCONFIG_FILES); do \
-		cmp -s $(WEB_DIR)/src/$$f internal/webconfig/$$f || \
-			{ echo "internal/webconfig/$$f differs from $(WEB_DIR)/src/$$f (run make sync-webconfig)"; exit 1; }; \
+		cmp -s $(WEB_DIR)/$$f internal/webconfig/$$(basename $$f) || \
+			{ echo "internal/webconfig/$$(basename $$f) differs from $(WEB_DIR)/$$f (run make sync-webconfig)"; exit 1; }; \
 	done
+	@$(SITE_ASSETS) | cmp -s - internal/webconfig/siteAssets.json || \
+		{ echo "internal/webconfig/siteAssets.json differs from $(WEB_DIR)/package.json (run make sync-webconfig)"; exit 1; }
 
 # Fails, listing the offending files, if anything needs gofmt -- the same
 # check CI runs -- so a forgotten `make fmt` breaks `make test` locally too.

@@ -16,6 +16,8 @@ more code is ported.
   `/etc/hdate-*.xml`, `/etc/{dafyomi,myomi}-*.xml` — ported from
   `src/rss.js`, `src/rssCommon.js`, `src/parshaRss.js`, `src/dafYomiRss.js`,
   `hdateXml` in `src/hdate.js` and their views;
+- the **converter page** — `www.hebcal.com/converter` as HTML, ported from
+  `src/converter.js` and `views/converter.ejs`;
 - the **fridge page** — `www.hebcal.com/shabbat/fridge.cgi`, a year of
   candle-lighting times as an HTML page or `cfg=csv`, ported from
   `src/fridge.js` and `views/fridge.ejs`;
@@ -101,7 +103,8 @@ as `%20`, not `+`).
 
 ## `internal/webconfig/`, `internal/service/download/series.go`, `learning.go`, `links.go`
 
-`internal/webconfig` embeds `src/dailyLearningConfig.json` and
+`internal/webconfig/site.go` holds `package.json`'s `config` (asset names) and
+`views/partials/critical-converter.css`. `internal/webconfig` embeds `src/dailyLearningConfig.json` and
 `src/staticCalendars.json` verbatim; `staticWebsiteOnly` ← `ignoreOpts` in
 `src/staticCalendars.js`. `series.go` derives from the first what
 hebcal-web reads from it: `learningSchedules` ← `makeHebcalOptions`'
@@ -266,7 +269,11 @@ whose `Content-Disposition` ← Koa's `ctx.attachment()`). `writeCalendarError` 
 | Go | JS source |
 |---|---|
 | `converter.go` date-less redirect | `src/converter.js`'s noCache/message check; HEAD parity and `cfg=xml` preservation are deliberate fixes |
-| `converter.go` `redirectConverterNoCache` | `src/converter.js`; no per-request location because `/converter` has no IP geo |
+| `converter.go` `redirectConverterNoCache` | `src/converter.js`; the API's redirect goes by New York, not the caller's location |
+| `converter.go` `withAmpersands` | the `;` handling of hebcal-web's query parsing middleware |
+| `converter_page.go` `converterPage` | `hebrewDateConverter()` (`src/converter.js`): headers, 400 page |
+| `converter_page.go` `redirectConverterToday`, `visitorLocation` | the noCache branch of `hebrewDateConverter()`, `getBeforeAfterSunsetForLocation()` and the location from the `C` cookie or GeoIP |
+| `converter_page.go` `siteCSP`, `hebrewFontPreload` | the CSP of `src/app-www.js` and the page's `Link` header |
 | `geo.go` `/geo` route | `src/router.js` `/geo` (`getLocationFromQuery` serialized by Koa). Not a port any more: no location is 400 here (204 there), and coordinates give the nearest places (`geodb.Nearest`, new) |
 | `shabbat.go` default New York | hebcal-web default when no location given |
 | `shabbat.go` locale validation | `makeHebcalOptions`'s `Locale.useLocale` throw; `/shabbat`-only |
@@ -285,7 +292,12 @@ whose `Content-Disposition` ← Koa's `ctx.attachment()`). `writeCalendarError` 
 `events.go` `getEvents` / `parshaEvents` / `omerEvents` ← `getEvents()` /
 `getParshaEvents()` / `makeOmer()` (`src/converter.js`); `hasHolidayReading`
 approximates `@hebcal/leyning` `getLeyningOnDate()` (`fullkriyah && !parshaNum`).
-`event.go` `renderEvent` ← `renameChanukah()` (`src/converter.js`). `cache.go`
+`event.go` `renderEvent` ← `renameChanukah()` (`src/converter.js`).
+`page.go` `RenderPage` ← the property building of `hebrewDateConverter()`;
+`futureYearsGreg` ← `makeFutureYearsGreg()`; `page.html.tmpl` ←
+`views/converter.ejs`; `chrome.html.tmpl` ← the shared head, navbar and footer
+partials. `shortdates.go` is dayjs's locale data, by
+`tools/dump-short-weekdays.mjs`. `cache.go`
 `yearMemo` ← `@hebcal/core`'s `getHolidaysForYear_` `QuickLRU` memo (`maxSize: 120`).
 
 ## `internal/service/zmanim/` — `getZmanim` (`src/zman.js`)

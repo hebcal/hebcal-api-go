@@ -1,0 +1,121 @@
+{{- /* The parts of the page that belong to the website rather than to the
+converter. The navbar and footer mirror www's own. */ -}}
+
+{{define "head"}}
+<meta charset="utf-8">
+<title>{{.Title}}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>{{.CriticalCSS}}</style>
+<link rel="stylesheet" href="/i/{{.Assets.MainCSS}}" media="print" id="maincss">
+<noscript><link rel="stylesheet" href="/i/{{.Assets.MainCSS}}"></noscript>
+<script nonce="{{.Nonce}}">
+document.getElementById('maincss').addEventListener('load',function(){
+  this.media = 'all';
+});
+if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+  document.documentElement.setAttribute('data-bs-theme', 'dark');
+}
+</script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+{{- end}}
+
+{{define "navbar"}}
+<nav class="navbar navbar-expand-lg bg-body-tertiary">
+<div class="container-fluid">
+  <a href="/" class="navbar-brand" id="logo" title="Hebcal Jewish Calendar"><svg width="77" height="21"><use href="/i/{{.Assets.Sprite}}#hebcal-logo"></use></svg></a>
+  <button class="navbar-toggler d-print-none" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+    <span class="navbar-toggler-icon"></span>
+  </button>
+  <div class="collapse navbar-collapse d-print-none" id="navbarSupportedContent">
+    <ul class="navbar-nav me-auto mb-2 mb-lg-0 d-print-none">
+    <li class="nav-item"><a class="nav-link" href="/holidays/" title="Jewish Holidays">Holidays</a></li>
+    <li class="nav-item"><a class="nav-link active" aria-current="page" href="/converter" title="Hebrew Date Converter">Date Converter</a></li>
+    <li class="nav-item"><a class="nav-link" href="/shabbat" title="Shabbat Times">Shabbat</a></li>
+    <li class="nav-item"><a class="nav-link" href="/sedrot/" title="Torah Readings">Torah</a></li>
+    <li class="nav-item"><a class="nav-link" href="/yahrzeit" title="Yahrzeit, Birthday + Anniversary dates">Yahrzeit</a></li>
+    <li class="nav-item"><a class="nav-link" href="/home/about" title="About">About</a></li>
+    <li class="nav-item"><a class="nav-link" href="/home/help" title="Help">Help</a></li>
+    </ul>
+    <form class="d-flex d-print-none" role="search" method="get" id="searchform" action="/home/">
+      <input name="s" id="sitesearch" type="text" class="form-control me-2" placeholder="Search" aria-label="Search" enterkeyhint="search" data-1p-ignore data-bwignore data-lpignore="true" data-protonpass-ignore="true" data-form-type="other">
+    </form>
+    <ul class="navbar-nav ms-2 d-print-none">
+      <li class="nav-item" id="acct-signin"><a class="nav-link" href="/login">
+        <svg class="icon icon-sm mt-n1"><use href="/i/{{.Assets.Sprite}}#bi-person-circle"></use></svg> Sign in</a></li>
+      <li class="nav-item" id="acct-account" hidden><a class="nav-link" href="/account" title="Your account">
+        <svg class="icon icon-sm mt-n1"><use href="/i/{{.Assets.Sprite}}#bi-person-circle"></use></svg> Account</a></li>
+    </ul>
+    <script nonce="{{.Nonce}}">
+    (function(){try{var m=document.cookie.match(/(?:^|;\s*)C=([^;]*)/);
+    if(m&&/(?:^|&)hu=1(?:&|$)/.test(m[1])){
+    document.getElementById('acct-signin').hidden=true;
+    document.getElementById('acct-account').hidden=false;}}catch(e){}})();
+    </script>
+  </div>
+</div>
+</nav>
+{{- end}}
+
+{{define "footer"}}
+<footer class="hebcal-footer d-print-none">
+<div class="row">
+<div class="col">
+<ul class="bullet-list-inline">
+<li><time datetime="{{.Today}}">{{.Today.Month}} {{.Today.Day}}, {{.Today.Year}}</time></li>
+<li><a href="/home/about">About</a></li>
+<li><a href="/home/privacy-policy">Privacy</a></li>
+<li><a href="/home/help">Help</a></li>
+<li><a href="/home/about/contact">Contact</a></li>
+<li><a href="/home/developer-apis">Developer APIs</a></li>
+</ul>
+<p class="small">Except where otherwise noted, content on this site is licensed under a <a
+rel="license" href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International License</a>.
+This website includes location data created by <a href="https://www.geonames.org/">GeoNames</a>
+and <a href="https://www.maxmind.com/">MaxMind</a>, also licensed under Creative Commons.
+</p>
+</div><!-- .col -->
+</div><!-- .row -->
+</footer>
+{{- end}}
+
+{{define "footer-scripts"}}
+<script defer nonce="{{.Nonce}}" src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
+<script nonce="{{.Nonce}}">
+(function() {
+  const d = document;
+  const _paq = window._paq = window._paq || [];
+  /* count each converted date as a page of its own, keeping only utm_ params */
+  const url = new URL(d.querySelector('link[rel="canonical"]').href);
+  const sp = url.searchParams;
+  url.pathname += '/' + (sp.get('h2g') === '1' ?
+    [sp.get('hy'), sp.get('hm'), sp.get('hd')] :
+    [sp.get('gy'), sp.get('gm'), sp.get('gd')]).join('/');
+  url.search = '';
+  for (const [k, v] of new URL(window.location.href).searchParams) {
+    if (k.startsWith('utm_')) {
+      url.searchParams.set(k, v);
+    }
+  }
+  _paq.push(['setCustomUrl', url.href]);
+  _paq.push(['disableCookies']);
+  /* Hebcal anonymous userid */
+  const m = d.cookie.match(/(?:^|;\s*)C=([^;]*)/);
+  const uid = m && new URLSearchParams(m[1]).get('uid');
+  if (uid) {
+    _paq.push(['setVisitorId', uid.substring(0, 4) + uid.substring(24)]);
+    _paq.push(['setUserId', uid]);
+  }
+  _paq.push(['trackPageView']);
+  _paq.push(['enableLinkTracking']);
+  _paq.push(['setTrackerUrl', '/ma/ma.php']);
+  _paq.push(['setSiteId', '1']);
+  const g = d.createElement('script');
+  g.nonce = {{.Nonce}};
+  g.async = true;
+  g.src = '/ma/ma.js';
+  d.head.appendChild(g);
+})();
+</script>
+{{- end}}

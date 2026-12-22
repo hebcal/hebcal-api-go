@@ -27,7 +27,13 @@ type calEv interface {
 	URL() string
 	// ChanukahDay is the 1-based day of Chanukah, or 0 for other events.
 	ChanukahDay() int
+	// Emoji is the symbol shown beside the title, or "" for none.
+	Emoji() string
 }
+
+// chanukahEmoji stands beside every day of Chanukah. The events' own emoji
+// count that evening's candles, which are one more than the day.
+const chanukahEmoji = "🕎"
 
 // renderEvent renders an event description, renaming "Chanukah: N Candles"
 // events to "Chanukah Day N" style.
@@ -55,6 +61,13 @@ func (h holidayEv) Desc() string     { return h.Ev.Desc() }
 func (h holidayEv) URL() string      { return h.Ev.URL() }
 func (h holidayEv) ChanukahDay() int { return h.Ev.ChanukahDay }
 
+func (h holidayEv) Emoji() string {
+	if h.Ev.ChanukahDay > 0 {
+		return chanukahEmoji
+	}
+	return h.Ev.Emoji()
+}
+
 func (h holidayEv) Render(lg string) string {
 	locale := model.AliasLocale(lg)
 	if h.Ev.Flags().Has(event.RoshChodesh) {
@@ -76,6 +89,7 @@ type genericEv struct {
 func (g genericEv) Desc() string     { return g.Ev.Desc() }
 func (g genericEv) URL() string      { return g.Ev.URL() }
 func (g genericEv) ChanukahDay() int { return 0 }
+func (g genericEv) Emoji() string    { return "" }
 
 func (g genericEv) Render(lg string) string {
 	return jsutil.SmartApostrophe(g.Ev.Render(model.AliasLocale(lg)))
@@ -91,6 +105,7 @@ type parshaEv struct {
 func (p parshaEv) Desc() string     { return p.Ev.Desc() }
 func (p parshaEv) URL() string      { return p.Ev.URL() }
 func (p parshaEv) ChanukahDay() int { return 0 }
+func (p parshaEv) Emoji() string    { return "" }
 
 func (p parshaEv) Render(lg string) string {
 	locale := model.AliasLocale(lg)
@@ -106,6 +121,7 @@ type pseudoParshaEv struct {
 
 func (p pseudoParshaEv) Desc() string     { return "Parashat " + p.H.Ev.Basename() }
 func (p pseudoParshaEv) ChanukahDay() int { return 0 }
+func (p pseudoParshaEv) Emoji() string    { return "" }
 func (p pseudoParshaEv) URL() string      { return p.H.URL() }
 
 func (p pseudoParshaEv) Render(lg string) string {
@@ -123,6 +139,7 @@ type omerEv struct {
 func (o omerEv) Desc() string     { return o.Ev.Desc() }
 func (o omerEv) URL() string      { return o.Ev.URL() }
 func (o omerEv) ChanukahDay() int { return 0 }
+func (o omerEv) Emoji() string    { return "" }
 
 func (o omerEv) Render(lg string) string {
 	return o.Ev.Render(model.AliasLocale(lg))

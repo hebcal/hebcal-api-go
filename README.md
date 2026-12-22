@@ -104,9 +104,9 @@ solar calculations are backed by [hebcal/noaa-go](https://github.com/hebcal/noaa
 
 ### Hebrew Date Converter
 
-- `GET|POST|HEAD /converter?cfg=json|xml&…` — Gregorian ⇄ Hebrew date
-  conversion. The `cfg` parameter is required and must be `json` or `xml`
-  (400 otherwise). POST requests are accepted, but any request body is
+- `GET|POST|HEAD /converter?…` — Gregorian ⇄ Hebrew date conversion, as the
+  website's HTML page ([docs/converter.md](docs/converter.md)), or with
+  `cfg=json` or `cfg=xml` as an API. Any other `cfg` is a 400. POST requests are accepted, but any request body is
   ignored; conversion parameters always come from the URL query string.
   - `g2h=1` with `date=YYYY-MM-DD` or `gy`/`gm`/`gd` (+ optional `gs=on`
     for after sunset)
@@ -114,8 +114,9 @@ solar calculations are backed by [hebcal/noaa-go](https://github.com/hebcal/noaa
   - `start=YYYY-MM-DD&end=YYYY-MM-DD` for a batch of Gregorian dates
     (cfg=json only, truncated to 179 days)
   - `strict=1`, `i=on`, `lg=<lang>`, `callback=<fn>` as documented
-  - If no date is given, the current date in `America/New_York` is used
-    (and the response is marked non-cacheable).
+  - If no date is given, the request is redirected to the current date: in
+    `America/New_York` for the API, where the caller is for the bare
+    `/converter` page
 - `GET|HEAD /converter/csv?…` — CSV download listing the Gregorian dates
   of the given Hebrew calendar date from 5 years before to 75 years after.
   A request that names no date (no `hd`/`hm`/`hy`, `gd`/`gm`/`gy` or
@@ -734,7 +735,7 @@ internal/
   config/                flag/env configuration and build metadata
   handler/               transport layer: one file per route, plus the mux
   service/               business logic, one package per route
-    converter/             /converter parsing and JSON/XML/CSV rendering
+    converter/             /converter parsing, the HTML page, JSON/XML/CSV
     zmanim/                /zmanim halachic times and date resolution, and
                            the /zmanim, /zmanim2 and /sunrs iCalendar feeds
     shabbat/               /shabbat calendar, candle options, item rendering
@@ -770,7 +771,8 @@ internal/
   logger/                pino-compatible JSON access log
   webconfig/             hebcal-web's dailyLearningConfig.json and
                          staticCalendars.json, embedded verbatim: the source
-                         of every daily-learning series and static feed
+                         of every daily-learning series and static feed; and
+                         the asset names and critical CSS of its pages
 pkg/
   geodb/                 SQLite geonames/zips reader and geographic typeahead
   geoip/                 client for the geoip2 unix-socket lookup service
@@ -807,7 +809,7 @@ make build     # builds ./hebcal-api (CGO_ENABLED=1) and ./hebcal-static-ical
 make test      # checks gofmt, then runs the unit tests
 make vet       # go vet
 make fmt       # gofmt -w .
-make sync-webconfig   # copy hebcal-web's calendar JSON into internal/webconfig
+make sync-webconfig   # copy hebcal-web's calendar JSON and asset names into internal/webconfig
 make check-webconfig  # fail if those copies differ from ../hebcal-web
 ```
 
@@ -815,7 +817,9 @@ The daily-learning series and the static `/ical/` feeds are configured by
 hebcal-web's `src/dailyLearningConfig.json` and `src/staticCalendars.json`,
 which this binary embeds. To change them, edit hebcal-web's files, run
 `make sync-webconfig` (`WEB_DIR=` if hebcal-web is not at `../hebcal-web`),
-`make test`, and commit the copies; no Go code lists the series.
+`make test`, and commit the copies; no Go code lists the series. Do the same
+when hebcal-web's `package.json` names a new `mainCss` or `sprite`: the
+converter page links to them.
 
 If you invoke `go` directly rather than through the `Makefile`, add the
 tag yourself, e.g. `go test -tags sqlite_fts5 ./...`.

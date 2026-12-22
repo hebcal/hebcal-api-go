@@ -1,0 +1,352 @@
+{{define "item-title"}}{{if .Hebrew}}<span lang="he" dir="rtl">{{.Title}}</span>{{else}}{{.Title}}{{end}}{{end -}}
+{{define "year-row"}}<tr><td><time datetime="{{.ISODate}}">{{.Date}}</time></td><td><a href="{{.Hebrew.URL}}">{{.Hebrew.Title}}</a></td></tr>
+{{end -}}
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="auto"><head>
+{{- template "head" .}}
+{{if .NoFollow}}<meta name="robots" content="nofollow">
+{{end -}}
+<link rel="canonical" href="https://www.hebcal.com{{.Canonical}}">
+{{with .Prev}}<link rel="prev" href="{{.URL}}">
+{{end -}}
+{{with .Next}}<link rel="next" href="{{.URL}}">
+{{end -}}
+<meta name="description" content="Convert Gregorian/civil and Hebrew/Jewish calendar dates. {{.From}}{{with .AfterSunset}} {{.}}{{end}} = {{.To}}">
+<link rel="alternate" type="application/rss+xml" title="RSS" href="/etc/hdate-en.xml">
+<style>
+#converter-results {
+ text-align: center;
+}
+#converter-results .big-list {
+  margin-bottom: 6px;
+  font-size: 29px;
+  font-weight: 200;
+  line-height: normal;
+}
+#converter-results .jumbo {
+  font-size: 48px;
+}
+.smaller {font-size: 0.75em}
+.btn-xs {
+  padding: 0.125rem 0.25rem;
+  font-size: 0.75rem;
+  border-radius: 0.2rem;
+}
+</style>
+<link rel="preconnect" href="https://pagead2.googlesyndication.com">
+</head>
+<body>
+{{- template "navbar" .}}
+<div class="container">
+<div class="row">
+<div class="col">
+{{if .Message -}}
+<div class="alert alert-danger alert-dismissible" role="alert">
+  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  {{.Message}}
+</div><!-- .alert -->
+{{else if .EarlyYear -}}
+<div class="alert alert-warning alert-dismissible" role="alert">
+<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+<strong>Warning!</strong>
+Converting between Hebrew and Gregorian dates for very early years is
+mathematically possible, but the results should be treated as approximations
+rather than historically precise dates.&nbsp;<sup><a
+href="https://www.hebcal.com/home/5132/hebrew-and-gregorian-date-conversion-accuracy">[1]</a></sup>
+</div><!-- .alert -->
+{{else if .Year1752 -}}
+<div class="alert alert-warning alert-dismissible" role="alert">
+<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+<strong>Warning!</strong>
+Results for year 1752 C.E. and earlier may be inaccurate.
+<br>Hebcal does not take into account a correction of ten days that
+was introduced by Pope Gregory XIII known as the Gregorian
+Reformation.&nbsp;<sup><a
+href="https://en.wikipedia.org/wiki/Adoption_of_the_Gregorian_calendar">[1]</a></sup>
+</div><!-- .alert -->
+{{end -}}
+<div id="converter-results" class="mt-4">
+<ul class="list-unstyled">
+<li class="big-list"{{if .RTL}} lang="he" dir="rtl"{{end}}><span class="text-nowrap">{{.From}}</span>{{with .AfterSunset}} <span class="smaller text-nowrap text-burgundy">{{.}}</span>{{end}} = <strong class="text-nowrap">{{.To}}</strong></li>
+<li id="jumbo-hebdate" dir="rtl" lang="he" class="big-list jumbo">{{.Hebrew}}</li>
+{{range .Items -}}
+<li>{{.Emoji}} {{if .URL}}<a href="{{.URL}}">{{template "item-title" .}}</a>{{else}}{{template "item-title" .}}{{end}} {{.Emoji}}
+{{- with .Where}} <span class="text-body-secondary">in {{.}}</span>{{end}}</li>
+{{end -}}
+</ul>
+{{with .LeapNote -}}
+<p class="small text-body-secondary">Hebrew year <strong>{{$.HD.Year}}</strong> {{.}} (note month: <strong>{{$.MonthName}}</strong>)</p>
+{{end -}}
+</div><!-- #converter-results -->
+</div><!-- .col -->
+</div><!-- .row -->
+<div class="d-flex justify-content-center d-print-none">
+<div class="form-check form-switch mb-2">
+<input class="form-check-input" type="checkbox" role="switch" id="nikud-checkbox" checked>
+<label class="form-check-label" for="nikud-checkbox">Show Hebrew <i>niqqud</i></label>
+</div>
+</div><!-- .d-flex -->
+<div class="overflow-auto">
+{{with .Prev -}}
+<div class="float-start d-print-none me-2">
+<a class="btn btn-xs btn-outline-secondary" href="{{.URL}}" title="previous date"><span aria-hidden="true">←</span> {{.Title}}</a>
+</div>
+{{end -}}
+{{with .Next -}}
+<div class="float-end d-print-none ms-2">
+<a class="btn btn-xs btn-outline-secondary" href="{{.URL}}" title="next date">{{.Title}} <span aria-hidden="true">→</span></a>
+</div>
+{{end -}}
+<div id="ctoday" class="d-flex justify-content-center d-print-none">
+</div>
+</div><!-- .overflow-auto -->
+<div id="converter-form" class="d-print-none mt-4">
+<div class="row">
+<div class="col-md">
+<form class="row gy-1 gx-2 mb-3 align-items-center" method="get" autocomplete="off" action="/converter" target="_top" data-range-validate>
+<h5>Convert from Gregorian to Hebrew</h5>
+<div class="form-floating col-auto mb-2">
+<input type="text" inputmode="numeric" class="form-control" required name="gd" placeholder="day" value="{{.DT.Day}}" size="2" maxlength="2" min="1" max="31" id="gd" pattern="\d*" title="Enter a day of the month between 1 and 31" autocomplete="off">
+<label for="gd">Day</label>
+</div><!-- .col -->
+<div class="form-floating col-auto mb-2">
+<select name="gm" id="gm" class="form-select">
+{{range .GregMonths -}}
+<option{{if .Selected}} selected{{end}} value="{{.Value}}">{{.Label}}</option>
+{{end -}}
+</select>
+<label for="gm">Month</label>
+</div><!-- .col -->
+<div class="form-floating col-auto mb-2">
+<input type="text" inputmode="numeric" class="form-control" required name="gy" placeholder="year" value="{{.DT.Year}}" size="5" maxlength="5" id="gy" pattern="-?\d*" title="Enter a year; use a leading minus sign for years BCE" autocomplete="off" data-1p-ignore data-bwignore data-lpignore="true" data-protonpass-ignore="true" data-form-type="other">
+<label for="gy">Year</label>
+</div><!-- .col -->
+<div class="col-auto mb-2">
+<div class="form-check">
+  <input class="form-check-input" type="checkbox" name="gs" value="on"{{if .GS}} checked{{end}} id="gs">
+  <label class="form-check-label" for="gs">After sunset</label>
+</div><!-- .form-check -->
+</div><!-- .col -->
+{{if .IL}}<input type="hidden" name="i" value="on">
+{{end -}}
+<div class="col-auto mb-3">
+<button type="submit" name="g2h" value="1" class="btn btn-primary text-nowrap">
+  <svg width="1em" height="1em" class="icon align-top"><use href="/i/{{$.Assets.Sprite}}#gi-refresh"></use></svg>
+  Convert to Hebrew
+</button>
+</div><!-- .col -->
+</form>
+</div><!-- .col-md -->
+
+<div class="col-md">
+<form class="row gy-1 gx-2 mb-3 align-items-center" method="get" autocomplete="off" action="/converter" target="_top" data-range-validate>
+<h5>Convert from Hebrew to Gregorian</h5>
+<div class="form-floating col-auto mb-2">
+<input type="text" inputmode="numeric" class="form-control" required name="hd" placeholder="day" value="{{.HD.Day}}" size="2" maxlength="2" min="1" max="30" id="hd" pattern="\d*" title="Enter a day of the month between 1 and 30" autocomplete="off">
+<label for="hd">Day</label>
+</div><!-- /hd -->
+<div class="form-floating col-auto mb-2">
+<select name="hm" id="hm" class="form-select">
+{{range .HebMonths -}}
+<option{{if .Selected}} selected{{end}} value="{{.Value}}">{{.Label}}</option>
+{{end -}}
+</select>
+<label for="hm">Month</label>
+</div><!-- /hm -->
+<div class="form-floating col-auto mb-2">
+<input type="text" inputmode="numeric" class="form-control" required name="hy" placeholder="year" value="{{.HD.Year}}" size="4" maxlength="4" id="hy" pattern="\d*" title="Enter a Hebrew year, for example 5786" autocomplete="off" data-1p-ignore data-bwignore data-lpignore="true" data-protonpass-ignore="true" data-form-type="other">
+<label for="hy">Year</label>
+</div><!-- /hy -->
+{{if .IL}}<input type="hidden" name="i" value="on">
+{{end -}}
+<div class="col mb-3">
+<button type="submit" name="h2g" value="1" class="btn btn-primary text-nowrap">
+  <svg width="1em" height="1em" class="icon align-top"><use href="/i/{{$.Assets.Sprite}}#gi-refresh"></use></svg>
+  Convert to Gregorian
+</button>
+</div><!-- .col -->
+</form>
+</div><!-- .col-md -->
+</div><!-- .row -->
+</div><!-- #converter-form -->
+
+<div class="d-flex justify-content-center d-print-none">
+<h6 class="text-body-secondary mt-2 mb-1">Advertisement</h6>
+</div><!-- .d-flex -->
+<div class="d-print-none mb-2">
+<script async nonce="{{.Nonce}}" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7687563417622459"
+crossorigin="anonymous"></script>
+<ins class="adsbygoogle"
+style="display:block; text-align:center;"
+data-ad-layout="in-article"
+data-ad-format="fluid"
+data-ad-client="ca-pub-7687563417622459"
+data-ad-slot="5342180883"></ins>
+<script nonce="{{.Nonce}}">
+(adsbygoogle = window.adsbygoogle || []).push({});
+</script>
+</div><!-- .d-print-none -->
+
+<div class="row d-print-none mt-4">
+<div class="col">
+<h5>How to read Hebrew Dates</h5>
+<p>Hebrew dates are written right-to-left with the day of the month, followed by the
+month name, then the Hebrew year. <a
+href="/home/1824/numerical-values-of-hebrew-letters">Numerical values</a> are
+represented using letters of the Hebrew <em>alef-bet</em> (alphabet).</p>
+</div><!-- .col -->
+</div><!-- .row -->
+<div class="row d-print-none mt-3">
+<div class="col-sm-6 mb-3">
+<h5><svg class="icon mb-1 me-1 text-body-secondary" fill="currentColor"><use href="/i/{{$.Assets.Sprite}}#gi-user-parents"></use></svg>
+ Yahrzeit + Anniversary Calendar</h5>
+<p>Create a personal list of Yahrzeit (memorial) and Yizkor dates,
+Hebrew Birthdays and Anniversaries for 20+ years.
+Free annual email reminders &amp; calendar downloads.
+<br><a href="/yahrzeit">Get started &raquo;</a></p>
+</div><!-- .col -->
+{{with .HolidaysURL -}}
+<div class="col-sm-6 mb-3">
+<h5><svg class="icon mb-1 me-1 text-body-secondary" fill="currentColor"><use href="/i/{{$.Assets.Sprite}}#bi-calendar3"></use></svg>
+ Jewish Holidays</h5>
+<p>Major, minor &amp; modern holidays, Rosh Chodesh, minor fasts, special Shabbatot.</p>
+<div><a class="btn btn-outline-primary btn-sm mb-2 me-1" href="{{.}}">
+  <svg class="icon"><use href="/i/{{$.Assets.Sprite}}#bi-calendar3"></use></svg>
+  {{$.HD.Year}} Calendar &raquo;</a></div>
+</div><!-- .col -->
+{{end -}}
+</div><!-- .row -->
+{{with .YahrzeitURL -}}
+<div class="row">
+<div class="alert alert-warning alert-dismissible" role="alert">
+<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+<strong>Attention!</strong>
+The table of dates below for <strong>{{$.HebTitle}}</strong> uses a simple
+Hebrew date conversion and does not follow the more complicated rules for Yahrzeit anniversaries.
+<br><a href="{{.}}">Calculate Yahrzeit dates &raquo;</a>
+</div><!-- .alert -->
+</div>
+{{end -}}
+{{if not .Message -}}
+<div id="future" class="row">
+{{if .HebYears -}}
+<div class="col-md-6" id="future-heb">
+<div class="row">
+ <div class="col-auto"><h4>{{.HebTitle}}</h4></div>
+{{with .CSVURL -}}
+ <div class="col-auto"><a
+  class="btn btn-xs btn-outline-secondary" title="Download CSV" download rel="nofollow" href="{{.}}">
+  <svg class="icon" fill="currentColor"><use href="/i/{{$.Assets.Sprite}}#noun_CSV_1658749"></use></svg>
+  Download CSV</a>
+ </div>
+{{end -}}
+</div>
+<table class="table table-condensed table-striped">
+<colgroup><col style="width:154px"><col></colgroup>
+<tbody>
+{{range .HebYears}}{{template "year-row" .}}{{end -}}
+</tbody>
+</table>
+</div><!-- .col -->
+{{end -}}
+{{if .GregYears -}}
+<div class="col-md-6" id="future-greg">
+<h4>{{.GregTitle}}</h4>
+<table class="table table-condensed table-striped">
+<colgroup><col style="width:154px"><col></colgroup>
+<tbody>
+{{range .GregYears}}{{template "year-row" .}}{{end -}}
+</tbody>
+</table>
+</div><!-- .col -->
+{{end -}}
+</div><!-- .row -->
+{{end -}}
+<script nonce="{{.Nonce}}">
+document.addEventListener('DOMContentLoaded', function() {
+  const d = document;
+  const switchEl = d.querySelector("#nikud-checkbox");
+  const hebdateEl = d.querySelector("#jumbo-hebdate");
+  switchEl.addEventListener('change', function(event) {
+    hebdateEl.textContent = event.target.checked ? {{.Hebrew}} : {{.HebrewPlain}};
+  });
+  const gy = {{.DT.Year}}, gm = {{.GregMonth}}, gd = {{.DT.Day}};
+  const dt = new Date();
+  if (dt.getFullYear() !== gy || dt.getMonth()+1 !== gm || dt.getDate() !== gd) {
+    const el = d.querySelector("#ctoday");
+    el.innerHTML = '<div class="small"><a href="/converter">Convert today’s date</a></div>';
+  }
+  d.addEventListener('keydown', function(e) {
+    if (e.metaKey || e.target.nodeName === 'INPUT') {
+      return;
+    }
+    if (e.key === 'ArrowLeft') {
+      const el = d.querySelector('link[rel=prev]');
+      if (el) {
+        d.location.href = el.href;
+      }
+    } else if (e.key === 'ArrowRight') {
+      const el = d.querySelector('link[rel=next]');
+      if (el) {
+        d.location.href = el.href;
+      }
+    }
+  });
+});
+document.addEventListener('DOMContentLoaded', function() {
+  function checkRange(el) {
+    el.setCustomValidity('');
+    if (el.value === '') {
+      return;
+    }
+    const num = Number(el.value);
+    if (Number.isNaN(num)) {
+      return;
+    }
+    const min = el.min === '' ? null : Number(el.min);
+    const max = el.max === '' ? null : Number(el.max);
+    if ((min !== null && num < min) || (max !== null && num > max)) {
+      el.setCustomValidity(el.title || 'Please enter a value in the valid range');
+    }
+  }
+  const forms = document.querySelectorAll('form[data-range-validate]');
+  forms.forEach(function(form) {
+    const ranged = Array.from(form.querySelectorAll('input[min], input[max]'));
+    // Clear any custom range error as soon as the form is edited, so a
+    // corrected value can be resubmitted (setCustomValidity persists otherwise).
+    form.addEventListener('input', function() {
+      ranged.forEach(function(el) {
+        el.setCustomValidity('');
+      });
+    });
+    form.addEventListener('submit', function(event) {
+      ranged.forEach(checkRange);
+      // When the form has a Gregorian day/month/year, also reject days that
+      // don't exist in the selected month/year (e.g. 30 February).
+      const gd = form.querySelector('#gd');
+      const gm = form.querySelector('#gm');
+      const gy = form.querySelector('#gy');
+      if (gd && gm && gy && gd.validity.valid) {
+        const dd = Number(gd.value);
+        const mm = Number(gm.value);
+        const yy = Number(gy.value);
+        if (yy >= 100 && !Number.isNaN(dd) && !Number.isNaN(mm)) {
+          const maxDay = new Date(yy, mm, 0).getDate();
+          if (dd > maxDay) {
+            gd.setCustomValidity('Day ' + dd + ' is out of range for the selected month');
+          }
+        }
+      }
+      if (!form.reportValidity()) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    });
+  });
+});
+</script>
+{{template "footer" .}}
+</div><!-- .container -->
+{{template "footer-scripts" .}}
+</body>
+</html>
