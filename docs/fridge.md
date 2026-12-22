@@ -3,8 +3,8 @@
 `internal/service/fridge` and `internal/handler/fridge.go` serve
 www.hebcal.com's printable year of candle-lighting times, and its `cfg=csv`
 export. It is a port of hebcal-web's `src/fridge.js` and `views/fridge.ejs`,
-and the only full HTML page this service renders apart from the iframe form
-of the [Shabbat widgets](shabbat-widgets.md). The `/fridge` form that links to it
+and a page of its own, without the website's navbar and footer (the
+[converter](converter.md) has those). The `/fridge` form that links to it
 stays on www. The page is `noindex` and made for printing, but crawlers are
 most of its traffic.
 
@@ -25,7 +25,7 @@ Things that are not obvious:
 - **The Content-Security-Policy is minimal, with a nonce per response.**
   `htmlCSP` in `handler/fridge.go` allows only what the page uses:
   `default-src 'none'`, the one inline `<script>` by nonce
-  (`fridge.NewNonce`, nine random bytes), inline `<style>`s plus the Google
+  (`httpx.NewNonce`, nine random bytes), inline `<style>`s plus the Google
   Fonts stylesheet, fonts from `'self'` (the Hebrew woff2) and
   fonts.gstatic.com, and `base-uri 'none'`. There are no images, frames or
   reporting endpoints, so none are allowed; add a source here when the

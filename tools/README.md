@@ -97,6 +97,23 @@ the port was measured with: every year of the window in both calendars, every
 language, the candle-lighting and Havdalah options, ZIP, legacy-city and
 lat/long locations.
 
+## converter-compare.py, dump-short-weekdays.mjs
+
+Compares the `/converter` HTML page with hebcal-web's, over a built-in sweep of
+3,516 URLs (about 40 seconds) or the query strings given:
+
+```sh
+python3 tools/converter-compare.py
+python3 tools/converter-compare.py 'gd=29&gm=2&gy=2024&g2h=1&lg=fr'
+```
+
+Ports and databases as for `fridge-compare.py`; run Node with
+`TZ=America/New_York`. Its header lists what it masks, and `EXPECTED` the URLs
+that must differ; the reasons are in
+[docs/converter.md](../docs/converter.md). `dump-short-weekdays.mjs` writes
+`internal/service/converter/shortdates.go`, dayjs's short weekday names and
+Russian month abbreviations. Re-run it if hebcal-web's locale list grows.
+
 ## shabbat-widget-compare.py, shabbat-widget-goldens.sh
 
 Compares the `/shabbat` widgets (`cfg=i`, `i2`, `j`) with hebcal-web's, as a

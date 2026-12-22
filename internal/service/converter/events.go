@@ -1,6 +1,7 @@
 package converter
 
 import (
+	"slices"
 	"time"
 
 	"github.com/hebcal/hebcal-go/event"
@@ -37,6 +38,29 @@ func getEvents(hd hdate.HDate, il bool) []calEv {
 	events = append(events, parshaEvents(hd, il)...)
 	events = append(events, omerEvents(hd)...)
 	return events
+}
+
+// splitEvents sorts a date's events by where they are observed: everywhere,
+// in the Diaspora only, or in Israel only. An event is the same in both when
+// its description is.
+func splitEvents(hd hdate.HDate) (both, diasporaOnly, israelOnly []calEv) {
+	diaspora, israel := getEvents(hd, false), getEvents(hd, true)
+	contains := func(evs []calEv, ev calEv) bool {
+		return slices.ContainsFunc(evs, func(e calEv) bool { return e.Desc() == ev.Desc() })
+	}
+	for _, ev := range diaspora {
+		if contains(israel, ev) {
+			both = append(both, ev)
+		} else {
+			diasporaOnly = append(diasporaOnly, ev)
+		}
+	}
+	for _, ev := range israel {
+		if !contains(diaspora, ev) {
+			israelOnly = append(israelOnly, ev)
+		}
+	}
+	return both, diasporaOnly, israelOnly
 }
 
 // hasHolidayReading reports whether the date has a special (non-parsha) full

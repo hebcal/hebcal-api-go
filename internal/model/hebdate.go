@@ -42,7 +42,7 @@ func MakeGregDate(gy, gm, gd string) (GregDate, error) {
 	} else if yy > 9999 {
 		return GregDate{}, BadRequest("Gregorian year cannot be greater than 9999: %s", gy)
 	}
-	maxDay := greg.DaysIn(time.Month(mm), yy)
+	maxDay := DaysInGregMonth(yy, time.Month(mm))
 	if dd < 1 || dd > maxDay {
 		return GregDate{}, BadRequest("Gregorian day %d out of valid range for %d/%d", dd, mm, yy)
 	}

@@ -49,3 +49,22 @@ func TestProlepticConversions(t *testing.T) {
 		}
 	}
 }
+
+// TestDaysInGregMonth covers Februaries on which the Julian and the proleptic
+// Gregorian calendars disagree.
+func TestDaysInGregMonth(t *testing.T) {
+	for _, c := range []struct {
+		year  int
+		month time.Month
+		want  int
+	}{
+		{2024, time.February, 29}, {2100, time.February, 28}, {2000, time.February, 29},
+		{1700, time.February, 28}, {1600, time.February, 29}, {1752, time.September, 30},
+		{0, time.February, 29}, {-4, time.February, 29}, {-100, time.February, 28},
+		{99, time.December, 31}, {9999, time.December, 31},
+	} {
+		if got := DaysInGregMonth(c.year, c.month); got != c.want {
+			t.Errorf("DaysInGregMonth(%d, %s) = %d, want %d", c.year, c.month, got, c.want)
+		}
+	}
+}

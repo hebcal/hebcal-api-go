@@ -28,14 +28,6 @@ func htmlCSP(nonce string) string {
 		" base-uri 'none'"
 }
 
-// setHTMLSecurityHeaders sets the Content-Security-Policy for an HTML page
-// whose inline script carries nonce.
-func setHTMLSecurityHeaders(w http.ResponseWriter, nonce string) {
-	h := w.Header()
-	h.Set("Content-Security-Policy", htmlCSP(nonce))
-	h.Set("X-XSS-Protection", "0")
-}
-
 // fridgeShabbat implements GET /shabbat/fridge.cgi: a location's
 // candle-lighting times for a whole year, as a page made for printing or,
 // with cfg=csv, as a CSV download. Errors are plain text.
@@ -106,13 +98,13 @@ func (s *Server) fridgeShabbat(w http.ResponseWriter, r *http.Request) {
 		w.Write(cal.CSV())
 		return
 	}
-	nonce := fridge.NewNonce()
+	nonce := httpx.NewNonce()
 	body, err := cal.HTML(q, today, nonce)
 	if err != nil {
 		httpx.WritePlainError(w, model.Internal("%s", err.Error()))
 		return
 	}
-	setHTMLSecurityHeaders(w, nonce)
+	httpx.SetHTMLSecurity(w, htmlCSP(nonce))
 	h.Set("Content-Type", "text/html; charset=utf-8")
 	w.Write(body)
 }
