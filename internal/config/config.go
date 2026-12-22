@@ -78,7 +78,7 @@ type Config struct {
 	ZoneInfoDir string
 	// DocumentRoot is the directory static files are served from: the
 	// static calendars under /ical/ (each .ics and .csv with optional .br
-	// and .gz copies beside it) and, in time, other site files.
+	// and .gz copies beside it), and any file whose path no route claims.
 	DocumentRoot string
 	// INIFile is the site-wide hebcal-dot-com.ini, read for the
 	// hebcal.mysql.* keys only. Without it (or them) the saved Yahrzeit
@@ -129,7 +129,7 @@ func Load() *Config {
 	flag.StringVar(&cfg.ZoneInfoDir, "zoneinfo", envOr("ZONEINFO_DIR", DefaultZoneInfoDir),
 		"directory of vzic-generated VTIMEZONE files (for the iCalendar feeds)")
 	flag.StringVar(&cfg.DocumentRoot, "document-root", envOr("DOCUMENT_ROOT", DefaultDocumentRoot),
-		"directory static files are served from (the /ical/ calendars live in its ical/ subdirectory)")
+		"directory static files are served from, for any path no route claims (the /ical/ calendars live in its ical/ subdirectory)")
 	flag.StringVar(&cfg.INIFile, "ini", envOr("HEBCAL_INI", DefaultINIFile),
 		"site-wide hebcal-dot-com.ini holding the hebcal.mysql.* settings (for the saved Yahrzeit calendars)")
 	flag.IntVar(&cfg.DownloadMaxConcurrency, "download-max-concurrency",

@@ -7,8 +7,11 @@ and `handler.staticICal` serves them from the `ical/` subdirectory of
 `-document-root` (`DOCUMENT_ROOT`, default `/var/www/html`, hebcal-web's own
 `DOCUMENT_ROOT`). `staticICal` only validates the file name; the serving --
 precompressed copies, `Last-Modified`, the 304 -- is `serveStatic(w, r, rel,
-cacheControl)`, which takes any path under the document root, so another
-static file is a route that validates its path and calls it: `/favicon.ico`
+cacheControl)`, which takes any path under the document root. A path no
+route claims reaches it through `handler.fallback` and `handler.staticFile`,
+subdirectories included, with a 1-day Cache-Control, so publishing another
+file needs only copying it into the document root; a directory is a 404. A
+file that wants a different lifetime gets its own route: `/favicon.ico`
 (`handler.favicon`, a 30-day Cache-Control, not immutable)
 is `static/favicon.ico` in this repository, which `make install` copies to
 `/var/www/html/favicon.ico`. `gen-static-ical.sh`

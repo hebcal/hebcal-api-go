@@ -61,8 +61,9 @@ type Server struct {
 	// ICS renders the holiday calendars as iCalendar feeds, from the same
 	// /v4/ URLs.
 	ICS *ical.Service
-	// DocumentRoot is the directory static files are served from; /ical/
-	// maps to its ical/ subdirectory. Empty answers every static path 404.
+	// DocumentRoot is the directory static files are served from: any path no
+	// other route claims is looked up in it, and /ical/ maps to its ical/
+	// subdirectory. Empty answers every static path 404.
 	DocumentRoot string
 	// Zones supplies the VTIMEZONE definitions the iCalendar feeds embed. Nil
 	// serves the feeds without them.
@@ -198,7 +199,8 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("/etc/", mw.Serve(s.etcRss))
 	mux.HandleFunc("/favicon.ico", mw.Serve(s.favicon))
 	// Anything else beginning /hebcal -- /hebcal/v3/, /hebcal.ics, /hebcal1/
-	// -- is the calendar API too, as the website has always matched it.
+	// -- is the calendar API too, as the website has always matched it. Any
+	// other path is a file under DocumentRoot, or a 404.
 	mux.HandleFunc("/", mw.Serve(s.fallback))
 	return s.withBackend(forbidDotSegments(mux, mw.Serve(s.forbidden)))
 }
@@ -271,13 +273,14 @@ func (s *Server) robots(w http.ResponseWriter, r *http.Request) {
 }
 
 // fallback answers a path no other route claims: the calendar API for any
-// path beginning /hebcal, 404 for the rest.
+// path beginning /hebcal, and for the rest the file of that name under
+// DocumentRoot, or 404.
 func (s *Server) fallback(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(r.URL.Path, "/hebcal") {
 		s.hebcal(w, r)
 		return
 	}
-	s.notFound(w, r)
+	s.staticFile(w, r)
 }
 
 func (s *Server) notFound(w http.ResponseWriter, r *http.Request) {

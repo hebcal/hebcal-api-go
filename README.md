@@ -583,6 +583,17 @@ otherwise the file itself, compressed on the fly like any other response.
 cacheable for 7 days; a missing file is `404` with no caching. Only a plain
 file name is served: no subdirectories and no dot files.
 
+#### Other static files
+
+- `GET|HEAD /<path>` -- any path no route claims is the file of that name
+  under `-document-root`, subdirectories included
+
+Served the same way as the static calendars (precompressed copies,
+`Last-Modified`, `304`), but cacheable for one day. There are no directory
+listings or index files: a directory is `404`. A route always wins over a
+file, so nothing in the document root can replace `/robots.txt`, say, or
+anything beginning `/hebcal`.
+
 The files are written by **`hebcal-static-ical`**, which `gen-static-ical.sh`
 runs weekly (it also fetches the Chabad special-dates calendar from this
 service's own `/v3/` route):

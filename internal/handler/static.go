@@ -20,6 +20,7 @@ import (
 var staticTypes = map[string]string{
 	".ics": "text/calendar; charset=utf-8",
 	".csv": "text/csv; charset=utf-8",
+	".txt": "text/plain; charset=utf-8",
 }
 
 // staticICal serves the static calendars, DocumentRoot/ical/<name>, for 7
@@ -49,6 +50,20 @@ func (s *Server) favicon(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.serveStatic(w, r, "favicon.ico", faviconCacheControl)
+}
+
+// staticFile serves the file the request path names under DocumentRoot, in
+// any subdirectory, for one day. A directory is a 404: there are no listings
+// and no index files. Dot segments never get here (forbidDotSegments), and
+// serveStatic cannot leave DocumentRoot. A method other than GET or HEAD is a
+// 404 as well, since the path is no route of its own.
+func (s *Server) staticFile(w http.ResponseWriter, r *http.Request) {
+	rel := strings.TrimPrefix(r.URL.Path, "/")
+	if rel == "" || strings.HasSuffix(rel, "/") || (r.Method != http.MethodGet && r.Method != http.MethodHead) {
+		s.notFound(w, r)
+		return
+	}
+	s.serveStatic(w, r, rel, httpx.CacheControl1Day)
 }
 
 // plainFileName reports whether name is a single path element that is safe
