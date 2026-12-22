@@ -205,12 +205,6 @@ func TestLocales(t *testing.T) {
 func TestShabbatMevarchim(t *testing.T) {
 	_, srv := testServer(t)
 	_, body := get(t, srv, "/converter?cfg=json&gy=2022&gm=1&gd=1&g2h=1")
-	if !strings.Contains(body, `"Shabbat Mevarchim Chodesh Sh’vat"`) {
-		t.Errorf("expected Shabbat Mevarchim with smart apostrophe: %s", body)
-	}
-	if !strings.Contains(body, `"Molad Sh’vat`) {
-		t.Errorf("expected Molad event: %s", body)
-	}
 	if !strings.Contains(body, `"Parashat Vaera"`) {
 		t.Errorf("expected parsha: %s", body)
 	}

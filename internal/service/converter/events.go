@@ -21,19 +21,13 @@ func getEvents(hd hdate.HDate, il bool) []calEv {
 	if hd.Abs() < -479441 {
 		return nil
 	}
-	// Look up this day's holiday/Shabbat Mevarchim/Molad events from the
-	// memoized whole-year computation instead of recomputing the year per day.
-	evs := holidayEventsForYear(hd.Year(), il)[hd.Abs()]
+	evs := hebcal.HolidaysOnDate(hd, il)
 	events := make([]calEv, 0, 4)
 	for _, ev := range evs {
-		if hev, ok := ev.(event.HolidayEvent); ok {
-			if hev.Desc() == "Chanukah: 1 Candle" {
-				continue
-			}
-			events = append(events, holidayEv{hev})
-		} else {
-			events = append(events, genericEv{ev})
+		if ev.Desc() == "Chanukah: 1 Candle" || ev.Flags().HasAny(event.ShabbatMevarchim|event.YomKippurKatan) {
+			continue
 		}
+		events = append(events, holidayEv{ev})
 	}
 	events = append(events, parshaEvents(hd, il)...)
 	events = append(events, omerEvents(hd)...)
