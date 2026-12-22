@@ -13,7 +13,7 @@ ExecStart=/usr/local/bin/hebcal-api \
   -zips-db /var/www/zips.sqlite3 \
   -geonames-db /var/www/geonames.sqlite3 \
   -zoneinfo /var/www/zoneinfo \
-  -document-root /var/www/html \
+  -docroot /var/www/html \
   -ini /etc/hebcal-dot-com.ini \
   -download-max-concurrency 6
 # SIGUSR1 (or SIGHUP) reopens the access log after rotation and checks

@@ -4,7 +4,7 @@
 Kindness a Day -- a port of hebcal-web's `src/makeStaticCalendars.js`,
 `src/staticCalendars.js`, `src/staticCalendars.json` and `src/kindness.js` --
 and `handler.staticICal` serves them from the `ical/` subdirectory of
-`-document-root` (`DOCUMENT_ROOT`, default `/var/www/html`, hebcal-web's own
+`-docroot` (`DOCUMENT_ROOT`, default `/var/www/html`, hebcal-web's own
 `DOCUMENT_ROOT`). `staticICal` only validates the file name; the serving --
 precompressed copies, `Last-Modified`, the 304 -- is `serveStatic(w, r, rel,
 cacheControl)`, which takes any path under the document root. A path no

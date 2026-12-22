@@ -49,12 +49,12 @@ rewriting there rather than keeping a copy here.
 
 Compare the holiday `.ics` feeds with hebcal-web's. Run hebcal-web's download
 app (`cd ../hebcal-web && npm install && npm run dev:download`, port 8081), this
-service on :8082 with `-readings-socket` pointing at the stub, and the stub:
+service on :8082 with `-readings` pointing at the stub, and the stub:
 
 ```sh
 node tools/readings-stub.mjs /tmp/readings.sock &
 ./hebcal-api -port 8082 -zips-db ../hebcal-web/zips.sqlite3 \
-  -geonames-db ../hebcal-web/geonames.sqlite3 -readings-socket /tmp/readings.sock
+  -geonames-db ../hebcal-web/geonames.sqlite3 -readings /tmp/readings.sock
 tools/ics-sweep.sh tools/ics-cases.txt
 ```
 
@@ -142,7 +142,7 @@ python3 tools/hebcal-compare.py tools/hebcal-cases.txt
 
 It expects this service on 8082 with a readings-svc
 (`node ../readings-svc/index.js -s /tmp/readings.sock`, passed as
-`-readings-socket`) and `TZ=America/New_York node src/app-www.js` on 8080
+`-readings`) and `TZ=America/New_York node src/app-www.js` on 8080
 (`GO` and `NODE` override them; the zone is production's, and the RSS guids
 and expiry depend on it). Each body is parsed by format into a header and items, and
 items are compared as sets, since no format promises an order. A feed and a

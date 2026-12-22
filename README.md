@@ -225,7 +225,7 @@ cycle:
 
 hebcal-go has no leyning data, so the readings come from the
 [readings-svc](https://github.com/hebcal/readings-svc) sidecar's `/leyning`
-endpoint, over a unix domain socket set with `-readings-socket` or
+endpoint, over a unix domain socket set with `-readings` or
 `READINGS_SOCKET` (default `/run/hebcal/readings-svc.sock`). That service
 answers in @hebcal/rest-api's classic-API shape, so each reading is passed
 through into the response verbatim, key order and all, rather than being
@@ -451,14 +451,14 @@ Tanya Yomi — are fetched from the
 renders. Each learning row links to its source on Sefaria (or
 dafyomi.org).
 
-`-readings-socket` (or `READINGS_SOCKET`) is the same socket `/shabbat`
+`-readings` (or `READINGS_SOCKET`) is the same socket `/shabbat`
 uses for Torah readings; the two endpoints are served by one process.
 
 Neither failure mode serves a calendar quietly missing rows the reader
 asked for; both name the missing series in an `X-Unsupported-Series`
 header (which the access log records as `unsupported`):
 
-- **501** when `-readings-socket` is empty — this build cannot render
+- **501** when `-readings` is empty — this build cannot render
   those series and retrying will not help (unreachable in the default
   configuration).
 - **503**, with `Retry-After`, when a configured readings-svc does not
@@ -573,7 +573,7 @@ one-minute zmanim difference (see [docs/zmanim-feeds.md](docs/zmanim-feeds.md)).
 #### Static calendars
 
 - `GET|HEAD /ical/<name>.ics`, `/ical/<name>.csv` -- the files in the
-  `ical/` subdirectory of `-document-root` (default `/var/www/html`, or
+  `ical/` subdirectory of `-docroot` (default `/var/www/html`, or
   `DOCUMENT_ROOT`), the directory static files are served from
 
 When the client accepts brotli and `<name>.ics.br` exists, that copy is sent
@@ -587,7 +587,7 @@ file name is served: no subdirectories and no dot files.
 #### Other static files
 
 - `GET|HEAD /<path>` -- any path no route claims is the file of that name
-  under `-document-root`, subdirectories included
+  under `-docroot`, subdirectories included
 
 Served the same way as the static calendars (precompressed copies,
 `Last-Modified`, `304`), but cacheable for one day. There are no directory
@@ -600,7 +600,7 @@ runs weekly (it also fetches the Chabad special-dates calendar from this
 service's own `/v3/` route):
 
 ```bash
-hebcal-static-ical -dir ical -readings-socket /run/hebcal/readings-svc.sock
+hebcal-static-ical -dir ical -readings /run/hebcal/readings-svc.sock
 ```
 
 It writes every feed in `staticcal.Feeds` plus Kindness a Day, each as `.ics`
@@ -833,14 +833,14 @@ The tests that render a calendar use the embedded fonts, so they always run.
 ./hebcal-api -port 8082 -logfile /var/log/hebcal/api.log \
     -zips-db /var/lib/hebcal/zips.sqlite3 \
     -geonames-db /var/lib/hebcal/geonames.sqlite3 \
-    -readings-socket /run/hebcal/readings-svc.sock
+    -readings /run/hebcal/readings-svc.sock
 ```
 
 The port defaults to `8082` (or the `PORT` environment variable); the
 access log defaults to stdout (pass `-logfile <path>`). The geonames/zips
 database paths default to the working directory (see
 [Location databases](#location-databases)). `/shabbat` needs readings-svc
-listening on `-readings-socket` (or `READINGS_SOCKET`) for Torah readings,
+listening on `-readings` (or `READINGS_SOCKET`) for Torah readings,
 and the saved Yahrzeit
 calendars need MySQL settings in `-ini` (see [iCalendar feeds](#icalendar-feeds)).
 

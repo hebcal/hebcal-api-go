@@ -57,7 +57,7 @@ configuration, so it is keyed by first category and kept by hand.
 added here must be deployed there first; against an older sidecar the series
 renders without a single row and with no error.
 
-The fetch goes over the readings-svc unix domain socket (`-readings-socket`,
+The fetch goes over the readings-svc unix domain socket (`-readings`,
 default `/run/hebcal/readings-svc.sock`) -- see [readings-svc.md](readings-svc.md).
 
 The two failure modes are deliberately different codes, carried out of the

@@ -120,15 +120,15 @@ func Load() *Config {
 		"path to the geonames SQLite database (for the /zmanim API)")
 	flag.DurationVar(&cfg.GeonamesPoll, "geonames-poll", DefaultGeonamesPoll,
 		"how often to check the geonames database for replacement and reopen it (0 disables; SIGHUP also checks)")
-	flag.StringVar(&cfg.GeoIPSocket, "socket", geoip.DefaultSocket,
+	flag.StringVar(&cfg.GeoIPSocket, "geoip2", geoip.DefaultSocket,
 		"path to the GeoIP unix domain socket")
-	flag.StringVar(&cfg.ReadingsSocket, "readings-socket",
+	flag.StringVar(&cfg.ReadingsSocket, "readings",
 		envOr("READINGS_SOCKET", readings.DefaultSocket),
 		"path to the readings-svc unix domain socket (Torah readings for "+
 			"/shabbat and the daily-learning series with no Go schedule)")
 	flag.StringVar(&cfg.ZoneInfoDir, "zoneinfo", envOr("ZONEINFO_DIR", DefaultZoneInfoDir),
 		"directory of vzic-generated VTIMEZONE files (for the iCalendar feeds)")
-	flag.StringVar(&cfg.DocumentRoot, "document-root", envOr("DOCUMENT_ROOT", DefaultDocumentRoot),
+	flag.StringVar(&cfg.DocumentRoot, "docroot", envOr("DOCUMENT_ROOT", DefaultDocumentRoot),
 		"directory static files are served from, for any path no route claims (the /ical/ calendars live in its ical/ subdirectory)")
 	flag.StringVar(&cfg.INIFile, "ini", envOr("HEBCAL_INI", DefaultINIFile),
 		"site-wide hebcal-dot-com.ini holding the hebcal.mysql.* settings (for the saved Yahrzeit calendars)")

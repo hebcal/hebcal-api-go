@@ -5,7 +5,7 @@
 //
 // It runs hebcal-web's own makeTorahMemoText() over every holiday and weekly
 // portion in the range, which is what the sidecar's route does, and answers on
-// a unix socket (the -readings-socket flag of hebcal-api). Only /torahMemo is
+// a unix socket (the -readings flag of hebcal-api). Only /torahMemo is
 // served; anything else is a 404, as with an older sidecar.
 import http from 'node:http';
 import {rmSync} from 'node:fs';

@@ -14,8 +14,7 @@ import (
 )
 
 // getEvents returns the list of holidays and other calendar events occurring
-// on the given Hebrew date, leaning on hebcal.HebrewCalendar for holiday,
-// Shabbat Mevarchim, and Molad events.
+// on the given Hebrew date.
 func getEvents(hd hdate.HDate, il bool) []calEv {
 	// Matan Torah traditionally on 6 Sivan 2448
 	if hd.Abs() < -479441 {

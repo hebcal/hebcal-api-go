@@ -4,7 +4,7 @@ What this service cannot do in Go comes from
 [readings-svc](https://github.com/hebcal/readings-svc), a small Node.js process
 in a sibling checkout (`../readings-svc`) that wraps the mature `@hebcal`
 packages and answers HTTP **over a unix domain socket**
-(`-readings-socket`, default `/run/hebcal/readings-svc.sock`):
+(`-readings`, default `/run/hebcal/readings-svc.sock`):
 
 - `/leyning` — Torah readings, including triennial, for `/shabbat`;
 - `/learning` — the eight daily-learning series with no Go schedule, for the PDF

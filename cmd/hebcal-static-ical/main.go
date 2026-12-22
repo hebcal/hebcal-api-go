@@ -29,7 +29,7 @@ import (
 
 func main() {
 	dir := flag.String("dir", "ical", "directory to write the files into")
-	socket := flag.String("readings-socket", readings.DefaultSocket, "readings-svc unix domain socket")
+	socket := flag.String("readings", readings.DefaultSocket, "readings-svc unix domain socket")
 	noCompress := flag.Bool("nocompress", false, "skip writing the .br and .gz copies")
 	quiet := flag.Bool("quiet", false, "only report errors")
 	verbose := flag.Bool("verbose", false, "report each file written")
