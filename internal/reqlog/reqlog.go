@@ -42,7 +42,8 @@ func (c *Collector) Add(call Call) {
 
 // SetError records the error a 4xx/5xx response is rendering, so the access-log
 // middleware can emit its message under "msg" without re-parsing the response
-// body. The last writer wins, matching the response the client actually gets.
+// body. An MCP call that fails inside a 200 response records its error here too.
+// The last writer wins, matching the response the client actually gets.
 func (c *Collector) SetError(err error) {
 	if c == nil {
 		return
