@@ -6,11 +6,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"runtime/debug"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/andybalholm/brotli"
 	"github.com/klauspost/compress/zstd"
@@ -62,7 +64,7 @@ var routeGroups = []struct{ label, prefix string }{
 	{"yahrzeit", "/yahrzeit/yahrzeit.cgi"},
 	{"mcp", "/mcp"},
 	{"holiday-pdf", "/holidays"},
-	{"converter", "/converter"},
+	{"converter-html", "/converter"},
 	{"converter-csv", "/converter/csv"},
 	{"shabbat-json", "/shabbat"},
 	{"shabbat-fridge", "/shabbat/fridge.cgi"},
@@ -85,7 +87,9 @@ var routeGroups = []struct{ label, prefix string }{
 // API is "hebcal-api" whatever its format, and on any path beginning /hebcal
 // that no other group claims (/hebcal/v3/, /hebcal.ics), as it is served.
 // /shabbat's RSS feed (cfg=r) is "shabbat-rss", and its widgets (cfg=i, i2,
-// j and j2) "shabbat-widget", apart from its JSON.
+// j and j2) "shabbat-widget", apart from its JSON. /converter's JSON and XML
+// (cfg=json, cfg=xml) are "converter-api"; everything else there, a request
+// with an unknown cfg included, is "converter-html".
 func routeLabel(r *http.Request) string {
 	path := r.URL.Path
 	label, best := "other", 0
@@ -121,7 +125,21 @@ func routeLabel(r *http.Request) string {
 			return "shabbat-widget"
 		}
 	}
+	if label == "converter-html" {
+		switch converterCfg(r) {
+		case "json", "xml":
+			return "converter-api"
+		}
+	}
 	return label
+}
+
+// converterCfg reads cfg from a /converter request as its handler does: ';'
+// separates parameters as well as '&', and trailing whitespace is ignored.
+func converterCfg(r *http.Request) string {
+	// An error means some malformed pair was dropped; the rest still parse.
+	q, _ := url.ParseQuery(strings.ReplaceAll(r.URL.RawQuery, ";", "&"))
+	return strings.TrimRightFunc(q.Get("cfg"), unicode.IsSpace)
 }
 
 // bufWriter buffers the response so the middleware can compress it, set

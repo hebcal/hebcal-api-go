@@ -49,6 +49,10 @@ Things that are not obvious:
   download.hebcal.com the page is a 421, since its links and assets are www's.
 - **`;` separates parameters as `&` does** (`withAmpersands`), for old links.
 - **There is no 12/24-hour option**; the page shows no times.
+- **Route labels**, in the latency histogram: `converter-api` (`cfg=json`,
+  `cfg=xml`), `converter-csv` (`/converter/csv`) and `converter-html` for the
+  rest, which includes the redirect to today, an invalid `cfg`, the 421 and
+  `/converter/junk`.
 
 ## Known differences from hebcal-web
 
