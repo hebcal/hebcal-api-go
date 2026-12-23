@@ -25,8 +25,8 @@ github.com/hashicorp/golang-lru/v2 v2.0.7 h1:a+bsQ5rvGLjzHuww6tVxozPZFVghXaHOwFs
 github.com/hashicorp/golang-lru/v2 v2.0.7/go.mod h1:QeFd9opnmA6QUJc5vARoKUSoFhyfM2/ZepoAG6RGpeM=
 github.com/hebcal/gematriya v1.1.0 h1:9q7wZ4cn8NBwqo7elKjoub7nQAeKfcruAjzIvwVoZIE=
 github.com/hebcal/gematriya v1.1.0/go.mod h1:xG8MUUII65+8gN2ikSZx0DyOUa5P1tl+CPhmDdx5PZ0=
-github.com/hebcal/hebcal-go v0.81.1 h1:hyVBvlr90D/+zg7R8UF/oxzxj4ENuSTfEJBWnkknyDs=
-github.com/hebcal/hebcal-go v0.81.1/go.mod h1:XE/RSjLZGwPZwo7wge4jPncCkvtOzUpuT4WsOeVg/rE=
+github.com/hebcal/hebcal-go v0.82.0 h1:Uep1/RTm1AuoiIgTSqU8IAAW4mf11lxwnXp75LYnwX8=
+github.com/hebcal/hebcal-go v0.82.0/go.mod h1:XE/RSjLZGwPZwo7wge4jPncCkvtOzUpuT4WsOeVg/rE=
 github.com/hebcal/learning v0.8.0 h1:qLZpLbntOWG/Ja88iqG4PX7BQEjC+qW654m13R3j82c=
 github.com/hebcal/learning v0.8.0/go.mod h1:qVjs1f0AwgHBRJcsxF9nmz1xCDEvkvDmSfBvCAclD+U=
 github.com/hebcal/locales v1.2.1 h1:v7MufZVsA2BGYCKUZ2qXDI2+zSQTUxURVVIho3m43vc=
