@@ -13,9 +13,10 @@ import (
 	"github.com/hebcal/hebcal-api-go/pkg/lrucache"
 )
 
-// memoCacheSize is how many (Hebrew year, schedule) readings are kept: a
-// handful of years on each of the two schedules.
-const memoCacheSize = 32
+// memoCacheSize is how many (Hebrew year, schedule) readings are kept: 128
+// years on each of the two schedules. A miss has readings-svc build a whole
+// year.
+const memoCacheSize = 256
 
 type memoKey struct {
 	hyear int

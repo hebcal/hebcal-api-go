@@ -11,10 +11,11 @@ import (
 	"github.com/hebcal/hebcal-api-go/pkg/lrucache"
 )
 
-// cacheSize holds about two years of dates in both schedules, Israel and the
-// Diaspora. A /hebcal request for a whole year adds about 365 entries at once,
-// and a cache not much larger than that would keep little else.
-const cacheSize = 1500
+// cacheSize holds about 27 years of dates in both schedules, Israel and the
+// Diaspora, in about 6 MiB. A /hebcal request for a whole year adds about 365
+// entries at once; most name the current year, and nearly all the others one
+// within a couple of decades of it.
+const cacheSize = 20000
 
 // cacheKey identifies a cached day of readings.
 type cacheKey struct {

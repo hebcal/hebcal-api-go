@@ -135,6 +135,12 @@ On 2026-12-23 one host's log had 77,784 requests by `geonameid` and 7,811 by
 than 17 times, so there were at least 3,500 more. The 50 most popular ZIP codes
 were 59 % of the second.
 
+The same day, `leyning` at 1,500 entries and `torah-memo` at 32 were full
+within minutes of a restart and turned over about every 3 and 10 minutes, so
+they went to 20,000 and 256. Of the `/hebcal?cfg=json` requests that name a
+year, about four in five asked for the current one and most of the rest for
+2017-2045.
+
 ## Replaying production: `cmd/hebcal-replay`
 
 ```sh

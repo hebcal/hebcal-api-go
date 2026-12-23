@@ -233,7 +233,7 @@ reformatted here.
 
 Readings depend only on the date and on Israel vs. Diaspora — every city
 in Israel reads the same portion on a given day, as does every city in the
-Diaspora — so they are cached in a 1,500-entry LRU keyed by `(date, il)`,
+Diaspora — so they are cached in a 20,000-entry LRU keyed by `(date, il)`,
 which a week's worth of requests for any location shares. `/leyning` takes no
 locale at all: the readings are locale-invariant, and items are matched to
 hebcal-go's events by the untranslated event description, so they stay English
