@@ -149,7 +149,7 @@ func NewServer(rd *readings.Client) *mcpsdk.Server {
 	mcpsdk.AddTool(srv, readOnlyTool(
 		"shabbat-times",
 		"Shabbat times",
-		"Lists candle-lighting and Havdalah times for Shabbat and holidays at a latitude and longitude over a date range (geocode a city first). Returns a table of date, 24-hour local time, type, and the Shabbat portion or holiday each time belongs to. A Jerusalem time zone switches to the Israel holiday schedule. For the other times of a day, such as sunrise or the latest time for Shema, use zmanim.",
+		"Lists candle-lighting and Havdalah times for Shabbat and holidays at a latitude and longitude over a date range (geocode a city first). With no dates it covers the week starting today at the location. Returns the time zone and the start and end dates used, then a table of date, 24-hour local time, type, and the Shabbat portion or holiday each time belongs to. A Jerusalem time zone switches to the Israel holiday schedule. For the other times of a day, such as sunrise or the latest time for Shema, use zmanim.",
 	), guard("shabbat-times", t.shabbatTimes))
 
 	mcpsdk.AddTool(srv, readOnlyTool(

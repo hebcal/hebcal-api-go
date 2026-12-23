@@ -63,7 +63,8 @@ carries `name.he` and `summary`, so the chag branch emits `Name in Hebrew:`
 them. This is an intentional improvement, not a parity target.
 
 The seven ported tools' output strings (markdown tables / labelled lines) match
-hebcal-mcp's line for line, except the chag `torah-portion` lines above and
+hebcal-mcp's line for line, except the chag `torah-portion` lines above, the
+lines `shabbat-times` and `yahrzeit` add to say what they assumed (below), and
 two accepted divergences: the gematriya ב-prefix on "Date in Hebrew letters"
 (below), and a ~2-minute candle-lighting difference in `shabbat-times` for
 Jerusalem, the noaa-go vs @hebcal/core sunset divergence. Go tests in
@@ -134,6 +135,16 @@ requires both. A `yahrzeit` call that omits `afterSunset` gets a line after the
 table saying that a death before sunset was assumed, because the other answer
 moves the dates. They are plain `bool`, not `*bool`, which would make the
 schema a `["null","boolean"]` union; `hasArgument` tells omitted from false.
+
+**`shabbat-times` needs only a location**, where hebcal-mcp requires both
+dates. The start defaults to today in the location's zone and the end to seven
+days after the start (seven, so that a range starting on Shabbat holds all of
+the next one); `date` is accepted as another name for `startDate`, because
+clients send it. Three lines hebcal-mcp does not have come before the table on
+every call: `Time zone:`, `Start date:` and `End date:`, with a date the
+caller left out marked `(not specified; using …)`. They are there even when
+both dates are given, so that a looked-up zone and an empty table explain
+themselves. An end before the start is an `errorCard`.
 
 **Accepted divergence — the "Date in Hebrew letters" gematriya prefix.**
 hebcal-mcp uses `@hebcal/hdate`'s `renderGematriya()`, which writes the month

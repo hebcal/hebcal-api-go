@@ -40,7 +40,8 @@ func TestRecordErrors(t *testing.T) {
 	for _, tc := range []struct {
 		tool, args, label, want string
 	}{
-		{"shabbat-times", `{"latitude":32.08,"longitude":34.78}`, "shabbat-times", "missing properties"},
+		{"shabbat-times", `{"latitude":32.08}`, "shabbat-times", "missing properties"},
+		{"shabbat-times", `{"latitude":32.08,"longitude":34.78}`, "shabbat-times", ""},
 		{"jewish-holidays-year", `{"year":"2026"}`, "jewish-holidays-year", `want "integer"`},
 		{"zmanim", `{"latitude":31.7,"longitude":35.2,"startDate":"2026-12-25"}`, "zmanim", "unexpected additional properties"},
 		{"no-such-tool", `{}`, unknownTool, "unknown tool"},

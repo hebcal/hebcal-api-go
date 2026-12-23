@@ -17,6 +17,7 @@ import (
 	"github.com/hebcal/hebcal-go/event"
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/hebcal/hebcal-api-go/internal/model"
 	"github.com/hebcal/hebcal-api-go/internal/repository/readings/readingstest"
 	"github.com/hebcal/hebcal-api-go/internal/service/location"
 	zmansvc "github.com/hebcal/hebcal-api-go/internal/service/zmanim"
@@ -330,6 +331,54 @@ func TestShabbatTimesTimezoneLookup(t *testing.T) {
 	}))
 	if !strings.Contains(got, "| Candle lighting | Parashat Kedoshim |") {
 		t.Errorf("want the Israel schedule (Kedoshim) for Jerusalem:\n%s", got)
+	}
+}
+
+// The result always states the range it covers, and says which dates the
+// caller left out.
+func TestShabbatRange(t *testing.T) {
+	const (
+		today   = " (not specified; using today at this location)"
+		oneWeek = " (not specified; using one week after the start date)"
+	)
+	now := model.GregDate{Year: 2026, Month: time.December, Day: 26} // Saturday
+	for _, tc := range []struct {
+		in   shabbatTimesArgs
+		want string // the two lines, or the error
+	}{
+		{shabbatTimesArgs{}, "Start date: 2026-12-26 (Saturday)" + today + "\nEnd date: 2027-01-02 (Saturday)" + oneWeek},
+		{shabbatTimesArgs{Date: "2027-01-01"}, "Start date: 2027-01-01 (Friday)\nEnd date: 2027-01-08 (Friday)" + oneWeek},
+		{shabbatTimesArgs{StartDate: "2027-02-05", Date: "2027-01-01", EndDate: "2027-02-06"}, "Start date: 2027-02-05 (Friday)\nEnd date: 2027-02-06 (Saturday)"},
+		{shabbatTimesArgs{EndDate: "2027-01-31"}, "Start date: 2026-12-26 (Saturday)" + today + "\nEnd date: 2027-01-31 (Sunday)"},
+		{shabbatTimesArgs{EndDate: "2024-01-06"}, "End date 2024-01-06 is before start date 2026-12-26" + today},
+		{shabbatTimesArgs{StartDate: "garbage"}, "Error parsing start date: garbage"},
+		{shabbatTimesArgs{EndDate: "garbage"}, "Error parsing end date: garbage"},
+	} {
+		_, _, notes, err := shabbatRange(tc.in, now)
+		got := strings.Join(notes, "\n")
+		if err != nil {
+			got = err.Error()
+		}
+		if got != tc.want {
+			t.Errorf("%+v:\ngot  %s\nwant %s", tc.in, got, tc.want)
+		}
+	}
+}
+
+// With only a location, the times are for the week from today, in the zone
+// the coordinates fall in, and the result says all of that.
+func TestShabbatTimesNoDates(t *testing.T) {
+	before := todayAt("Pacific/Auckland")
+	got := tt{t}.text((&tools{}).shabbatTimes(context.Background(), nil, shabbatTimesArgs{
+		Latitude: -36.85, Longitude: 174.76,
+	}))
+	after := todayAt("Pacific/Auckland") // midnight may have passed
+	if !strings.HasPrefix(got, "Time zone: Pacific/Auckland\nStart date: "+before.String()) &&
+		!strings.HasPrefix(got, "Time zone: Pacific/Auckland\nStart date: "+after.String()) {
+		t.Errorf("want the zone and today's date first:\n%s", got)
+	}
+	if !strings.Contains(got, "| Candle lighting |") || !strings.Contains(got, "| Havdalah |") {
+		t.Errorf("a week holds one of each:\n%s", got)
 	}
 }
 
