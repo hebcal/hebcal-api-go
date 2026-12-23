@@ -651,7 +651,7 @@ cacheable for a day; only `GET` and `HEAD` are accepted (`405` otherwise).
   serves; returns 404 when the file is absent, so removing it takes the
   host out of load-balancer rotation.
 - `GET /metrics` — Prometheus metrics, including `http_requests_total`,
-  `cache_*` for the LRU caches and `readings_request_duration_seconds` for
+  `mcp_tool_errors_total`, `cache_*` for the LRU caches and `readings_request_duration_seconds` for
   calls to readings-svc; see
   [docs/load-testing.md](docs/load-testing.md#sizing-the-lru-caches).
 - `-pprof-addr 127.0.0.1:6060` starts `net/http/pprof` on a separate,

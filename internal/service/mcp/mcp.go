@@ -109,6 +109,7 @@ func NewServer(rd *readings.Client) *mcpsdk.Server {
 			},
 		},
 	)
+	srv.AddReceivingMiddleware(recordErrors)
 	mcpsdk.AddTool(srv, readOnlyTool(
 		"convert-gregorian-to-hebrew",
 		"Convert Gregorian date to Hebrew",
@@ -124,13 +125,13 @@ func NewServer(rd *readings.Client) *mcpsdk.Server {
 	mcpsdk.AddTool(srv, readOnlyTool(
 		"yahrzeit",
 		"Yahrzeit dates",
-		"Calculates the Yahrzeit, the annual anniversary on the Hebrew calendar of the day of death of a loved one, from the Gregorian date of death. Set afterSunset when the death occurred after sunset, since the Hebrew day begins at sunset. Returns a table of upcoming anniversaries (from two years ago through about twenty years ahead) with the anniversary number, the Gregorian date, and the Hebrew date. For a plain date conversion use convert-gregorian-to-hebrew.",
+		"Calculates the Yahrzeit, the annual anniversary on the Hebrew calendar of the day of death of a loved one, from the Gregorian date of death. Set afterSunset to true when the death occurred after sunset, since the Hebrew day begins at sunset; when omitted, a death before sunset is assumed and the result says so. Returns a table of upcoming anniversaries (from two years ago through about twenty years ahead) with the anniversary number, the Gregorian date, and the Hebrew date. For a plain date conversion use convert-gregorian-to-hebrew.",
 	), guard("yahrzeit", t.yahrzeit))
 
 	mcpsdk.AddTool(srv, readOnlyTool(
 		"torah-portion",
 		"Weekly Torah portion",
-		"Calculates the weekly Torah portion (parashat haShavua) read on the Shabbat on or after a given date. Israel and the Diaspora sometimes read different portions, so set il accordingly. Returns the portion name in English and Hebrew, the verses read, any special Shabbat, and the date it is read; in a holiday week it returns the holiday reading instead.",
+		"Calculates the weekly Torah portion (parashat haShavua) read on the Shabbat on or after a given date. Israel and the Diaspora sometimes read different portions, so set il to true for Israel; when omitted, the Diaspora schedule is used. Returns the portion name in English and Hebrew, the verses read, any special Shabbat, and the date it is read; in a holiday week it returns the holiday reading instead.",
 	), guard("torah-portion", t.torahPortion))
 
 	mcpsdk.AddTool(srv, readOnlyTool(

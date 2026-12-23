@@ -15,6 +15,7 @@ port is 1:1 — `McpServer`/`registerTool` → `mcp.NewServer` + generic
 | file | role |
 |---|---|
 | `internal/service/mcp/` | the eight tools; `Handler()` builds the `*mcpsdk.Server` and wraps it stateless. Package `mcp`; the SDK is aliased `mcpsdk` |
+| `internal/service/mcp/errors.go` | records failed calls in the access log and `mcp_tool_errors_total` |
 | `internal/handler/mcp.go` | mounts `s.MCP` at `/mcp` through the shared middleware (access log + metrics) |
 
 **Almost everything is computed in-process** with the same libraries the JSON
@@ -114,6 +115,25 @@ lat/long range error from `zmanim.NewLocation`, and an unknown time zone from
 or `auto` the zone comes from `location.TimezoneAt` (tzf), as on the HTTP
 routes, instead of loading `""` as UTC; a looked-up `Asia/Jerusalem` turns on
 the Israel schedule, as a given one does. hebcal-mcp requires `tzid`.
+
+**A failed call is usually an HTTP 200.** The SDK validates arguments against
+the tool's schema before our handler runs, and answers a missing, mistyped or
+unexpected argument with a tool result carrying `isError: true`; an unknown
+tool is a JSON-RPC error, also in a 200 before protocol 2026-07-28. So the
+status says nothing about the error rate Anthropic's directory reports.
+`recordErrors` (`errors.go`), SDK receiving middleware, puts the error text in
+the access log's `msg` and counts it in `mcp_tool_errors_total{tool}` (a name
+that is not a tool is `unknown`). To list them:
+`grep '"url":"/mcp"' api.log | jq -c 'select(.status==200 and .msg) | {msg, ua, postBody}'`.
+An `errorCard` is not an MCP error and is not recorded. In December 2026 every
+`Claude-User` failure was a missing or unexpected argument: calls with `{}`,
+`shabbat-times` without its dates, `zmanim` with a date range.
+
+**`il` and `afterSunset` are optional and default to false**, where hebcal-mcp
+requires both. A `yahrzeit` call that omits `afterSunset` gets a line after the
+table saying that a death before sunset was assumed, because the other answer
+moves the dates. They are plain `bool`, not `*bool`, which would make the
+schema a `["null","boolean"]` union; `hasArgument` tells omitted from false.
 
 **Accepted divergence — the "Date in Hebrew letters" gematriya prefix.**
 hebcal-mcp uses `@hebcal/hdate`'s `renderGematriya()`, which writes the month

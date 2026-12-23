@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"strconv"
@@ -95,15 +96,40 @@ func (t *tools) convertHebrewToGregorian(_ context.Context, _ *mcpsdk.CallToolRe
 
 type yahrzeitArgs struct {
 	Date        string `json:"date" jsonschema:"Gregorian date of death (in yyyy-MM-dd format)"`
-	AfterSunset bool   `json:"afterSunset" jsonschema:"True if the death occurred after sunset (the Hebrew date is then the next day)"`
+	AfterSunset bool   `json:"afterSunset,omitempty" jsonschema:"True if the death occurred after sunset (the Hebrew date is then the next day); omit or false for before sunset"`
 }
 
-func (t *tools) yahrzeit(_ context.Context, _ *mcpsdk.CallToolRequest, in yahrzeitArgs) (*mcpsdk.CallToolResult, any, error) {
+// beforeSunsetNote follows the table when the caller did not say whether the
+// death was after sunset, since the answer moves every date by a day.
+const beforeSunsetNote = "Assumes the death occurred before sunset. If it occurred after sunset, " +
+	"call again with afterSunset set to true; the dates will differ."
+
+func (t *tools) yahrzeit(_ context.Context, req *mcpsdk.CallToolRequest, in yahrzeitArgs) (*mcpsdk.CallToolResult, any, error) {
 	hd, ok := parseISODate(in.Date)
 	if !ok {
 		return errorCard("Error parsing date: " + in.Date), nil, nil
 	}
-	return textResult(strings.Join(doYahrzeit(hd, in.AfterSunset), "\n")), nil, nil
+	out := doYahrzeit(hd, in.AfterSunset)
+	if !hasArgument(req, "afterSunset") {
+		out = append(out, "", beforeSunsetNote)
+	}
+	return textResult(strings.Join(out, "\n")), nil, nil
+}
+
+// hasArgument reports whether the call supplied the named argument. An
+// optional boolean is a plain bool, not a pointer, so that its schema stays
+// {"type":"boolean"} rather than a null union some clients cannot read; the
+// raw arguments are what tell an omitted one from false.
+func hasArgument(req *mcpsdk.CallToolRequest, name string) bool {
+	if req == nil || req.Params == nil {
+		return false
+	}
+	var args map[string]json.RawMessage
+	if json.Unmarshal(req.Params.Arguments, &args) != nil {
+		return false
+	}
+	_, ok := args[name]
+	return ok
 }
 
 // doYahrzeit builds the yahrzeit markdown table for the anniversaries of
@@ -141,7 +167,7 @@ func hebDayMonthEn(hd hdate.HDate) string {
 
 type torahPortionArgs struct {
 	Date string `json:"date" jsonschema:"Gregorian date in yyyy-MM-dd format"`
-	IL   bool   `json:"il" jsonschema:"True for the Israel reading schedule, false for the Diaspora"`
+	IL   bool   `json:"il,omitempty" jsonschema:"True for the Israel reading schedule; omit or false for the Diaspora"`
 }
 
 func (t *tools) torahPortion(ctx context.Context, _ *mcpsdk.CallToolRequest, in torahPortionArgs) (*mcpsdk.CallToolResult, any, error) {

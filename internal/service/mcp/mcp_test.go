@@ -141,7 +141,11 @@ func TestGuardRecoversPanic(t *testing.T) {
 
 func TestYahrzeit(t *testing.T) {
 	tl := &tools{}
-	got := tt{t}.text(tl.yahrzeit(context.Background(), nil,
+	// Says afterSunset outright, so the result is the table alone.
+	req := &mcpsdk.CallToolRequest{Params: &mcpsdk.CallToolParamsRaw{
+		Arguments: json.RawMessage(`{"date":"","afterSunset":false}`),
+	}}
+	got := tt{t}.text(tl.yahrzeit(context.Background(), req,
 		yahrzeitArgs{Date: "2020-03-15", AfterSunset: false}))
 	rows := strings.Split(got, "\n")
 	if len(rows) < 3 {
