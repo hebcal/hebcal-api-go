@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus"
+
 	"github.com/hebcal/hebcal-api-go/internal/model"
 	"github.com/hebcal/hebcal-api-go/internal/repository/readings"
 	"github.com/hebcal/hebcal-api-go/internal/repository/readings/readingstest"
@@ -79,6 +81,51 @@ func TestLeyningCachesEveryDayInTheSpan(t *testing.T) {
 	}
 	if n := calls.Load(); n != 2 {
 		t.Errorf("Israel made %d total requests, want 2 (a separate cache entry)", n)
+	}
+}
+
+// Every request to the sidecar is timed, a refused one as an error.
+func TestRequestsAreTimed(t *testing.T) {
+	count := func(result string) uint64 {
+		mfs, err := prometheus.DefaultGatherer.Gather()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, mf := range mfs {
+			if mf.GetName() != "readings_request_duration_seconds" {
+				continue
+			}
+			for _, m := range mf.GetMetric() {
+				labels := map[string]string{}
+				for _, l := range m.GetLabel() {
+					labels[l.GetName()] = l.GetValue()
+				}
+				if labels["path"] == "/leyning" && labels["result"] == result {
+					return m.GetHistogram().GetSampleCount()
+				}
+			}
+		}
+		return 0
+	}
+	status := http.StatusOK
+	c := readingstest.Serve(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(status)
+		w.Write([]byte(`{"items":[]}`))
+	}))
+	okBefore, errBefore := count("ok"), count("error")
+	day := model.GregDate{Year: 2026, Month: 8, Day: 8}
+	if _, err := c.Leyning(t.Context(), day, day, false); err != nil {
+		t.Fatal(err)
+	}
+	status = http.StatusInternalServerError
+	if _, err := c.Leyning(t.Context(), day, day, true); err == nil {
+		t.Fatal("want an error for a 500")
+	}
+	if got := count("ok") - okBefore; got != 1 {
+		t.Errorf("%d ok requests timed, want 1", got)
+	}
+	if got := count("error") - errBefore; got != 1 {
+		t.Errorf("%d failed requests timed, want 1", got)
 	}
 }
 

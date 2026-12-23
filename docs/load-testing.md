@@ -103,6 +103,38 @@ curl -so trace.out 'http://127.0.0.1:6060/debug/pprof/trace?seconds=5' && go too
 A CPU profile taken during a burst answers "where does the time go under
 load"; a goroutine dump answers "what is everyone waiting for".
 
+## Sizing the LRU caches
+
+`pkg/lrucache` counts what each cache does, under the label `cache`:
+`geoname` and `zip` (`pkg/geodb`), `leyning` (`readings`) and `torah-memo`
+(`ical`). hebcal-go's own holiday cache is not among them.
+
+```promql
+# hit rate
+sum by (cache) (rate(cache_lookups_total{result="hit"}[1h])) / sum by (cache) (rate(cache_lookups_total[1h]))
+# evictions a second, and how full each cache is
+sum by (cache) (rate(cache_evictions_total[1h]))
+cache_entries / cache_capacity
+# mean cost of a readings-svc miss, by path
+sum by (path) (rate(readings_request_duration_seconds_sum[1h])) / sum by (path) (rate(readings_request_duration_seconds_count[1h]))
+```
+
+A cache that evicts nothing is big enough, whatever its hit rate: its misses
+are first requests, which no size avoids. One that evicts steadily with a poor
+hit rate may gain from more room. Judge it after a day, since every restart
+empties the caches (and the 10-minute geonames check empties `geoname` when
+the file was replaced).
+
+Lookups are not requests: `leyning` is asked once per day of the range, seven
+times for a week, and requests that share one fetch each count their own
+misses.
+
+On 2026-12-23 one host's log had 77,784 requests by `geonameid` and 7,811 by
+`zip` (a `/v4/` URL encodes its location, so those are in neither count). The
+100 most popular geonameids were 23 % of the first; no other id appeared more
+than 17 times, so there were at least 3,500 more. The 50 most popular ZIP codes
+were 59 % of the second.
+
 ## Replaying production: `cmd/hebcal-replay`
 
 ```sh

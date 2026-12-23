@@ -5,15 +5,16 @@ import (
 	"encoding/json"
 	"net/url"
 
-	lru "github.com/hashicorp/golang-lru/v2"
 	"golang.org/x/sync/singleflight"
 
 	"github.com/hebcal/hebcal-api-go/internal/model"
+	"github.com/hebcal/hebcal-api-go/pkg/lrucache"
 )
 
-// cacheSize holds roughly a year of dates for both Israel and the Diaspora, so
-// the working set of "this week" and "next week" always fits.
-const cacheSize = 400
+// cacheSize holds about two years of dates in both schedules, Israel and the
+// Diaspora. A /hebcal request for a whole year adds about 365 entries at once,
+// and a cache not much larger than that would keep little else.
+const cacheSize = 1500
 
 // cacheKey identifies a cached day of readings.
 type cacheKey struct {
@@ -26,17 +27,12 @@ type cacheKey struct {
 // as does every city in the Diaspora. A week's worth of dates is therefore
 // shared by all the requests for that week, whatever the location.
 type leyningCache struct {
-	lru   *lru.Cache[cacheKey, []Item]
+	lru   *lrucache.Cache[cacheKey, []Item]
 	group singleflight.Group
 }
 
 func newLeyningCache() *leyningCache {
-	// lru.New only errors on a non-positive size, a programmer error here.
-	c, err := lru.New[cacheKey, []Item](cacheSize)
-	if err != nil {
-		panic(err)
-	}
-	return &leyningCache{lru: c}
+	return &leyningCache{lru: lrucache.New[cacheKey, []Item]("leyning", cacheSize)}
 }
 
 // Leyning returns the readings for every Gregorian date in [start, end], keyed

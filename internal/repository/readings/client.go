@@ -26,6 +26,9 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promauto"
+
 	"github.com/hebcal/hebcal-api-go/internal/reqlog"
 )
 
@@ -40,6 +43,15 @@ const requestTimeout = 10 * time.Second
 // leyningTimeout is the tighter bound for /leyning, which serves one week of a
 // user-facing API request and must not hold it open.
 const leyningTimeout = 3 * time.Second
+
+// requestDuration times each request to the sidecar, body included. path is
+// one of the endpoints this package calls, never the query. A request that got
+// no complete 200 response, a timeout included, is an "error".
+var requestDuration = promauto.NewHistogramVec(prometheus.HistogramOpts{
+	Name:    "readings_request_duration_seconds",
+	Help:    "Latency of requests to readings-svc in seconds, by path and result (ok or error)",
+	Buckets: []float64{0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10},
+}, []string{"path", "result"})
 
 // ErrNoSocket reports that no socket path was configured.
 var ErrNoSocket = errors.New("readings: no service socket configured")
@@ -134,6 +146,10 @@ func (c *Client) fetch(ctx context.Context, path string, q url.Values) ([]byte, 
 		return nil, err
 	}
 	start := time.Now()
+	result := "error"
+	defer func() {
+		requestDuration.WithLabelValues(path, result).Observe(time.Since(start).Seconds())
+	}()
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("readings: %s: %w", path, err)
@@ -157,6 +173,7 @@ func (c *Client) fetch(ctx context.Context, path string, q url.Values) ([]byte, 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("readings: %s returned %s", path, resp.Status)
 	}
+	result = "ok"
 	return data, nil
 }
 

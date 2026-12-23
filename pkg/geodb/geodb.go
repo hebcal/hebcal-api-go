@@ -20,12 +20,12 @@ import (
 	"time"
 	"unicode"
 
-	lru "github.com/hashicorp/golang-lru/v2"
 	_ "github.com/mattn/go-sqlite3"
 	"golang.org/x/text/runes"
 	"golang.org/x/text/transform"
 	"golang.org/x/text/unicode/norm"
 
+	"github.com/hebcal/hebcal-api-go/pkg/lrucache"
 	"github.com/hebcal/hebcal-go/zmanim"
 )
 
@@ -43,8 +43,16 @@ TimeZone, DayLightSaving, Population
 FROM ZIPCodes_Primary WHERE ZipCode = ?`
 )
 
+// Sizes of the location caches. An entry takes about half a KiB. Requests by
+// geonameid have a very long tail: in a day's log the 100 most popular places
+// were under a quarter of them, and the rest named thousands of others.
+const (
+	geonameCacheSize = 10000
+	zipCacheSize     = 300
+)
+
 // DB wraps the geonames and zips SQLite databases with prepared statements
-// and small LRU caches.
+// and LRU caches.
 //
 // The geonames database can be replaced while the server runs (see
 // ReloadGeonames): everything read from it -- the handle, its statements, its
@@ -60,7 +68,7 @@ type DB struct {
 	zipStmt         *sql.Stmt
 	zipCompStmt     *sql.Stmt // ZIP prefix autocomplete
 	zipFulltextStmt *sql.Stmt // ZIP city full-text autocomplete (FTS5)
-	zipCache        *lru.Cache[string, *Location]
+	zipCache        *lrucache.Cache[string, *Location]
 }
 
 // geonames is one opened generation of geonames.sqlite3.
@@ -70,7 +78,7 @@ type geonames struct {
 	compStmt     *sql.Stmt // geoname full-text autocomplete (FTS5)
 	legacyStmt   *sql.Stmt // legacy city key -> geonameid
 	nearestStmt  *sql.Stmt // geoname_rtree nearest places; nil without the table
-	cache        *lru.Cache[int, *Location]
+	cache        *lrucache.Cache[int, *Location]
 	countryNames map[string]string // ISO country code -> full country name
 	info         os.FileInfo       // the file as it was when opened
 }
@@ -106,7 +114,7 @@ func New(zipsPath, geonamesPath string) (*DB, error) {
 		db.Close()
 		return nil, fmt.Errorf("preparing zip full-text autocomplete query: %w", err)
 	}
-	db.zipCache, _ = lru.New[string, *Location](150)
+	db.zipCache = lrucache.New[string, *Location]("zip", zipCacheSize)
 	return db, nil
 }
 
@@ -140,7 +148,7 @@ func openGeonames(path string) (*geonames, error) {
 	if stmt, err := sdb.Prepare(nearestSQL); err == nil {
 		g.nearestStmt = stmt
 	}
-	g.cache, _ = lru.New[int, *Location](750)
+	g.cache = lrucache.New[int, *Location]("geoname", geonameCacheSize)
 	if err := g.loadCountryNames(); err != nil {
 		g.close()
 		return nil, err

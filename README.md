@@ -233,7 +233,7 @@ reformatted here.
 
 Readings depend only on the date and on Israel vs. Diaspora — every city
 in Israel reads the same portion on a given day, as does every city in the
-Diaspora — so they are cached in a 400-entry LRU keyed by `(date, il)`,
+Diaspora — so they are cached in a 1,500-entry LRU keyed by `(date, il)`,
 which a week's worth of requests for any location shares. `/leyning` takes no
 locale at all: the readings are locale-invariant, and items are matched to
 hebcal-go's events by the untranslated event description, so they stay English
@@ -650,7 +650,10 @@ cacheable for a day; only `GET` and `HEAD` are accepted (`405` otherwise).
   (override with `-pingfile`) as `text/plain`, the same file hebcal-web
   serves; returns 404 when the file is absent, so removing it takes the
   host out of load-balancer rotation.
-- `GET /metrics` — Prometheus metrics, including `http_requests_total`.
+- `GET /metrics` — Prometheus metrics, including `http_requests_total`,
+  `cache_*` for the LRU caches and `readings_request_duration_seconds` for
+  calls to readings-svc; see
+  [docs/load-testing.md](docs/load-testing.md#sizing-the-lru-caches).
 - `-pprof-addr 127.0.0.1:6060` starts `net/http/pprof` on a separate,
   loopback-only listener (off by default); see
   [docs/load-testing.md](docs/load-testing.md).
@@ -775,6 +778,7 @@ internal/
                          the asset names and critical CSS of its pages
 pkg/
   geodb/                 SQLite geonames/zips reader and geographic typeahead
+  lrucache/              LRU cache with Prometheus hit/miss/eviction counters
   geoip/                 client for the geoip2 unix-socket lookup service
   downloadpb/            the Download protobuf a /v4/ URL carries, shared
                          with hebcal-web
@@ -785,8 +789,8 @@ tools/                   porting tools: PDF comparison, width measurement,
 ```
 
 `pkg/geodb`, `pkg/geoip` and `pkg/downloadpb` depend only on their own
-third-party libraries,
-never on `internal`, so either can be reused by another program or split out
+third-party libraries
+(`geodb` also on `pkg/lrucache`), never on `internal`, so either can be reused by another program or split out
 into its own module without untangling anything first. `geodb` carries the
 US state-name table and reads the legacy `city=` names from the geonames
 database's `legacy_city` table, so it needs no data files beyond the two

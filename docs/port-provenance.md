@@ -520,7 +520,7 @@ serialization of an `@hebcal/core` `Location` + `@hebcal/geo-sqlite`
 
 ## `pkg/geodb/` — `@hebcal/geo-sqlite` `GeoDb`
 
-`package` / `DB` ← the `GeoDb` class + its `QuickLRU` cache sizes.
+`package` / `DB` ← the `GeoDb` class (the LRU sizes are this service's own).
 `LookupGeoname`'s `293396`→`293397` ← `@hebcal/geo-sqlite`'s legacy alias fixup.
 ZIP `Location` carrying no `asciiname` ← hebcal-web's ZIP `Location`.
 `geonameCityDescr` ← `GeoDb.geonameCityDescr`. `foldAccents` ←

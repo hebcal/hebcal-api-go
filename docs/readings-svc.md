@@ -26,7 +26,7 @@ is exactly the object the `/shabbat` response wants, and it is passed through
 as `json.RawMessage` with its key order intact; a learning item's `category`
 names its series.
 
-Three things about the client are load-bearing:
+Four things about the client are load-bearing:
 
 - **`/leyning` takes no locale at all**, the same choice `holidayPdf.js`
   makes and for the same reason. Readings are locale-invariant -- book names,
@@ -47,7 +47,12 @@ Three things about the client are load-bearing:
 - **The LRU is keyed by `(date, il)` and nothing else.** Every city in Israel
   reads the same portion on a given day, as does every city in the Diaspora, so
   a week's worth of dates is shared by all the requests for that week whatever
-  the location. `singleflight` collapses the concurrent misses.
+  the location. `singleflight` collapses the concurrent misses. A year-long
+  `/hebcal?cfg=json` adds about 365 entries at once, and a cache not much
+  larger than that would keep little else.
+- **Every request is timed** in `readings_request_duration_seconds`, by path
+  and result. That is the cost of a cache miss, which a CPU profile does not
+  show: the time is spent waiting on the socket.
 - **A macOS socket path must stay under ~104 bytes.** `sun_path` is that long,
   and `t.TempDir()` returns a `/var/folders/...` path that overflows it, so
   `internal/repository/readings/readingstest` anchors its socket under `/tmp`

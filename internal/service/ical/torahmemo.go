@@ -6,11 +6,11 @@ import (
 	"sort"
 	"time"
 
-	lru "github.com/hashicorp/golang-lru/v2"
 	"github.com/hebcal/hebcal-go/event"
 	"github.com/hebcal/hebcal-go/hdate"
 
 	"github.com/hebcal/hebcal-api-go/internal/model"
+	"github.com/hebcal/hebcal-api-go/pkg/lrucache"
 )
 
 // memoCacheSize is how many (Hebrew year, schedule) readings are kept: a
@@ -68,8 +68,7 @@ func (s *Service) TorahMemos(ctx context.Context, events []event.CalEvent, il bo
 // yearMemos is one Hebrew year's readings, from the cache or readings-svc.
 func (s *Service) yearMemos(ctx context.Context, hyear int, il bool) (TorahMemos, error) {
 	s.cacheOnce.Do(func() {
-		// New only fails for a size below one.
-		s.cache, _ = lru.New[memoKey, TorahMemos](memoCacheSize)
+		s.cache = lrucache.New[memoKey, TorahMemos]("torah-memo", memoCacheSize)
 	})
 	key := memoKey{hyear, il}
 	if m, ok := s.cache.Get(key); ok {

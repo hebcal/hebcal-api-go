@@ -8,7 +8,6 @@ import (
 	"sync"
 	"time"
 
-	lru "github.com/hashicorp/golang-lru/v2"
 	"github.com/hebcal/hebcal-go/event"
 	"github.com/hebcal/hebcal-go/greg"
 	"github.com/hebcal/hebcal-go/hdate"
@@ -21,6 +20,7 @@ import (
 	"github.com/hebcal/hebcal-api-go/internal/service/download"
 	"github.com/hebcal/hebcal-api-go/pkg/geodb"
 	"github.com/hebcal/hebcal-api-go/pkg/icalendar"
+	"github.com/hebcal/hebcal-api-go/pkg/lrucache"
 )
 
 // MaxSubscriptionEvents is the longest a subscription may be. Calendar
@@ -74,7 +74,7 @@ type Service struct {
 	Clock func() time.Time
 
 	cacheOnce sync.Once
-	cache     *lru.Cache[memoKey, TorahMemos]
+	cache     *lrucache.Cache[memoKey, TorahMemos]
 	flight    singleflight.Group
 }
 
