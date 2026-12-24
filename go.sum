@@ -31,8 +31,8 @@ github.com/hebcal/learning v0.8.0 h1:qLZpLbntOWG/Ja88iqG4PX7BQEjC+qW654m13R3j82c
 github.com/hebcal/learning v0.8.0/go.mod h1:qVjs1f0AwgHBRJcsxF9nmz1xCDEvkvDmSfBvCAclD+U=
 github.com/hebcal/leyning v0.9.0 h1:/zFcSoJ/4qSCVdk4MhLhx5N/gGCszfSZC1nzG8rwJEA=
 github.com/hebcal/leyning v0.9.0/go.mod h1:oLgS6QHXmKKTlQUYKyrupAvsbeE8TDdYNwtIibiRsPg=
-github.com/hebcal/locales v1.2.1 h1:v7MufZVsA2BGYCKUZ2qXDI2+zSQTUxURVVIho3m43vc=
-github.com/hebcal/locales v1.2.1/go.mod h1:KzagA5BjUI9Eh8BxLMmt0J91ByjeeswM54abysBdxXI=
+github.com/hebcal/locales v1.2.2 h1:VgN4VxmoasNQH9PaeO22QpBJask9Qb4n8goO8yueveI=
+github.com/hebcal/locales v1.2.2/go.mod h1:KzagA5BjUI9Eh8BxLMmt0J91ByjeeswM54abysBdxXI=
 github.com/hebcal/noaa-go v1.0.0 h1:cBWBBUtYkHiPptKjZTJ9LooUxmhn/++35j+HWd7TQv4=
 github.com/hebcal/noaa-go v1.0.0/go.mod h1:Q6VV/PXu+gYXaVtcv9Q61hD7W7DswAunPfY4uHi5f6M=
 github.com/klauspost/compress v1.21.0 h1:sGk6j2IOVftytfzKQhHFlCqk29knNsn5S4tp4k0vNGw=
