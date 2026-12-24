@@ -8,82 +8,15 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
-	"sync/atomic"
 	"testing"
-	"time"
 
-	"github.com/hebcal/hebcal-api-go/internal/httpx"
-	"github.com/hebcal/hebcal-api-go/internal/repository/readings/readingstest"
+	"github.com/hebcal/hebcal-api-go/internal/repository/readings"
 	"github.com/hebcal/hebcal-api-go/pkg/geodb"
 )
 
-// stubLeyning stands in for readings-svc's /leyning endpoint, answering from
-// testdata/leyning/readings.json, which holds one day of classic-API items per
-// "YYYY-MM-DD|<0 or 1 for Israel>" key, captured from the sidecar itself.
-type stubLeyning struct {
-	days     map[string][]json.RawMessage
-	requests atomic.Int32
-	status   int // when non-zero, every request fails with this status
-}
-
-func newStubLeyning(t *testing.T) *stubLeyning {
-	t.Helper()
-	raw, err := os.ReadFile("testdata/leyning/readings.json")
-	if err != nil {
-		t.Fatalf("readings.json: %v", err)
-	}
-	stub := &stubLeyning{}
-	if err := json.Unmarshal(raw, &stub.days); err != nil {
-		t.Fatalf("readings.json: %v", err)
-	}
-	return stub
-}
-
-func (stub *stubLeyning) handler(t *testing.T) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		stub.requests.Add(1)
-		if stub.status != 0 {
-			http.Error(w, "nope", stub.status)
-			return
-		}
-		if r.URL.Path != "/leyning" {
-			t.Errorf("readings-svc called on %s, want /leyning", r.URL.Path)
-		}
-		q := r.URL.Query()
-		il := "0"
-		if q.Get("i") == "on" {
-			il = "1"
-		}
-		// /leyning is English-only by design: items are matched to hebcal-go's
-		// events by the untranslated event description, and the readings
-		// themselves are locale-invariant. The sidecar ignores lg outright, so
-		// sending one would only be misleading.
-		if q.Get("lg") != "" {
-			t.Errorf("/leyning called with lg=%q; readings must stay English", q.Get("lg"))
-		}
-		start, err1 := time.Parse("2006-01-02", q.Get("start"))
-		end, err2 := time.Parse("2006-01-02", q.Get("end"))
-		if err1 != nil || err2 != nil {
-			http.Error(w, "bad range", http.StatusBadRequest)
-			return
-		}
-		items := []json.RawMessage{}
-		for d := start; !d.After(end); d = d.AddDate(0, 0, 1) {
-			date := d.Format("2006-01-02")
-			day, ok := stub.days[date+"|"+il]
-			if !ok {
-				t.Errorf("no captured readings for %s|%s (add it to readings.json)", date, il)
-			}
-			items = append(items, day...)
-		}
-		w.Header().Set("Content-Type", httpx.ContentTypeJSON)
-		json.NewEncoder(w).Encode(map[string]any{"items": items})
-	})
-}
-
-// testServerWithLeyning is testServerWithDB plus a stub readings-svc, served
-// over a unix domain socket so the real transport is exercised.
-func testServerWithLeyning(t *testing.T) (*httptest.Server, *stubLeyning) {
+// apiServer is a server with the test location database and no readings-svc:
+// nothing about a Torah reading may depend on the sidecar.
+func apiServer(t *testing.T) *httptest.Server {
 	t.Helper()
 	app, _ := testServer(t)
 	db, err := geodb.New("testdata/zips.sqlite3", "testdata/geonames.sqlite3")
@@ -92,11 +25,10 @@ func testServerWithLeyning(t *testing.T) (*httptest.Server, *stubLeyning) {
 	}
 	t.Cleanup(func() { db.Close() })
 	app.DB = db
-	stub := newStubLeyning(t)
-	app.Readings = readingstest.Serve(t, stub.handler(t))
+	app.Readings = readings.New("")
 	srv := httptest.NewServer(app.Routes())
 	t.Cleanup(srv.Close)
-	return srv, stub
+	return srv
 }
 
 // itemKey identifies an item across the two implementations.
@@ -181,7 +113,7 @@ var leyningGoldens = []struct {
 }
 
 func TestShabbatLeyningMatchesHebcalWeb(t *testing.T) {
-	srv, _ := testServerWithLeyning(t)
+	srv := apiServer(t)
 	for _, tc := range leyningGoldens {
 		t.Run(tc.name, func(t *testing.T) {
 			golden, err := os.ReadFile("testdata/leyning/" + tc.name + ".json")
@@ -216,11 +148,11 @@ func TestShabbatLeyningMatchesHebcalWeb(t *testing.T) {
 	}
 }
 
-// TestShabbatLeyningOff verifies that leyning={off,0} omits every reading and
-// never calls the upstream service.
+// TestShabbatLeyningOff verifies that leyning={off,0} omits every
+// reading.
 func TestShabbatLeyningOff(t *testing.T) {
 	for _, off := range []string{"off", "0"} {
-		srv, stub := testServerWithLeyning(t)
+		srv := apiServer(t)
 		resp, body := get(t, srv, "/shabbat?cfg=json&geonameid=5128581&dt=2026-08-08&leyning="+off)
 		if resp.StatusCode != http.StatusOK {
 			t.Fatalf("status = %d: %s", resp.StatusCode, body)
@@ -228,48 +160,5 @@ func TestShabbatLeyningOff(t *testing.T) {
 		if strings.Contains(body, `"leyning"`) {
 			t.Errorf("leyning=%s: body has a leyning object: %s", off, body)
 		}
-		if n := stub.requests.Load(); n != 0 {
-			t.Errorf("leyning=%s: made %d upstream requests, want 0", off, n)
-		}
-	}
-}
-
-// TestShabbatLeyningUnavailable verifies that an upstream failure surfaces as
-// 503 rather than a response that silently drops the readings.
-func TestShabbatLeyningUnavailable(t *testing.T) {
-	srv, stub := testServerWithLeyning(t)
-	stub.status = http.StatusInternalServerError
-	resp, _ := get(t, srv, "/shabbat?cfg=json&geonameid=5128581&dt=2026-08-08")
-	if resp.StatusCode != http.StatusServiceUnavailable {
-		t.Errorf("status = %d, want 503", resp.StatusCode)
-	}
-	// the caching headers set for the body we did not send must be gone
-	for _, h := range []string{"Cache-Control", "ETag", "Expires"} {
-		if v := resp.Header.Get(h); v != "" {
-			t.Errorf("503 response carries %s: %q", h, v)
-		}
-	}
-}
-
-// TestShabbatLeyningCache verifies that a repeat request for the same week
-// and the same coarse location is served entirely from the LRU cache, and
-// that Israel and the Diaspora are cached separately.
-func TestShabbatLeyningCache(t *testing.T) {
-	srv, stub := testServerWithLeyning(t)
-	// New York and Los Angeles share a Shabbat week, so the second request
-	// must not reach the upstream service.
-	get(t, srv, "/shabbat?cfg=json&geonameid=5128581&dt=2025-10-07")
-	after1 := stub.requests.Load()
-	if after1 != 1 {
-		t.Fatalf("first request made %d upstream calls, want 1", after1)
-	}
-	get(t, srv, "/shabbat?cfg=json&geonameid=5368361&dt=2025-10-07")
-	if n := stub.requests.Load(); n != after1 {
-		t.Errorf("second Diaspora request made %d more upstream calls, want 0", n-after1)
-	}
-	// Jerusalem reads a different schedule, so it is a separate cache entry.
-	get(t, srv, "/shabbat?cfg=json&geonameid=281184&dt=2025-10-07")
-	if n := stub.requests.Load(); n != after1+1 {
-		t.Errorf("Israel request made %d upstream calls, want 1", n-after1)
 	}
 }

@@ -143,8 +143,8 @@ func LookupMemo(key, locale string) string {
 // (internal/service/shabbat has its own normMonth, which leaves a whole string
 // alone once it contains "Tzom Tammuz" rather than restoring the fast
 // afterwards. The two agree on every string either service renders; the /shabbat
-// one is kept as it is because its result feeds title_orig, the MEMO catalog key
-// and the /leyning lookup, none of which this one touches.)
+// one is kept as it is because its result feeds title_orig and the MEMO catalog
+// key, neither of which this one touches.)
 func FixMonthSpelling(s string) string {
 	if !strings.Contains(s, "Tammuz") {
 		return s

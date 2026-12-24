@@ -26,7 +26,7 @@ func callTool(t *testing.T, name, args string) (string, error) {
 	r.Header.Set("Accept", "application/json, text/event-stream")
 	ctx, calls := reqlog.NewContext(r.Context())
 	w := httptest.NewRecorder()
-	Handler(nil).ServeHTTP(w, r.WithContext(ctx))
+	Handler().ServeHTTP(w, r.WithContext(ctx))
 	if w.Code != http.StatusOK {
 		t.Fatalf("%s: status = %d, want 200", name, w.Code)
 	}
@@ -71,7 +71,7 @@ func TestRecordErrors(t *testing.T) {
 func TestRegisteredTools(t *testing.T) {
 	ctx := context.Background()
 	ct, st := mcpsdk.NewInMemoryTransports()
-	ss, err := NewServer(nil).Connect(ctx, st, nil)
+	ss, err := NewServer().Connect(ctx, st, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

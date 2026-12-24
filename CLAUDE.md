@@ -23,9 +23,10 @@ Anything a route needs from the transport layer belongs in `httpx`, not in a
 private copy.
 
 Events come from [hebcal-go](https://github.com/hebcal/hebcal-go)
-**in-process**, never over HTTP; readings-svc (a Node.js sidecar on a unix
-socket) supplies only what hebcal-go cannot: Torah readings and the eight
-daily-learning series with no Go schedule.
+**in-process**, never over HTTP; Torah readings come from
+[leyning](https://github.com/hebcal/leyning), in-process too, through
+`internal/service/torahreading`. readings-svc (a Node.js sidecar on a unix
+socket) supplies only the eight daily-learning series with no Go schedule.
 
 ## Comments and port lineage
 
@@ -70,6 +71,7 @@ not, and several record a comparison harness to re-run first.
 | Shabbat widgets (`/shabbat?cfg=i\|i2\|j\|j2`) | `internal/service/shabbat/widget.go`, `handler.shabbatWidget` | [docs/shabbat-widgets.md](docs/shabbat-widgets.md) |
 | RSS feeds (`/shabbat?cfg=r`, `/hebcal?cfg=rss`, `/sedrot/*.xml`, `/etc/{hdate,dafyomi,myomi}-*.xml`) | `pkg/rss`, `internal/service/rssfeed`, `internal/handler/rss.go` | [docs/rss.md](docs/rss.md) |
 | Fridge page | `internal/service/fridge` | [docs/fridge.md](docs/fridge.md) |
+| Torah readings: the `leyning` object, the Torah text in feeds | `internal/service/torahreading` | [docs/torah-readings.md](docs/torah-readings.md) |
 | readings-svc client | `internal/repository/readings` | [docs/readings-svc.md](docs/readings-svc.md) |
 | MCP server | `internal/service/mcp` | [docs/mcp.md](docs/mcp.md) |
 | Load testing, profiling, `-pprof-addr`, replaying the access log, CPU per render | `cmd/hebcal-replay`, `cmd/hebcal-api/pprof.go`, `internal/handler/csv_bench_test.go` | [docs/load-testing.md](docs/load-testing.md) |
@@ -150,7 +152,7 @@ without their parentheses rather than trusting the build.
 **The shared error helpers strip caching headers.** `httpx.WritePlainError`
 and `httpx.WriteJSONError` delete `Cache-Control`, `Expires`, `Last-Modified`
 and `ETag` before writing, whatever the status, so an error found after a
-handler set the 200's headers (a PDF render failure, the `/shabbat` readings-svc
+handler set the 200's headers (a PDF render failure, a readings-svc
 503, a `/zmanim?im=1` 400) is never cached. The two errors that are *meant* to
 be cached -- the download 410 and `/complete`'s no-match 404 -- are written
 with `http.Error` / `writeNotFoundJSON` so they keep theirs; keep it that way.
@@ -209,6 +211,8 @@ still useful to know:
 - **github.com/hebcal/learning** gives each schedule event `URL()`,
   `RenderBrief` and `Memo`. The empty URLs for Schottenstein Yerushalmi and
   multi-reading Rambam 3-chapter days are deliberate and match @hebcal/core.
+- **github.com/hebcal/leyning** embeds `@hebcal/leyning`'s and
+  `@hebcal/triennial`'s data files; `make sync` there follows a change in them.
 - **`Options.SuppressHavdalah`** exists because hebcal-go reads
   `HavdalahMins == 0` as "unset, use the default tzeit", where @hebcal/core's
   nullable `havdalahMins === 0` means "no Havdalah". `params.go` sets it
@@ -262,8 +266,8 @@ download.hebcal.com any more.
   flag to load fonts from disk; don't add one. The two SQLite databases are
   passed with `-zips-db` and `-geonames-db` (`etc/hebcal-api.service`).
 - **readings-svc** answers on `/run/hebcal/readings-svc.sock`; without it
-  `/shabbat` answers 503 and any PDF naming one of the eight daily-learning
-  series answers 503. Its systemd unit's `RuntimeDirectory=hebcal` creates
+  any calendar naming one of the eight daily-learning series answers 503, and
+  nothing else is affected. Its systemd unit's `RuntimeDirectory=hebcal` creates
   the socket directory.
 - **MySQL** for the saved Yahrzeit calendars: `/etc/hebcal-dot-com.ini` on the
   api host (installed by hebcal-devops' `cloud-config/web-api.yaml`, mode 0640

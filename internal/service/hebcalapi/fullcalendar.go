@@ -11,27 +11,24 @@ import (
 	"github.com/hebcal/hebcal-api-go/internal/model"
 	"github.com/hebcal/hebcal-api-go/internal/repository/readings"
 	"github.com/hebcal/hebcal-api-go/internal/service/download"
+	"github.com/hebcal/hebcal-api-go/internal/service/torahreading"
 )
 
 // fcMedium tags the links of a FullCalendar answer.
 const fcMedium = "fc"
 
-// TorahReading is the Torah reading text of an event, "" for none.
-type TorahReading func(ev event.CalEvent) string
-
 // FullCalendar renders the calendar as FullCalendar.io event objects, the
-// fetched learning rows merged into their days. torah supplies a weekly
-// portion's reading, its description.
-func FullCalendar(r *Request, events []event.CalEvent, learning []readings.Item, torah TorahReading) []jsutil.OrderedObj {
+// fetched learning rows merged into their days.
+func FullCalendar(r *Request, events []event.CalEvent, learning []readings.Item) []jsutil.OrderedObj {
 	return download.MergeLearning(events, learning,
-		func(ev event.CalEvent) jsutil.OrderedObj { return r.fcEvent(ev, torah) },
+		func(ev event.CalEvent) jsutil.OrderedObj { return r.fcEvent(ev) },
 		func(it *readings.Item, hd hdate.HDate) (jsutil.OrderedObj, bool) { return fcLearning(it, hd), true })
 }
 
 // fcEvent is one event: its title, start (a date, or a time with its
 // offset), the categories as CSS classes, the Hebrew title, the tracked page,
 // a description and the emoji.
-func (r *Request) fcEvent(ev event.CalEvent, torah TorahReading) jsutil.OrderedObj {
+func (r *Request) fcEvent(ev event.CalEvent) jsutil.OrderedObj {
 	flags := ev.Flags()
 	cats := download.EventCategories(ev)
 	classes := append([]string(nil), cats...)
@@ -59,7 +56,7 @@ func (r *Request) fcEvent(ev event.CalEvent, torah TorahReading) jsutil.OrderedO
 		obj = append(obj, jsutil.KV{Key: "url", Val: link})
 	}
 	if kind, _ := hebcal.TimedKindOf(ev); kind != hebcal.CandleLighting && kind != hebcal.Havdalah {
-		if desc := r.fcDescription(ev, flags, torah); desc != "" {
+		if desc := r.fcDescription(ev, flags); desc != "" {
 			obj = append(obj, jsutil.KV{Key: "description", Val: desc})
 		} else if linked := download.LinkedEvent(ev); linked != nil {
 			obj = append(obj, jsutil.KV{Key: "description", Val: download.RenderSubject(linked, r.Locale, false)})
@@ -73,9 +70,9 @@ func (r *Request) fcEvent(ev event.CalEvent, torah TorahReading) jsutil.OrderedO
 
 // fcDescription is a weekly portion's Torah reading, or else the event's own
 // memo, or else its holiday description in English.
-func (r *Request) fcDescription(ev event.CalEvent, flags event.Flags, torah TorahReading) string {
-	if flags.Has(event.ParshaHashavua) && torah != nil {
-		if s := torah(ev); s != "" {
+func (r *Request) fcDescription(ev event.CalEvent, flags event.Flags) string {
+	if flags.Has(event.ParshaHashavua) {
+		if s := torahreading.Memo(ev, r.Opts.IL); s != "" {
 			return s
 		}
 	}

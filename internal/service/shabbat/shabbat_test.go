@@ -35,8 +35,7 @@ func TestMoladInstant(t *testing.T) {
 
 // TestNormMonth pins the "Tammuz" spellings: the month is written as "Tamuz"
 // but "Tzom Tammuz" is kept for the 17th-of-Tammuz fast, and that description
-// is what title_orig, the MEMO key, the event URL and the /leyning lookup are
-// all built from.
+// is what title_orig, the MEMO key and the event URL are all built from.
 func TestNormMonth(t *testing.T) {
 	cases := map[string]string{
 		"Rosh Chodesh Tammuz":              "Rosh Chodesh Tamuz",
@@ -73,7 +72,7 @@ func TestKiddushLevanaItemIsTimed(t *testing.T) {
 		if got := renderBriefLike(ev, "en"); got != "Latest Kiddush Levana" {
 			t.Errorf("brief title = %q", got)
 		}
-		obj := item(ev, loc, false, "en", "", true, event.ClockAuto, nil)
+		obj := item(ev, loc, false, "en", "", true, event.ClockAuto, true)
 		got := map[string]interface{}{}
 		for _, kv := range obj {
 			got[kv.Key] = kv.Val

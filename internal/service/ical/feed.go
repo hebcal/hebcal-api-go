@@ -5,14 +5,12 @@ import (
 	"fmt"
 	"net/url"
 	"strconv"
-	"sync"
 	"time"
 
 	"github.com/hebcal/hebcal-go/event"
 	"github.com/hebcal/hebcal-go/greg"
 	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/twmb/murmur3"
-	"golang.org/x/sync/singleflight"
 
 	"github.com/hebcal/hebcal-api-go/internal/jsutil"
 	"github.com/hebcal/hebcal-api-go/internal/model"
@@ -20,7 +18,6 @@ import (
 	"github.com/hebcal/hebcal-api-go/internal/service/download"
 	"github.com/hebcal/hebcal-api-go/pkg/geodb"
 	"github.com/hebcal/hebcal-api-go/pkg/icalendar"
-	"github.com/hebcal/hebcal-api-go/pkg/lrucache"
 )
 
 // MaxSubscriptionEvents is the longest a subscription may be. Calendar
@@ -35,32 +32,6 @@ const lookBackDays = 12 * 7
 // subscription asks for another.
 const defaultColor = "#800002"
 
-// TorahReadings supplies the finished Torah and Haftarah text of the events
-// that have a reading. *readings.Client implements it.
-type TorahReadings interface {
-	TorahMemos(ctx context.Context, start, end time.Time, il bool) ([]readings.TorahMemo, error)
-}
-
-// ReadingsError is a Torah reading the feed needs and could not be had. The
-// feed is never served without the readings it should carry: the caller
-// answers 501 when no readings-svc is configured and 503 when one did not
-// answer, so the cached copy a proxy holds keeps serving meanwhile.
-type ReadingsError struct {
-	// Retryable is true when a configured readings-svc failed, false when
-	// there is none.
-	Retryable bool
-	Err       error
-}
-
-func (e *ReadingsError) Error() string {
-	if e.Err == nil {
-		return "Torah readings are not available"
-	}
-	return "Torah readings are not available: " + e.Err.Error()
-}
-
-func (e *ReadingsError) Unwrap() error { return e.Err }
-
 // Service renders holiday calendars as iCalendar feeds.
 type Service struct {
 	// Geo resolves geonameid and ZIP locations.
@@ -68,14 +39,8 @@ type Service struct {
 	// Learning fetches the daily-learning series with no Go schedule; nil
 	// refuses a feed that asks for one.
 	Learning *download.LearningFetcher
-	// Readings supplies Torah readings; nil refuses a feed that has any.
-	Readings TorahReadings
 	// Clock reads the current time; nil means time.Now.
 	Clock func() time.Time
-
-	cacheOnce sync.Once
-	cache     *lrucache.Cache[memoKey, TorahMemos]
-	flight    singleflight.Group
 }
 
 func (s *Service) now() time.Time {
@@ -150,9 +115,8 @@ type span struct {
 // Events is how many events the calendar holds before any are cut.
 func (f *Feed) Events() int { return len(f.entries) }
 
-// Generate builds a calendar's events: hebcal-go's, the readings-svc rows for
-// the series it has no schedule for, and the Torah reading of each event that
-// has one.
+// Generate builds a calendar's events, hebcal-go's and the readings-svc rows
+// for the series it has no schedule for.
 func (s *Service) Generate(ctx context.Context, r *Request) (*Feed, error) {
 	p := r.Params
 	events, err := download.GenerateCalEvents(p)
@@ -172,12 +136,6 @@ func (s *Service) Generate(ctx context.Context, r *Request) (*Feed, error) {
 	}
 
 	opt := s.options(r, events, items)
-	memos, err := s.torahMemos(ctx, events, opt.IL)
-	if err != nil {
-		return nil, err
-	}
-	opt.TorahMemos = memos
-
 	f := &Feed{req: r, opts: opt}
 	f.entries = download.MergeLearning(events, items,
 		func(ev event.CalEvent) entry { return entry{ev.Date().Abs(), Event(ev, opt)} },

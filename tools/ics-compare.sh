@@ -4,8 +4,8 @@
 #   tools/ics-compare.sh '/hebcal/index.cgi/h.ics?v=1&year=2026&maj=on&c=on&geonameid=5128581'
 #
 # Run hebcal-web's download app on :8081 (npm run dev:download) and this
-# service on :8082 with a readings-svc, or tools/readings-stub.mjs standing in
-# for one, on -readings. DTSTAMP is the one line that differs between two
+# service on :8082, with a readings-svc on -readings if the URL names one of its
+# daily-learning series. DTSTAMP is the one line that differs between two
 # renderings of the same URL, so it is normalized. DTSTART and DTEND of timed
 # events can be a minute apart (noaa-go against @hebcal/core); they are listed
 # separately with TIMES=1 and hidden otherwise. Rosh Hashana's year, which is

@@ -20,9 +20,7 @@ in all three URL shapes against a local hebcal-web, and a second sweep over
 nineteen years from 1760 to 2450 on both schedules diffed every UID. Everything
 is byte-identical except the cases below. `internal/service/ical`'s `TestGolden`
 pins twelve of them (`tools/ics-goldens.sh` regenerates the goldens); run the
-sweep again before changing anything in the package. The Torah text comes from
-`tools/readings-stub.mjs`, which runs hebcal-web's own `makeTorahMemoText()`
-behind a unix socket, so the comparison needs no readings-svc.
+sweep again before changing anything in the package.
 
 Things that are not obvious:
 
@@ -83,14 +81,8 @@ Things that are not obvious:
 - **A holiday with no Hebrew description gets its English one** in a Hebrew
   feed, as in the website's `localizedHolidayDescription()`; the static feeds'
   guard against it was wrong, and removing it changed nothing they publish.
-- **The Torah text is fetched per (Hebrew year, schedule)**, once however many
-  feeds ask: `Service.torahMemos` finds the years that hold an event that can
-  have a reading (not a timed one, not the Omer, Mevarchim, Hebrew dates, or
-  learning), asks `/torahMemo` for each through an LRU with `singleflight`, and
-  fetches nothing for a feed with no such event. A readings-svc that does not
-  answer is a 503 with `Retry-After` and none configured a 501, never a feed
-  with its readings missing (`ical.ReadingsError`). **Deploy readings-svc first**:
-  it answers an unknown route 404, which the client rightly takes for an error.
+- **The Torah text of a description** is `torahreading.Memo`, computed as each
+  event is written ([torah-readings.md](torah-readings.md)).
 - **A subscription is cut at 2399 events.** Past that, what is older than twelve
   weeks goes; if that is not enough it is truncated and ends with a "Hebcal
   calendar feed truncated" event the day after the last. Only a cut feed depends

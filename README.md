@@ -19,9 +19,7 @@ are in [docs/](docs/); [CLAUDE.md](CLAUDE.md) indexes them.
 - [**Zmanim**](#zmanim) — halachic times. The
   `im=1` mode is the **Assur Melacha** check ("is work prohibited right now")
 - [**Shabbat**](#shabbat) — candle-lighting times and Torah portion.
-  Torah readings come from the
-  [readings-svc](https://github.com/hebcal/readings-svc) sidecar (see
-  [Torah readings](#torah-readings))
+  See also [Torah readings](#torah-readings)
 - [**Jewish calendar**](#jewish-calendar) (`/hebcal?cfg=json|fc|ics|csv|e|e2`) — holidays,
   Torah portions, candle-lighting, daily learning and more for a year, month
   or date range, as classic-API items with their Torah readings
@@ -87,10 +85,9 @@ solar calculations are backed by [hebcal/noaa-go](https://github.com/hebcal/noaa
 ## What it depends on
 
 - **[readings-svc](https://github.com/hebcal/readings-svc)** — a small Node.js
-  sidecar, reached over a unix socket, that supplies what hebcal-go cannot:
-  Torah readings for `/shabbat`, the daily-learning series with no Go
-  schedule, and Torah text for the iCalendar feeds and the MCP server. Without
-  it those features answer 501/503; everything else works.
+  sidecar, reached over a unix socket, that supplies the eight daily-learning
+  series with no Go schedule. Without it a calendar that names one of them
+  answers 501/503; everything else works.
 - **[hebcal-geoip2](https://github.com/hebcal/hebcal-geoip2)** — a GeoIP
   lookup service, also on a unix socket, used by `/complete` to rank
   suggestions near the caller. Optional: if it is unreachable the service
@@ -223,24 +220,9 @@ cycle:
  "triennial":{"1":"Deuteronomy 11:26-11:31","…":"…"}}
 ```
 
-hebcal-go has no leyning data, so the readings come from the
-[readings-svc](https://github.com/hebcal/readings-svc) sidecar's `/leyning`
-endpoint, over a unix domain socket set with `-readings` or
-`READINGS_SOCKET` (default `/run/hebcal/readings-svc.sock`). That service
-answers in @hebcal/rest-api's classic-API shape, so each reading is passed
-through into the response verbatim, key order and all, rather than being
-reformatted here.
-
-Readings depend only on the date and on Israel vs. Diaspora — every city
-in Israel reads the same portion on a given day, as does every city in the
-Diaspora — so they are cached in a 20,000-entry LRU keyed by `(date, il)`,
-which a week's worth of requests for any location shares. `/leyning` takes no
-locale at all: the readings are locale-invariant, and items are matched to
-hebcal-go's events by the untranslated event description, so they stay English
-however `lg` was set.
-When readings-svc cannot be reached, `/shabbat` returns `503` rather than
-a response that silently omits the readings; `leyning=off` skips the call
-altogether.
+The readings come from [hebcal/leyning](https://github.com/hebcal/leyning),
+computed in-process. They depend only on the date and on Israel vs. Diaspora,
+and stay English however `lg` is set. `leyning=off` omits them.
 
 #### Shabbat widgets
 
@@ -284,9 +266,8 @@ altogether.
   `city`, `latitude`/`longitude`/`tzid`) with `c`, `b`, `m`/`M`/`td`, `lg`, and
   `leyning=off`, `hdp=1`, `callback` (JSONP). Without `v=1` the form's
   defaults apply; cookies are never read. `mm` (Hebrew-month pages) is
-  ignored. Torah readings come from readings-svc like `/shabbat`'s (a 503
-  when it does not answer), and so do the eight daily-learning series with no
-  Go schedule.
+  ignored. The eight daily-learning series with no Go schedule come from
+  readings-svc (a 503 when it does not answer).
 - The same query with another `cfg`: `fc` is FullCalendar.io event objects
   (`start` and `end` required); `ics` an iCalendar file and `csv` an Outlook
   CSV file, rendered as the download feeds are and saved as
@@ -316,8 +297,7 @@ RSS 2.0, the guids matching what hebcal-web served (see
 
 The dated feeds take `dt=YYYY-MM-DD` (400 if unreadable); an unknown
 language in a file name is a 404, and anything else under `/sedrot/` and
-`/etc/` is the website's (404 here). Torah readings come from readings-svc
-(503 without it).
+`/etc/` is the website's (404 here).
 
 ### Geolocation
 
@@ -451,8 +431,8 @@ Tanya Yomi — are fetched from the
 renders. Each learning row links to its source on Sefaria (or
 dafyomi.org).
 
-`-readings` (or `READINGS_SOCKET`) is the same socket `/shabbat`
-uses for Torah readings; the two endpoints are served by one process.
+`-readings` (or `READINGS_SOCKET`, default
+`/run/hebcal/readings-svc.sock`) is the sidecar's unix domain socket.
 
 Neither failure mode serves a calendar quietly missing rows the reader
 asked for; both name the missing series in an `X-Unsupported-Series`
@@ -538,11 +518,6 @@ may be added to any form's query string. The calendar's time zone and its
 `VTIMEZONE` (from `-zoneinfo`) are included when it has a location. A calendar
 with nothing in it is a `200` holding one placeholder event, good for a day.
 
-The Torah and Haftarah text in each description comes from readings-svc's
-`/torahMemo`, once for each Hebrew year and schedule; a feed that needs it is
-`503` with `Retry-After` while readings-svc is down and `501` when none is
-configured, never served without it. Deploy readings-svc first.
-
 Output is byte-identical to hebcal-web's for the same URL, UIDs and
 descriptions included, apart from a minute in the odd time computed from the
 sun and Rosh Hashana's year, which is gematriya in Hebrew; see
@@ -607,7 +582,7 @@ It writes every feed in `staticcal.Feeds` plus Kindness a Day, each as `.ics`
 and `.csv` with `.br` and `.gz` copies, every file stamped with the minute the
 run started (its `DTSTAMP` and its mtime). Flags: `-nocompress` (and remove
 stale copies), `-only <name>`, `-today YYYY-MM-DD`, `-quiet`, `-verbose`.
-readings-svc supplies the Torah readings (`/torahMemo`) and the daily-learning
+readings-svc supplies the daily-learning
 series hebcal-go has no schedule for (`/learning`); a feed that fails is
 reported and keeps its previous files, and the command exits non-zero. The
 `.ics` files are byte-identical to hebcal-web's for the same day, UIDs
@@ -640,9 +615,7 @@ cacheable for a day; only `GET` and `HEAD` are accepted (`405` otherwise).
   `convert-hebrew-to-gregorian`, `yahrzeit`, `torah-portion`,
   `jewish-holidays-year`, `daf-yomi`, `shabbat-times`, and `zmanim` (one
   day's halachic times, the same list the `/zmanim2` feed gives). All compute
-  in-process; `torah-portion`'s reading summary comes from the readings-svc
-  sidecar's `/shabbatTorahReading` route and is omitted if the sidecar is
-  unreachable. `GET` and `DELETE` return `405`.
+  in-process. `GET` and `DELETE` return `405`.
 
 ### Operational
 
@@ -757,13 +730,13 @@ internal/
                            events, titles and descriptions
     ical/                  holiday-calendar event -> VEVENT: title, emoji,
                            category, description, UID; and the /v4/ holiday
-                           feeds: titles, limits, Torah text per Hebrew year
+                           feeds: titles and limits
+    torahreading/          an event's Torah reading: the APIs' leyning object
+                           and the feeds' text
     staticcal/             the static /ical/ calendars and their feed list
   repository/
-    readings/              client for the readings-svc sidecar (/leyning
-                           for /shabbat, /learning for the PDF calendars,
-                           /torahMemo for the iCalendar descriptions) over
-                           its unix domain socket
+    readings/              client for the readings-svc sidecar (/learning)
+                           over its unix domain socket
     yahrzeitdb/            MySQL reader for the saved Yahrzeit calendars
                            (/v3/), with its fire-and-forget access writes
   model/                 domain layer: dates, locales, errors
@@ -843,8 +816,8 @@ The tests that render a calendar use the embedded fonts, so they always run.
 The port defaults to `8082` (or the `PORT` environment variable); the
 access log defaults to stdout (pass `-logfile <path>`). The geonames/zips
 database paths default to the working directory (see
-[Location databases](#location-databases)). `/shabbat` needs readings-svc
-listening on `-readings` (or `READINGS_SOCKET`) for Torah readings,
+[Location databases](#location-databases)). Eight of the daily-learning
+series need readings-svc listening on `-readings` (or `READINGS_SOCKET`),
 and the saved Yahrzeit
 calendars need MySQL settings in `-ini` (see [iCalendar feeds](#icalendar-feeds)).
 

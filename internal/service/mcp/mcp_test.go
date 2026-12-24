@@ -18,7 +18,6 @@ import (
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/hebcal/hebcal-api-go/internal/model"
-	"github.com/hebcal/hebcal-api-go/internal/repository/readings/readingstest"
 	"github.com/hebcal/hebcal-api-go/internal/service/location"
 	zmansvc "github.com/hebcal/hebcal-api-go/internal/service/zmanim"
 )
@@ -167,93 +166,24 @@ func TestYahrzeit(t *testing.T) {
 }
 
 func TestTorahPortion(t *testing.T) {
-	// A fake sidecar supplies the reading name and summary.
-	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(`{"name":{"en":"Shemot"},"summary":"Exodus 1:1-6:1"}`))
-	})
-	tl := &tools{rd: readingstest.Serve(t, h)}
-	got := tt{t}.text(tl.torahPortion(context.Background(), nil,
-		torahPortionArgs{Date: "2024-01-06", IL: false}))
-	for _, want := range []string{
-		"Torah portion: Parashat Shemot",
-		"Name in Hebrew: ",
-		"Reading: Exodus 1:1-6:1",
-		"Date read: 2024-01-06",
+	for _, tc := range []struct{ name, date, want string }{
+		{"ordinary", "2024-01-03",
+			"Torah portion: Parashat Shemot\nName in Hebrew: פָּרָשַׁת שְׁמוֹת\n" +
+				"Reading: Exodus 1:1-6:1\nDate read: 2024-01-06"},
+		// the special maftir is part of the reading
+		{"special", "2024-03-23",
+			"Torah portion: Parashat Vayikra\nName in Hebrew: פָּרָשַׁת וַיִּקְרָא\n" +
+				"Reading: Leviticus 1:1-5:26; Deuteronomy 25:17-19\n" +
+				"Special Shabbat: Shabbat Zachor\nDate read: 2024-03-23"},
+		// a holiday that displaces the portion has a reading of its own
+		{"chag", "2024-04-27",
+			"Torah portion: Pesach Shabbat Chol ha-Moed\nName in Hebrew: שַׁבַּת חֹל הַמּוֹעֵד פֶּסַח\n" +
+				"Reading: Exodus 33:12-34:26; Numbers 28:19-25; Song of Songs 1:1-8:14\nDate read: 2024-04-27"},
 	} {
-		if !strings.Contains(got, want) {
-			t.Errorf("output missing %q\ngot:\n%s", want, got)
+		got := tt{t}.text((&tools{}).torahPortion(context.Background(), nil, torahPortionArgs{Date: tc.date}))
+		if got != tc.want {
+			t.Errorf("%s:\n got %q\nwant %q", tc.name, got, tc.want)
 		}
-	}
-}
-
-// TestTorahPortionChag uses the holiday reading the sidecar returns when a chag
-// displaces the parsha: the name ("Pesach Shabbat Chol ha-Moed"), that name in
-// Hebrew, and the merged verse summary. The tool shows the Hebrew name and
-// reading whenever the sidecar supplies them.
-func TestTorahPortionChag(t *testing.T) {
-	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(`{"name":{"en":"Pesach Shabbat Chol ha-Moed","he":"פֶּסַח שַׁבָּת חוֹל הַמּוֹעֵד"},"summary":"Exodus 33:12-34:26; Numbers 28:19-25; Song of Songs 1:1-8:14"}`))
-	})
-	tl := &tools{rd: readingstest.Serve(t, h)}
-	got := tt{t}.text(tl.torahPortion(context.Background(), nil,
-		torahPortionArgs{Date: "2024-04-27", IL: false}))
-	for _, want := range []string{
-		"Torah portion: Pesach Shabbat Chol ha-Moed",
-		"Name in Hebrew: פֶּסַח שַׁבָּת חוֹל הַמּוֹעֵד",
-		"Reading: Exodus 33:12-34:26; Numbers 28:19-25; Song of Songs 1:1-8:14",
-		"Date read: 2024-04-27",
-	} {
-		if !strings.Contains(got, want) {
-			t.Errorf("output missing %q\ngot:\n%s", want, got)
-		}
-	}
-}
-
-// TestTorahPortionChagNameOnly drops the Hebrew name and Reading lines when the
-// sidecar returns a bare name (no he, no summary), rather than printing empties.
-func TestTorahPortionChagNameOnly(t *testing.T) {
-	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(`{"name":{"en":"Pesach Shabbat Chol ha-Moed"}}`))
-	})
-	tl := &tools{rd: readingstest.Serve(t, h)}
-	got := tt{t}.text(tl.torahPortion(context.Background(), nil,
-		torahPortionArgs{Date: "2024-04-27", IL: false}))
-	if !strings.Contains(got, "Torah portion: Pesach Shabbat Chol ha-Moed") {
-		t.Errorf("chag portion should use the sidecar's name:\n%s", got)
-	}
-	if strings.Contains(got, "Name in Hebrew:") || strings.Contains(got, "Reading:") {
-		t.Errorf("no Hebrew name or summary from the sidecar -> those lines omitted:\n%s", got)
-	}
-}
-
-// TestTorahPortionChagNoSidecar falls back to sedra's name for the holiday
-// reading when no sidecar is wired.
-func TestTorahPortionChagNoSidecar(t *testing.T) {
-	tl := &tools{rd: nil}
-	got := tt{t}.text(tl.torahPortion(context.Background(), nil,
-		torahPortionArgs{Date: "2024-04-27", IL: false}))
-	if !strings.Contains(got, "Torah portion: Pesach Shabbat Chol ha-Moed\n") {
-		t.Errorf("expected sedra's chag reading name:\n%s", got)
-	}
-	if !strings.Contains(got, "Date read: 2024-04-27") {
-		t.Errorf("missing date read:\n%s", got)
-	}
-}
-
-// TestTorahPortionNoSidecar omits the Reading line rather than failing when no
-// readings client is wired.
-func TestTorahPortionNoSidecar(t *testing.T) {
-	tl := &tools{rd: nil}
-	got := tt{t}.text(tl.torahPortion(context.Background(), nil,
-		torahPortionArgs{Date: "2024-01-06", IL: false}))
-	if strings.Contains(got, "Reading:") {
-		t.Errorf("expected no Reading line without a sidecar, got:\n%s", got)
-	}
-	if !strings.Contains(got, "Torah portion: Parashat Shemot") {
-		t.Errorf("output missing the portion line:\n%s", got)
 	}
 }
 
@@ -396,7 +326,7 @@ func TestShabbatTimesOutOfRange(t *testing.T) {
 // TestStatelessHandler exercises the real streamable-HTTP transport: tools/list
 // over POST returns all eight tools, and a GET is refused.
 func TestStatelessHandler(t *testing.T) {
-	srv := httptest.NewServer(Handler(nil))
+	srv := httptest.NewServer(Handler())
 	defer srv.Close()
 
 	body := `{"jsonrpc":"2.0","method":"tools/list","id":1}`
@@ -470,7 +400,7 @@ func mcpPost20260728(t *testing.T, url, method, toolName, params string) (int, s
 // 2026-07-28 protocol can discover the server, list the tools and call one
 // without an initialize round trip.
 func TestProtocol20260728(t *testing.T) {
-	srv := httptest.NewServer(Handler(nil))
+	srv := httptest.NewServer(Handler())
 	defer srv.Close()
 
 	status, raw := mcpPost20260728(t, srv.URL, "server/discover", "", "")
@@ -519,7 +449,7 @@ func TestProtocol20260728(t *testing.T) {
 // not speak over initialize -- an unknown one, or 2026-07-28, which has no
 // initialize -- is answered with 2025-11-25, the newest that does.
 func TestInitializeNegotiation(t *testing.T) {
-	srv := httptest.NewServer(Handler(nil))
+	srv := httptest.NewServer(Handler())
 	defer srv.Close()
 	for asked, want := range map[string]string{
 		"2024-11-05": "2024-11-05",
@@ -603,7 +533,7 @@ func mcpPost(t *testing.T, url, body string) json.RawMessage {
 // explicitly: some directories reject a tool whose destructiveHint or
 // openWorldHint is absent (the spec defaults both to true).
 func TestToolAnnotations(t *testing.T) {
-	srv := httptest.NewServer(Handler(nil))
+	srv := httptest.NewServer(Handler())
 	defer srv.Close()
 	res := mcpPost(t, srv.URL, `{"jsonrpc":"2.0","method":"tools/list","id":1}`)
 	var list struct {
@@ -639,7 +569,7 @@ func TestToolAnnotations(t *testing.T) {
 // TestServerInstructions checks that initialize carries the routing
 // instructions.
 func TestServerInstructions(t *testing.T) {
-	srv := httptest.NewServer(Handler(nil))
+	srv := httptest.NewServer(Handler())
 	defer srv.Close()
 	res := mcpPost(t, srv.URL, `{"jsonrpc":"2.0","method":"initialize","id":1,"params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}`)
 	var init struct {

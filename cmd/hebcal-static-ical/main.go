@@ -4,8 +4,8 @@
 // Kindness a Day -- as an .ics and a .csv each, with brotli and gzip copies
 // next to them for the server to send precompressed.
 //
-// It runs weekly from gen-static-ical.sh, and needs readings-svc for the Torah
-// readings and the learning series hebcal-go has no schedule for.
+// It runs weekly from gen-static-ical.sh, and needs readings-svc for the
+// learning series hebcal-go has no schedule for.
 package main
 
 import (

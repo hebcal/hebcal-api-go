@@ -4,12 +4,10 @@
 // sites embed (widget.go); the RSS form is internal/service/rssfeed's.
 //
 // Torah readings in the JSON (the default, suppressed with leyning={off,0})
-// come from the readings-svc sidecar's /leyning endpoint; see
-// internal/repository/readings.
+// come from internal/service/torahreading.
 package shabbat
 
 import (
-	"encoding/json"
 	"fmt"
 	"net/url"
 	"strings"
@@ -24,9 +22,9 @@ import (
 	"github.com/hebcal/hebcal-api-go/internal/config"
 	"github.com/hebcal/hebcal-api-go/internal/jsutil"
 	"github.com/hebcal/hebcal-api-go/internal/model"
-	"github.com/hebcal/hebcal-api-go/internal/repository/readings"
 	"github.com/hebcal/hebcal-api-go/internal/service/download"
 	"github.com/hebcal/hebcal-api-go/internal/service/location"
+	"github.com/hebcal/hebcal-api-go/internal/service/torahreading"
 	zmanimsvc "github.com/hebcal/hebcal-api-go/internal/service/zmanim"
 	"github.com/hebcal/hebcal-api-go/pkg/geodb"
 )
@@ -141,10 +139,10 @@ func FilterYomTovOnly(events []event.CalEvent) []event.CalEvent {
 	return out
 }
 
-// Response builds the ordered top-level JSON object. readings is nil
-// when leyning is suppressed.
+// Response builds the ordered top-level JSON object. leyning includes the
+// Torah readings.
 func Response(events []event.CalEvent, loc *geodb.Location, il bool, locale, lg string, hdp bool,
-	clock event.ClockFormat, leyning map[string][]readings.Item) jsutil.OrderedObj {
+	clock event.ClockFormat, leyning bool) jsutil.OrderedObj {
 	body := jsutil.OrderedObj{
 		{Key: "title", Val: title(events, loc)},
 		{Key: "date", Val: jsutil.ISOString(time.Now())},
@@ -186,7 +184,7 @@ func title(events []event.CalEvent, loc *geodb.Location) string {
 // item serializes one event to the classic-API item object, in the classic
 // API's key order.
 func item(ev event.CalEvent, loc *geodb.Location, il bool, locale, lg string, hdp bool,
-	clock event.ClockFormat, leyning map[string][]readings.Item) jsutil.OrderedObj {
+	clock event.ClockFormat, leyning bool) jsutil.OrderedObj {
 	flags := ev.Flags()
 	hd := ev.Date()
 	desc := descOf(ev)
@@ -238,11 +236,11 @@ func item(ev event.CalEvent, loc *geodb.Location, il bool, locale, lg string, hd
 		holiday = he
 	}
 
-	// leyning and link: neither for candle-lighting or havdalah. Leyning is
-	// also skipped for every other timed event (anything with an eventTime).
+	// leyning and link: neither for candle-lighting or havdalah. No other
+	// timed event has a reading either.
 	if !candleOrHavdalah {
-		if !isTimed {
-			if ley := itemLeyning(hd, flags, desc, leyning); len(ley) != 0 {
+		if leyning {
+			if ley := torahreading.Classic(ev, il); ley != nil {
 				item = append(item, jsutil.KV{Key: "leyning", Val: ley})
 			}
 		}
@@ -374,12 +372,12 @@ func MevarchimMoladMemo(hd hdate.HDate, locale, cc string, il bool, clock event.
 // uses, in English strings only (a no-op elsewhere). "Tzom Tammuz", the 17th
 // of Tammuz fast, keeps the double "m": it is the event description the
 // classic API reports as title_orig, the key the MEMO catalog and the event
-// URL are built from, and the name /leyning uses for the fast's reading.
+// URL are built from.
 //
 // model.FixMonthSpelling does the same job for the PDF calendars, restoring the
 // fast after a blanket replace rather than skipping the whole string. The two
 // agree on every string either service renders; this one stays as it is because
-// its result feeds title_orig and the /leyning lookup.
+// its result feeds title_orig.
 func normMonth(s string) string {
 	if strings.Contains(s, "Tzom Tammuz") {
 		return s
@@ -413,35 +411,6 @@ func renderBriefLike(ev event.CalEvent, locale string) string {
 func isCandleOrHavdalah(ev event.CalEvent) bool {
 	kind, _ := hebcal.TimedKindOf(ev)
 	return kind == hebcal.CandleLighting || kind == hebcal.Havdalah
-}
-
-// itemLeyning returns the Torah reading for an event, or nil when it has
-// none (or when readings were not requested).
-//
-// The readings-svc sidecar returns each item already in the classic-API shape
-// this response wants -- aliyot, torah, haftarah, the "| Shabbat Shekalim"
-// reasons, and (for a parsha from Hebrew year 5745 on) the triennial cycle --
-// so it is passed through as raw JSON rather than decoded and rebuilt.
-//
-// hebcal-go's events are matched to the sidecar's items by the untranslated
-// event description, except for the parsha, which is the one item on the day
-// whose category is "parashat". Timed events are never passed here (anything
-// with an eventTime has no holiday reading).
-func itemLeyning(hd hdate.HDate, flags event.Flags, desc string,
-	leyning map[string][]readings.Item) json.RawMessage {
-	if leyning == nil {
-		return nil
-	}
-	onDate := leyning[model.IsoGreg(hd)]
-	if len(onDate) == 0 {
-		return nil
-	}
-	// the mask is tested for equality, so an event merely carrying
-	// ParshaHashavua alongside other flags is not a parsha.
-	if flags == event.ParshaHashavua {
-		return readings.FindParsha(onDate)
-	}
-	return readings.FindHoliday(onDate, desc)
 }
 
 // linkedHoliday returns the holiday a timed event stands for, rather than one

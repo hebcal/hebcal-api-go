@@ -18,11 +18,11 @@ import (
 	"github.com/hebcal/hebcal-go/sedra"
 	"github.com/hebcal/hebcal-go/zmanim"
 	"github.com/hebcal/learning/dafyomi"
+	"github.com/hebcal/leyning"
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/hebcal/hebcal-api-go/internal/jsutil"
 	"github.com/hebcal/hebcal-api-go/internal/model"
-	"github.com/hebcal/hebcal-api-go/internal/repository/readings"
 	"github.com/hebcal/hebcal-api-go/internal/service/location"
 	zmansvc "github.com/hebcal/hebcal-api-go/internal/service/zmanim"
 )
@@ -172,7 +172,7 @@ type torahPortionArgs struct {
 	IL   bool   `json:"il,omitempty" jsonschema:"True for the Israel reading schedule; omit or false for the Diaspora"`
 }
 
-func (t *tools) torahPortion(ctx context.Context, _ *mcpsdk.CallToolRequest, in torahPortionArgs) (*mcpsdk.CallToolResult, any, error) {
+func (t *tools) torahPortion(_ context.Context, _ *mcpsdk.CallToolRequest, in torahPortionArgs) (*mcpsdk.CallToolResult, any, error) {
 	hd, ok := parseISODate(in.Date)
 	if !ok {
 		return errorCard("Error parsing date: " + in.Date), nil, nil
@@ -181,43 +181,34 @@ func (t *tools) torahPortion(ctx context.Context, _ *mcpsdk.CallToolRequest, in 
 	s := sedra.New(hd.Year(), il)
 	parsha := s.Lookup(hd)
 	// The parsha is read on the Saturday on or after the date, which is what
-	// the holiday lookup, "Date read" and the readings-svc lookup all key on.
+	// the readings and "Date read" all key on.
 	shabbat := hd.OnOrAfter(time.Saturday)
-
-	// The name, Hebrew name and reading summary are the parts hebcal-go cannot
-	// produce, so they come from readings-svc's /shabbatTorahReading. On a chag
-	// it returns the holiday's own reading: the label ("Shmini Atzeret (on
-	// Shabbat)"), that label in Hebrew, and the merged verse summary. A nil
-	// client or an error leaves the reading empty and the tool falls back to
-	// what hebcal-go can render.
-	var reading readings.ShabbatReading
-	if t.rd != nil {
-		reading, _ = t.rd.ShabbatTorahReading(ctx, model.IsoGreg(shabbat), il)
-	}
 
 	var out []string
 	if parsha.Chag {
-		// hebcal-go has no ParshaEvent for a chag week, so the Hebrew name and
-		// reading come straight from the sidecar's holiday reading when it is
-		// available.
-		if reading.Name != "" {
-			out = append(out, "Torah portion: "+reading.Name)
-			if reading.NameHe != "" {
-				out = append(out, "Name in Hebrew: "+reading.NameHe)
+		// The holiday's own reading, named for it: "Shmini Atzeret (on
+		// Shabbat)".
+		var reading *leyning.Reading
+		if holidays := hebcal.HolidaysOnDate(shabbat, il); len(holidays) > 0 {
+			reading = leyning.ForHoliday(holidays[0], il)
+		}
+		if reading != nil {
+			out = append(out, "Torah portion: "+reading.Name.En)
+			if reading.Name.He != "" {
+				out = append(out, "Name in Hebrew: "+reading.Name.He)
 			}
 			if reading.Summary != "" {
 				out = append(out, "Reading: "+reading.Summary)
 			}
 		} else {
-			// Sidecar unavailable: sedra names the holiday reading itself
-			// ("Pesach Shabbat Chol ha-Moed"), name only.
+			// sedra names the reading too, in English only
 			out = append(out, "Torah portion: "+strings.Join(parsha.Name, "-"))
 		}
 	} else {
 		out = append(out, "Torah portion: Parashat "+strings.Join(parsha.Name, "-"))
 		pe := event.NewParshaEvent(shabbat, parsha, il)
 		out = append(out, "Name in Hebrew: "+pe.Render("he"))
-		if reading.Summary != "" {
+		if reading, err := leyning.ForParshaHaShavua(pe); err == nil {
 			out = append(out, "Reading: "+reading.Summary)
 		}
 		for _, h := range hebcal.HolidaysOnDate(shabbat, il) {

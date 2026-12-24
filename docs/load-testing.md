@@ -106,8 +106,7 @@ load"; a goroutine dump answers "what is everyone waiting for".
 ## Sizing the LRU caches
 
 `pkg/lrucache` counts what each cache does, under the label `cache`:
-`geoname` and `zip` (`pkg/geodb`), `leyning` (`readings`) and `torah-memo`
-(`ical`). hebcal-go's own holiday cache is not among them.
+`geoname` and `zip` (`pkg/geodb`). hebcal-go's own holiday cache is not among them.
 
 ```promql
 # hit rate
@@ -115,7 +114,7 @@ sum by (cache) (rate(cache_lookups_total{result="hit"}[1h])) / sum by (cache) (r
 # evictions a second, and how full each cache is
 sum by (cache) (rate(cache_evictions_total[1h]))
 cache_entries / cache_capacity
-# mean cost of a readings-svc miss, by path
+# mean cost of a readings-svc request, by path
 sum by (path) (rate(readings_request_duration_seconds_sum[1h])) / sum by (path) (rate(readings_request_duration_seconds_count[1h]))
 ```
 
@@ -125,19 +124,13 @@ hit rate may gain from more room. Judge it after a day, since every restart
 empties the caches (and the 10-minute geonames check empties `geoname` when
 the file was replaced).
 
-Lookups are not requests: `leyning` is asked once per day of the range, seven
-times for a week, and requests that share one fetch each count their own
-misses.
-
 On 2026-12-23 one host's log had 77,784 requests by `geonameid` and 7,811 by
 `zip` (a `/v4/` URL encodes its location, so those are in neither count). The
 100 most popular geonameids were 23 % of the first; no other id appeared more
 than 17 times, so there were at least 3,500 more. The 50 most popular ZIP codes
 were 59 % of the second.
 
-The same day, `leyning` at 1,500 entries and `torah-memo` at 32 were full
-within minutes of a restart and turned over about every 3 and 10 minutes, so
-they went to 20,000 and 256. Of the `/hebcal?cfg=json` requests that name a
+Of the `/hebcal?cfg=json` requests that name a
 year, about four in five asked for the current one and most of the rest for
 2017-2045.
 

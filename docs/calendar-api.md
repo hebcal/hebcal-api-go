@@ -25,7 +25,7 @@ rest is shared too: the readings-svc learning rows merged by
 `model.SetCandleHavdalah` (also `/shabbat`'s), locations from
 `location.FromQuery`, links from `download.EventLinkFrom`, the molad from
 `shabbat.MoladObj`, a weekly portion's Torah text for `fc` from
-`ical.Service.TorahMemos` (the feeds' per-year cache), and JSONP for `json`
+`torahreading.Memo` ([torah-readings.md](torah-readings.md)), and JSONP for `json`
 through `writeShabbatBody`.
 
 **Measured, not assumed.** `tools/hebcal-compare.py` fetches a list of URLs
@@ -55,12 +55,10 @@ Things that are not obvious:
   carry a number that selects exactly those categories. A request that
   selects no category therefore sets `event.User`, a bit no generated event
   carries, so it gets no holidays rather than hebcal-go's defaults.
-- **Readings and learning come from readings-svc**, as for `/shabbat`: the
-  `/leyning` LRU keyed by date, over the span `LeyningRange` finds (timed
-  events, Hebrew dates, the Omer, the molad and learning never have one), and
-  `/learning` for the eight series without a Go schedule. Either failing is a
-  503; `leyning=off` skips the first. **No timed event has a reading**, the
-  Chanukah candles included, and **no daily-learning row does**.
+- **Learning comes from readings-svc** for the eight series without a Go
+  schedule (`/learning`); its failing is a 503. Readings are in-process, as
+  for `/shabbat`, and `leyning=off` leaves them out. **No timed event has a
+  reading**, the Chanukah candles included, and **no daily-learning row does**.
 - **Every path beginning `/hebcal`** that no other route claims is this API
   (`Server.fallback`): `/hebcal/v3/`, `/hebcal.ics`, `/hebcal1/`, as
   hebcal-web's router matches them. `/hebcal/index.cgi/<name>.<ext>` is the
@@ -89,16 +87,16 @@ Things that are not obvious:
   whole-year calendars and nothing else.
 - **A calendar that begins before Gregorian year 100** (or after 9999) has
   no weekly portion, candle-lighting or daily learning -- hebcal-go's
-  `disableOutsideGregorianRange`, as in `@hebcal/core` -- and no readings:
-  readings-svc rejects those dates and `LeyningRange` does not ask.
+  `disableOutsideGregorianRange`, as in `@hebcal/core`. Its holidays have
+  their readings.
 - **Hebrew dates link nowhere**, and a zero UTC offset is written `-00:00`
   (`isoWithOffset`), as the classic API always has.
 - **Kiddush Levana has no memo**, as in the CSV.
 - **An unknown `lg` is a 400**, `Locale 'x' not found`, as on `/shabbat`
   (hebcal-web adds "; did you forget to import @hebcal/locales?").
 - **`fc`** needs `start` and `end` (400 `Please specify required parameter
-  'start'`). A weekly portion's description is its Torah reading
-  (readings-svc's `/torahMemo`; 503 when it does not answer); anything else
+  'start'`). A weekly portion's description is its Torah reading;
+  anything else
   has its own memo, else the holiday description in English, else the event
   it belongs to. Candle-lighting and Havdalah have none.
 - **`ics`** is always a file to save, `hebcal_<year>[h][_<month>]_<place>.ics`
@@ -132,7 +130,7 @@ Known differences from hebcal-web (masked by the comparison script):
    Bank is Asia/Hebron here, so not Israel: 12-hour clock, no `i=on`), and
    tzdata 2026f (Havana).
 6. Junk: a longitude with trailing garbage is a 400; `year=0` is this year;
-   a calendar before Gregorian 100 has holidays without readings; an `end`
+   an `end`
    before `start` is an empty calendar (hebcal-web fails with "Invalid typed
    array length").
 7. `ics` and `csv` are the download renderers' (see above): PRODID,

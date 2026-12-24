@@ -11,6 +11,7 @@ require (
 	github.com/hebcal/gematriya v1.1.0
 	github.com/hebcal/hebcal-go v0.82.0
 	github.com/hebcal/learning v0.8.0
+	github.com/hebcal/leyning v0.0.0-20261224183121-dbb5124d693b
 	github.com/hebcal/locales v1.2.1
 	github.com/klauspost/compress v1.21.0
 	github.com/mattn/go-sqlite3 v1.14.55
@@ -21,7 +22,6 @@ require (
 	github.com/rivo/uniseg v0.4.7
 	github.com/twmb/murmur3 v1.2.2
 	golang.org/x/image v0.49.0
-	golang.org/x/sync v0.25.0
 	golang.org/x/text v0.45.0
 	google.golang.org/protobuf v1.36.12
 	seehuhn.de/go/pdf v0.8.0
@@ -49,6 +49,7 @@ require (
 	github.com/xyproto/randomstring v1.2.0 // indirect
 	github.com/yosida95/uritemplate/v3 v3.0.2 // indirect
 	golang.org/x/oauth2 v0.38.0 // indirect
+	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 	seehuhn.de/go/dag v1.0.1 // indirect

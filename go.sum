@@ -29,6 +29,8 @@ github.com/hebcal/hebcal-go v0.82.0 h1:Uep1/RTm1AuoiIgTSqU8IAAW4mf11lxwnXp75LYnw
 github.com/hebcal/hebcal-go v0.82.0/go.mod h1:XE/RSjLZGwPZwo7wge4jPncCkvtOzUpuT4WsOeVg/rE=
 github.com/hebcal/learning v0.8.0 h1:qLZpLbntOWG/Ja88iqG4PX7BQEjC+qW654m13R3j82c=
 github.com/hebcal/learning v0.8.0/go.mod h1:qVjs1f0AwgHBRJcsxF9nmz1xCDEvkvDmSfBvCAclD+U=
+github.com/hebcal/leyning v0.0.0-20261224183121-dbb5124d693b h1:IbtUv1t9CIPGgcaVXtnEdXXhT6lc+iP8F5kBDghNQpc=
+github.com/hebcal/leyning v0.0.0-20261224183121-dbb5124d693b/go.mod h1:oLgS6QHXmKKTlQUYKyrupAvsbeE8TDdYNwtIibiRsPg=
 github.com/hebcal/locales v1.2.1 h1:v7MufZVsA2BGYCKUZ2qXDI2+zSQTUxURVVIho3m43vc=
 github.com/hebcal/locales v1.2.1/go.mod h1:KzagA5BjUI9Eh8BxLMmt0J91ByjeeswM54abysBdxXI=
 github.com/hebcal/noaa-go v1.0.0 h1:cBWBBUtYkHiPptKjZTJ9LooUxmhn/++35j+HWd7TQv4=

@@ -105,12 +105,7 @@ func (s *Server) sedrotRss(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return nil, model.BadRequest("%s", err.Error())
 		}
-		memos, err := s.ICS.TorahMemos(r.Context(), events, il)
-		if err != nil {
-			s.Logger.Warn("torah memo lookup failed: " + err.Error())
-			return nil, model.Unavailable("Torah reading service is not available")
-		}
-		return rssfeed.Sedrot(events, memos, il, lang, rssfeed.Site+r.URL.Path, build), nil
+		return rssfeed.Sedrot(events, il, lang, rssfeed.Site+r.URL.Path, build), nil
 	})
 }
 

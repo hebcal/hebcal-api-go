@@ -18,7 +18,7 @@ port is 1:1 — `McpServer`/`registerTool` → `mcp.NewServer` + generic
 | `internal/service/mcp/errors.go` | records failed calls in the access log and `mcp_tool_errors_total` |
 | `internal/handler/mcp.go` | mounts `s.MCP` at `/mcp` through the shared middleware (access log + metrics) |
 
-**Almost everything is computed in-process** with the same libraries the JSON
+**Everything is computed in-process** with the same libraries the JSON
 APIs use — `hdate` (conversions, `GetYahrzeit`, leap year), `internal/model`
 (`GematriyaDate`, `HDateString`, `HDMonthNameEn`), `hebcal-go` `sedra` /
 `event` / `hebcal` (parsha, holidays-for-year, candle-lighting via `event.Timed` and
@@ -27,40 +27,18 @@ APIs use — `hdate` (conversions, `GetYahrzeit`, leap year), `internal/model`
 `renderBrief` produced). hebcal-go's `dafYomiEvent.Render` has **no** "Daf
 Yomi:" prefix, unlike @hebcal/core's `render()`.
 
-**The one thing hebcal-go cannot do is the `torah-portion` reading summary**
-(`getLeyningForParshaHaShavua().summary`, e.g. the merged special-Shabbat form
-`"Leviticus 1:1-5:26; Deuteronomy 25:17-19"`). It is **not** in the classic-API
-`leyning` object and not reconstructable without re-porting
-`makeSummaryFromParts`. So readings-svc has a dedicated **`/shabbatTorahReading`**
-route (`shabbatTorahReading(url)` in `leyning.js`): takes `date` + `i`, and returns
-the **whole `getLeyningForParshaHaShavua()` object verbatim** (`name`,
-`summary`, `fullkriyah`, `haftara`, …). When a chag displaces the weekly
-parsha, there is no ParshaEvent, so it returns the **holiday's** reading
-instead, via `getLeyningForHoliday(getHolidaysOnDate(date)[0])` — the same
-@hebcal/leyning shape, whose `name.en` is the chag reading label ("Shmini
-Atzeret (on Shabbat)"). It is separate from `/leyning`, whose classic-API shape
-(built for `/shabbat`) omits `summary` and carries the triennial cycle this
-does not. The Go side,
-`readings.Client.ShabbatTorahReading(ctx, dateISO, il)`, decodes `name.en`,
-`name.he` and `summary` out of that object (keyed on the Shabbat date, so the
-chag lookup lands on the Saturday); it is its own request, **not** the
-`(date,il)`-keyed `Leyning()` LRU, which `/shabbat` needs summary-free (adding
-`summary` there would diverge `/shabbat` from production, which carries no such
-key). `/shabbat` output is therefore untouched. torah-portion soft-depends on
-the sidecar the way PDF daily-learning does: without it (nil client, or an
-error) the chag branch falls back to the name hebcal-go's `sedra` gives the
-holiday reading (`Parsha.Name` with `Chag` set, e.g. "Pesach Shabbat Chol
-ha-Moed"), with no Hebrew-name or `Reading:` line, rather than the tool
-failing.
+**`torah-portion`'s reading** comes from `github.com/hebcal/leyning`:
+`ForParshaHaShavua` for a weekly portion (`Summary`, e.g. the merged
+special-Shabbat form `"Leviticus 1:1-5:26; Deuteronomy 25:17-19"`), and when a
+chag displaces the portion `ForHoliday` of the first holiday on that Saturday,
+whose name is the reading's label ("Shmini Atzeret (on Shabbat)").
 
 **On a chag the Go tool deliberately says more than the original hebcal-mcp.**
 `hebcal-mcp`'s `torahPortion` guards `Name in Hebrew:` and `Reading:` behind
 `if (!parsha.chag)` -- it has a `ParshaEvent` only for a weekly parsha, so on a
-chag it prints just the portion and the date read. The Go tool has the same
-gap in hebcal-go, but the sidecar's `getLeyningForHoliday()` object already
-carries `name.he` and `summary`, so the chag branch emits `Name in Hebrew:`
-(from `name.he`) and `Reading:` (from `summary`) whenever the sidecar supplied
-them. This is an intentional improvement, not a parity target.
+chag it prints just the portion and the date read. The holiday's reading has a
+Hebrew name and a summary too, so the Go tool prints both. This is an
+intentional improvement, not a parity target.
 
 The seven ported tools' output strings (markdown tables / labelled lines) match
 hebcal-mcp's line for line, except the chag `torah-portion` lines above, the
@@ -88,9 +66,8 @@ explicitly: `readOnlyHint: true`, `destructiveHint: false`,
 `idempotentHint: true`, `openWorldHint: false`. The SDK leaves a nil
 `destructiveHint`/`openWorldHint` out of the JSON, and the spec defaults both
 to true, so they are pointers to `false`, not omitted; OpenAI's app review
-rejects a tool that leaves any hint unset. `openWorldHint` is false even for
-`torah-portion`, whose readings-svc call is Hebcal's own sidecar, not the open
-web. `ServerOptions.Instructions` (`serverInstructions`) goes out in the
+rejects a tool that leaves any hint unset. `openWorldHint` is false:
+no tool reaches past this process. `ServerOptions.Instructions` (`serverInstructions`) goes out in the
 `initialize` result as routing advice for clients. `TestToolAnnotations` and
 `TestServerInstructions` pin both.
 
@@ -105,7 +82,7 @@ original hebcal-mcp descriptions were one-liners; directory graders such as
 Glama score usage guidance and return-shape disclosure, and so do the models
 that choose between the tools. Keep each to a few sentences.
 
-Wiring: `main.go` sets `app.MCP = mcp.Handler(app.Readings)`; `server.go`'s
+Wiring: `main.go` sets `app.MCP = mcp.Handler()`; `server.go`'s
 `Routes()` mounts `mux.HandleFunc("/mcp", mw.Serve(s.mcp))`. Tool names:
 `convert-gregorian-to-hebrew`, `convert-hebrew-to-gregorian`, `yahrzeit`,
 `torah-portion`, `jewish-holidays-year`, `daf-yomi`, `shabbat-times`, `zmanim`. Parse and

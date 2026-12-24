@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -21,55 +20,14 @@ import (
 // reads: it stamps every event and counts a subscription's look-back.
 var today = time.Date(2026, time.November, 11, 0, 0, 0, 0, time.UTC)
 
-// fakeReadings answers /torahMemo from the captured sidecar responses in
-// testdata, narrowed to the range asked for, as readings-svc would.
-type fakeReadings struct {
-	rows  map[bool][]readings.TorahMemo
-	calls atomic.Int32
-	err   error
-}
-
-func newFakeReadings(t *testing.T) *fakeReadings {
-	t.Helper()
-	f := &fakeReadings{rows: map[bool][]readings.TorahMemo{}}
-	for il, name := range map[bool]string{false: "diaspora", true: "israel"} {
-		raw, err := os.ReadFile("testdata/torahmemo-" + name + ".json")
-		if err != nil {
-			t.Fatal(err)
-		}
-		var rows []readings.TorahMemo
-		if err := json.Unmarshal(raw, &rows); err != nil {
-			t.Fatal(err)
-		}
-		f.rows[il] = rows
-	}
-	return f
-}
-
-func (f *fakeReadings) TorahMemos(_ context.Context, start, end time.Time, il bool) ([]readings.TorahMemo, error) {
-	f.calls.Add(1)
-	if f.err != nil {
-		return nil, f.err
-	}
-	lo, hi := start.Format(time.DateOnly), end.Format(time.DateOnly)
-	var out []readings.TorahMemo
-	for _, r := range f.rows[il] {
-		if r.Date >= lo && r.Date <= hi {
-			out = append(out, r)
-		}
-	}
-	return out, nil
-}
-
-func testService(t *testing.T) (*Service, *fakeReadings) {
+func testService(t *testing.T) *Service {
 	t.Helper()
 	db, err := geodb.New("../../handler/testdata/zips.sqlite3", "../../handler/testdata/geonames.sqlite3")
 	if err != nil {
 		t.Skipf("opening geo databases: %v", err)
 	}
 	t.Cleanup(func() { db.Close() })
-	rs := newFakeReadings(t)
-	return &Service{Geo: db, Readings: rs, Clock: func() time.Time { return today }}, rs
+	return &Service{Geo: db, Clock: func() time.Time { return today }}
 }
 
 // render runs a URL through the service the way the handler does.
@@ -127,7 +85,7 @@ func TestGolden(t *testing.T) {
 		}
 		n++
 		t.Run(name, func(t *testing.T) {
-			s, _ := testService(t)
+			s := testService(t)
 			want, err := os.ReadFile(filepath.Join("testdata", "golden", name+".ics"))
 			if err != nil {
 				t.Fatal(err)
@@ -160,60 +118,8 @@ func itoa(n int) string {
 	return string(b)
 }
 
-// The Torah readings come from readings-svc, once for each Hebrew year and
-// schedule however many feeds ask.
-func TestTorahMemosAreCached(t *testing.T) {
-	s, rs := testService(t)
-	const u = "/hebcal/index.cgi/h.ics?v=1&year=2026&month=3&maj=on&s=on&subscribe=1"
-	render(t, s, u)
-	first := rs.calls.Load()
-	if first != 1 {
-		t.Fatalf("first feed made %d requests, want 1 (one Hebrew year)", first)
-	}
-	render(t, s, "/hebcal/index.cgi/h.ics?v=1&year=2026&month=4&maj=on&s=on&subscribe=1")
-	if got := rs.calls.Load(); got != first {
-		t.Errorf("a second feed in the same Hebrew year asked readings-svc again (%d requests)", got)
-	}
-	render(t, s, "/hebcal/index.cgi/h.ics?v=1&year=2026&month=4&maj=on&s=on&i=on&subscribe=1")
-	if got := rs.calls.Load(); got != first+1 {
-		t.Errorf("the Israel schedule shares the Diaspora's readings (%d requests)", got)
-	}
-}
-
-// A feed with nothing that can have a reading asks readings-svc for nothing.
-func TestNoReadingsNoRequest(t *testing.T) {
-	s, rs := testService(t)
-	render(t, s, "/hebcal/index.cgi/h.ics?v=1&year=2026&month=3&o=on&d=on&subscribe=1")
-	if got := rs.calls.Load(); got != 0 {
-		t.Errorf("%d requests, want 0", got)
-	}
-}
-
-func TestReadingsErrors(t *testing.T) {
-	const u = "/hebcal/index.cgi/h.ics?v=1&year=2026&month=3&maj=on&subscribe=1"
-	parsed, _ := url.Parse(u)
-
-	s, rs := testService(t)
-	rs.err = context.DeadlineExceeded
-	req, err := s.Parse(context.Background(), parsed)
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, err = s.Generate(context.Background(), req)
-	if re, ok := err.(*ReadingsError); !ok || !re.Retryable {
-		t.Errorf("a failing readings-svc: err = %v, want a retryable ReadingsError", err)
-	}
-
-	s, _ = testService(t)
-	s.Readings = nil
-	_, err = s.Generate(context.Background(), req)
-	if re, ok := err.(*ReadingsError); !ok || re.Retryable {
-		t.Errorf("no readings-svc: err = %v, want a ReadingsError that is not retryable", err)
-	}
-}
-
 func TestEmptyCalendarIsAPlaceholder(t *testing.T) {
-	s, _ := testService(t)
+	s := testService(t)
 	res := render(t, s, "/hebcal/index.cgi/h.ics?v=1&year=2026&subscribe=1")
 	if !res.Empty {
 		t.Fatal("Empty = false")
@@ -240,7 +146,7 @@ func TestEmptyCalendarIsAPlaceholder(t *testing.T) {
 // A subscription too long for calendar applications keeps what is recent or to
 // come, and past that is cut and says so; a file to save is never cut.
 func TestSubscriptionLimit(t *testing.T) {
-	s, _ := testService(t)
+	s := testService(t)
 	const big = "/hebcal/index.cgi/h.ics?v=1&year=2026&ny=10&maj=on&min=on&nx=on&mf=on&ss=on&mod=on&s=on&o=on&d=on&c=on&geonameid=5128581&b=18&M=on"
 	u, _ := url.Parse(big + "&subscribe=1")
 	req, err := s.Parse(context.Background(), u)
@@ -287,7 +193,7 @@ func TestSubscriptionLimit(t *testing.T) {
 }
 
 func TestWeek(t *testing.T) {
-	s, _ := testService(t)
+	s := testService(t)
 	// 2026-11-11 is a Wednesday
 	if got, want := s.Week(), model.HDateOf(time.Date(2026, time.November, 8, 0, 0, 0, 0, time.UTC)).Abs(); got != want {
 		t.Errorf("Week() = %d, want the Sunday's %d", got, want)
@@ -298,7 +204,7 @@ func TestWeek(t *testing.T) {
 // a request that asks for it is the same feed as one that does not -- with
 // Hebrew dates, never Gregorian ones, and no extra Tishrei.
 func TestHebrewMonthModeIsIgnored(t *testing.T) {
-	s, _ := testService(t)
+	s := testService(t)
 	const base = "/hebcal/index.cgi/h.ics?v=1&start=2026-11-10&end=2026-12-10&maj=on&nx=on&D=on"
 	want := render(t, s, base).Body
 	for _, mm := range []string{"1", "2"} {
@@ -321,7 +227,7 @@ func TestHebrewMonthModeIsIgnored(t *testing.T) {
 // falls back to tzeit at 7.083° -- still an absolute time, but without the
 // location's name -- while the 46th keeps its dusk alarm and LOCATION.
 func TestOmerAlarmFallsBackToTzeit(t *testing.T) {
-	s, _ := testService(t)
+	s := testService(t)
 	res := render(t, s, "/hebcal/index.cgi/h.ics?v=1&o=on&c=on&start=2027-06-06&end=2027-06-07"+
 		"&geo=pos&latitude=59.32938&longitude=18.06871&tzid=Europe/Stockholm")
 	body := strings.ReplaceAll(string(res.Body), "\r\n ", "")
@@ -345,7 +251,7 @@ func TestOmerAlarmFallsBackToTzeit(t *testing.T) {
 // The campaign is the title's slug, and the title's dates span every event --
 // the readings-svc rows too, which are the whole of a Chofetz Chaim calendar.
 func TestCampaignCountsFetchedLearning(t *testing.T) {
-	s, _ := testService(t)
+	s := testService(t)
 	u, _ := url.Parse("/hebcal/index.cgi/h.ics?v=1&start=2026-08-01&end=2027-12-31&dcc=on")
 	req, err := s.Parse(context.Background(), u)
 	if err != nil {

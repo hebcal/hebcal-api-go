@@ -1,13 +1,11 @@
 package handler
 
 import (
-	"errors"
 	"net/http"
 	"path"
 	"strconv"
 
 	"github.com/hebcal/hebcal-api-go/internal/httpx"
-	"github.com/hebcal/hebcal-api-go/internal/service/ical"
 )
 
 // icsDownload serves a holiday calendar as an iCalendar feed, from any of the
@@ -75,22 +73,4 @@ func (s *Server) etagFresh(w http.ResponseWriter, r *http.Request, variant strin
 		return true
 	}
 	return false
-}
-
-// writeReadingsError answers a feed whose Torah readings could not be had: 501
-// when no readings-svc is configured, because retrying cannot help, and 503
-// when one did not answer, so the proxy in front keeps serving what it holds.
-func writeReadingsError(w http.ResponseWriter, err error) bool {
-	var re *ical.ReadingsError
-	if !errors.As(err, &re) {
-		return false
-	}
-	httpx.RecordError(w, err)
-	if re.Retryable {
-		w.Header().Set("Retry-After", "5")
-		http.Error(w, re.Error(), http.StatusServiceUnavailable)
-	} else {
-		http.Error(w, re.Error(), http.StatusNotImplemented)
-	}
-	return true
 }

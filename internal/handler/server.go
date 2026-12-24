@@ -50,8 +50,7 @@ type Server struct {
 	// be nil or unreachable; the route then ranks results without that hint.
 	GeoIP *geoip.Client
 	// Readings is the client for the readings-svc sidecar, which supplies
-	// Torah readings for /shabbat and the daily-learning series the PDF
-	// calendars cannot generate in-process.
+	// the daily-learning series that cannot be generated in-process.
 	Readings *readings.Client
 	// PDF renders the calendar PDFs, with the fonts compiled into the
 	// binary.

@@ -14,7 +14,6 @@ import (
 	"github.com/hebcal/hebcal-api-go/internal/httpx"
 	"github.com/hebcal/hebcal-api-go/internal/jsutil"
 	"github.com/hebcal/hebcal-api-go/internal/model"
-	"github.com/hebcal/hebcal-api-go/internal/repository/readings"
 	"github.com/hebcal/hebcal-api-go/internal/service/location"
 	"github.com/hebcal/hebcal-api-go/internal/service/rssfeed"
 	"github.com/hebcal/hebcal-api-go/internal/service/shabbat"
@@ -164,24 +163,8 @@ func (s *Server) shabbat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Torah readings come from the readings-svc sidecar, fetched only once a
-	// body is actually going out. They are part of that body, so a failure
-	// there is a failure of this request rather than something to paper over
-	// with a partial answer.
-	var leyningByDate map[string][]readings.Item
-	if !leyningOff {
-		leyningByDate, err = s.Readings.Leyning(r.Context(), start, end, il)
-		if err != nil {
-			s.Logger.Warn("leyning lookup failed: " + err.Error())
-			// WriteJSONError drops the validators and freshness set above,
-			// which describe the body we are no longer sending.
-			writeError(w, model.Unavailable("Torah reading service is not available"))
-			return
-		}
-	}
-
 	hdp := q.Get("hdp") == "1"
-	body := shabbat.Response(events, loc, il, locale, lg, hdp, queryClock(q), leyningByDate)
+	body := shabbat.Response(events, loc, il, locale, lg, hdp, queryClock(q), !leyningOff)
 	writeShabbatBody(w, q, body)
 }
 
@@ -189,12 +172,6 @@ func (s *Server) shabbat(w http.ResponseWriter, r *http.Request) {
 // its event unless pubDate=0, the form the page's own feed link takes.
 func (s *Server) shabbatRSS(w http.ResponseWriter, r *http.Request, q url.Values,
 	events []event.CalEvent, loc *geodb.Location, il bool, locale string, opts *hebcal.Options) {
-	memos, err := s.ICS.TorahMemos(r.Context(), events, il)
-	if err != nil {
-		s.Logger.Warn("torah memo lookup failed: " + err.Error())
-		httpx.WritePlainError(w, model.Unavailable("Torah reading service is not available"))
-		return
-	}
 	page := shabbat.PageQuery(loc, q, opts)
 	feed := &rssfeed.Feed{
 		Locale:       locale,
@@ -204,7 +181,6 @@ func (s *Server) shabbatRSS(w http.ResponseWriter, r *http.Request, q url.Values
 		MainURL:      shabbat.PageURL + "?" + page,
 		EventPubDate: !pubDateOff(q),
 		BuildDate:    model.NowNewYork(),
-		TorahMemos:   memos,
 	}
 	ch := feed.Channel(shabbat.FeedTitle(loc, locale), "",
 		shabbat.PageURL+"?cfg=r&"+page+"&pubDate=0", rssfeed.Language(locale), feed.Items(events, nil))

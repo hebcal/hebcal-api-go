@@ -93,9 +93,6 @@ func writeDownloadError(w http.ResponseWriter, err error) {
 	httpx.RecordError(w, err)
 	var oor *download.OutOfRangeError
 	var unsup *download.UnsupportedSeriesError
-	if writeReadingsError(w, err) {
-		return
-	}
 	switch {
 	case errors.As(err, &oor):
 		w.Header().Set("Cache-Control", httpx.CacheControl14Days)

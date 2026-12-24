@@ -24,8 +24,8 @@ import (
 	"github.com/hebcal/hebcal-api-go/internal/model"
 	"github.com/hebcal/hebcal-api-go/internal/repository/readings"
 	"github.com/hebcal/hebcal-api-go/internal/service/download"
-	"github.com/hebcal/hebcal-api-go/internal/service/ical"
 	"github.com/hebcal/hebcal-api-go/internal/service/shabbat"
+	"github.com/hebcal/hebcal-api-go/internal/service/torahreading"
 	"github.com/hebcal/hebcal-api-go/pkg/geodb"
 	"github.com/hebcal/hebcal-api-go/pkg/rss"
 )
@@ -59,8 +59,6 @@ type Feed struct {
 	EventPubDate bool
 	// BuildDate is when the feed was made.
 	BuildDate time.Time
-	// TorahMemos holds the readings appended to a weekly portion.
-	TorahMemos ical.TorahMemos
 }
 
 // Channel is the feed's header around items: title, its page (tracked), the
@@ -162,7 +160,7 @@ func (f *Feed) eventEntry(ev event.CalEvent) entry {
 // own memo, or its holiday description (in English when the locale has none).
 func (f *Feed) memo(ev event.CalEvent, flags event.Flags) string {
 	if flags.Has(event.ParshaHashavua) {
-		memo := f.TorahMemos.For(ev)
+		memo := torahreading.Memo(ev, f.IL)
 		if summary := download.ParshaSummary(ev, f.Locale); summary != "" {
 			if memo == "" {
 				return summary

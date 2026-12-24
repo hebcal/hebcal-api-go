@@ -14,7 +14,7 @@ import (
 
 	"github.com/hebcal/hebcal-api-go/internal/model"
 	"github.com/hebcal/hebcal-api-go/internal/service/download"
-	"github.com/hebcal/hebcal-api-go/internal/service/ical"
+	"github.com/hebcal/hebcal-api-go/internal/service/torahreading"
 	"github.com/hebcal/hebcal-api-go/pkg/rss"
 )
 
@@ -42,7 +42,7 @@ func SedrotEvents(start, end model.GregDate, il bool) ([]event.CalEvent, error) 
 // /sedrot/israel-<lang>.xml): one item for each of the week's events that has
 // a reading, titled with its date, its description the portion's summary (or
 // the holiday's description) and the reading, as HTML paragraphs.
-func Sedrot(events []event.CalEvent, memos ical.TorahMemos, il bool, lang, selfURL string, build time.Time) *rss.Channel {
+func Sedrot(events []event.CalEvent, il bool, lang, selfURL string, build time.Time) *rss.Channel {
 	suffix := " (Diaspora)"
 	source := "sedrot-diaspora"
 	page := Site + "/sedrot/"
@@ -58,7 +58,7 @@ func Sedrot(events []event.CalEvent, memos ical.TorahMemos, il bool, lang, selfU
 	f := &Feed{IL: il, MainURL: page, Source: source, EventPubDate: true, BuildDate: build}
 	var items []rss.Item
 	for _, ev := range events {
-		reading := memos.For(ev)
+		reading := torahreading.Memo(ev, il)
 		if reading == "" {
 			continue
 		}

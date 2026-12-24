@@ -59,7 +59,7 @@ back, the Israeli `b`, `i=on`, the year, then `urlArgsObj`'s clean-up).
   (`model.NamesFor(lang).MonthsAfterDay`: ru, uk, pl), and in English for
   `s`, `ashkenazi` and `ashkenazi_romanian`.
 - **Descriptions**: a portion's is its Sefaria summary and its Torah reading
-  (readings-svc's `/torahMemo`, as HTML paragraphs on `/sedrot/`); other
+  (`torahreading.Memo`, as HTML paragraphs on `/sedrot/`); other
   events their memo, else the holiday description, else the date
   ("Friday, December 11, 2026"). Kiddush Levana has no memo, so it gets the
   date. `/sedrot/` lists only the week's events that have a reading.
@@ -80,8 +80,8 @@ back, the Israeli `b`, `i=on`, the year, then `urlArgsObj`'s clean-up).
   world-readable (`Access-Control-Allow-Origin: *`) and answer OPTIONS as a
   preflight (204, `GET`); the `/sedrot/` feeds carry no CORS and answer
   OPTIONS 405 -- all as hebcal-web did.
-- **Errors are plain text** and uncached; readings-svc not answering is a
-  503 for `/shabbat`, `/hebcal` and `/sedrot/`.
+- **Errors are plain text** and uncached. readings-svc not answering is a 503
+  for a `/hebcal` feed with one of its learning series, and nothing else.
 
 ## Measured
 

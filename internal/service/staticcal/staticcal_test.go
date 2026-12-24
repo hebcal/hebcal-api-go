@@ -39,20 +39,12 @@ func readGzip(t *testing.T, name string) []byte {
 // stubReadings answers from the responses tools/static-ical-goldens.mjs
 // captured, narrowed to the range asked for.
 type stubReadings struct {
-	memos    map[bool][]readings.TorahMemo
 	learning []readings.Item
 }
 
 func newStubReadings(t *testing.T) *stubReadings {
 	t.Helper()
-	s := &stubReadings{memos: map[bool][]readings.TorahMemo{}}
-	for il, name := range map[bool]string{false: "torahMemo-diaspora", true: "torahMemo-israel"} {
-		var rows []readings.TorahMemo
-		if err := json.Unmarshal(readGzip(t, "testdata/readings/"+name+".json.gz"), &rows); err != nil {
-			t.Fatal(err)
-		}
-		s.memos[il] = rows
-	}
+	s := &stubReadings{}
 	if err := json.Unmarshal(readGzip(t, "testdata/readings/learning.json.gz"), &s.learning); err != nil {
 		t.Fatal(err)
 	}
@@ -61,16 +53,6 @@ func newStubReadings(t *testing.T) *stubReadings {
 
 func inRange(date string, start, end time.Time) bool {
 	return date >= start.Format(time.DateOnly) && date <= end.Format(time.DateOnly)
-}
-
-func (s *stubReadings) TorahMemos(_ context.Context, start, end time.Time, il bool) ([]readings.TorahMemo, error) {
-	var out []readings.TorahMemo
-	for _, r := range s.memos[il] {
-		if inRange(r.Date, start, end) {
-			out = append(out, r)
-		}
-	}
-	return out, nil
 }
 
 // learningCodes are the series the learning fixture holds.

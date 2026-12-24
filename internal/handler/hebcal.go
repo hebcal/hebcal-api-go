@@ -140,26 +140,9 @@ func (s *Server) hebcalItems(w http.ResponseWriter, r *http.Request, req *hebcal
 	}
 	switch cfg {
 	case "json":
-		var leyning map[string][]readings.Item
-		if req.Leyning {
-			if start, end, ok := hebcalapi.LeyningRange(events); ok {
-				leyning, err = s.Readings.Leyning(ctx, start, end, req.Opts.IL)
-				if err != nil {
-					s.Logger.Warn("leyning lookup failed: " + err.Error())
-					writeError(w, model.Unavailable("Torah reading service is not available"))
-					return
-				}
-			}
-		}
-		writeShabbatBody(w, r.URL.Query(), hebcalapi.Response(req, events, learning, leyning, time.Now()))
+		writeShabbatBody(w, r.URL.Query(), hebcalapi.Response(req, events, learning, time.Now()))
 	case "fc":
-		memos, err := s.ICS.TorahMemos(ctx, events, req.Opts.IL)
-		if err != nil {
-			s.Logger.Warn("torah memo lookup failed: " + err.Error())
-			writeError(w, model.Unavailable("Torah reading service is not available"))
-			return
-		}
-		w.Write(jsutil.Marshal(hebcalapi.FullCalendar(req, events, learning, memos.For)))
+		w.Write(jsutil.Marshal(hebcalapi.FullCalendar(req, events, learning)))
 	case "e", "e2":
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 		w.Write(hebcalapi.LegacyJS(req, cfg, events, learning, time.Now()))
@@ -242,12 +225,6 @@ func (s *Server) hebcalRSS(w http.ResponseWriter, r *http.Request, req *hebcalap
 		httpx.WritePlainError(w, err)
 		return
 	}
-	memos, err := s.ICS.TorahMemos(ctx, events, req.Opts.IL)
-	if err != nil {
-		s.Logger.Warn("torah memo lookup failed: " + err.Error())
-		httpx.WritePlainError(w, model.Unavailable("Torah reading service is not available"))
-		return
-	}
 	page, self := req.PageURLs(r.URL.RawQuery)
 	feed := &rssfeed.Feed{
 		Locale:       req.Locale,
@@ -258,7 +235,6 @@ func (s *Server) hebcalRSS(w http.ResponseWriter, r *http.Request, req *hebcalap
 		Source:       "api",
 		EventPubDate: true,
 		BuildDate:    now,
-		TorahMemos:   memos,
 	}
 	ch := feed.Channel(req.Title(events), "", self, rssfeed.Language(req.Locale), feed.Items(events, learning))
 	writeRSS(w, ch)

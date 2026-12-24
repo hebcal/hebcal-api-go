@@ -54,10 +54,8 @@ func main() {
 	app.GeoIP = geoip.New(cfg.GeoIPSocket)
 	app.Readings = readings.New(cfg.ReadingsSocket)
 
-	// The MCP server (www.hebcal.com/mcp). Its tools compute in-process; only
-	// torah-portion's reading summary touches readings-svc, and it degrades
-	// gracefully without it.
-	app.MCP = mcpsvc.Handler(app.Readings)
+	// The MCP server (www.hebcal.com/mcp). Its tools compute in-process.
+	app.MCP = mcpsvc.Handler()
 
 	// Probe the GeoIP unix domain socket at startup so operators see whether
 	// the geoip2 service is reachable. A failure is not fatal: /complete still
@@ -71,8 +69,8 @@ func main() {
 	probeCancel()
 
 	// Probe readings-svc the same way. A failure is not fatal either, but it is
-	// worth saying loudly: without it /shabbat cannot answer with Torah
-	// readings and the PDF calendars lose six daily-learning series.
+	// worth saying loudly: without it no calendar can carry the daily-learning
+	// series that have no Go schedule.
 	probeCtx, probeCancel = context.WithTimeout(context.Background(), 200*time.Millisecond)
 	if err := app.Readings.DialSocket(probeCtx); err != nil {
 		lg.Warn(fmt.Sprintf("readings-svc unix socket %s not reachable: %v", cfg.ReadingsSocket, err))
@@ -126,16 +124,13 @@ func main() {
 	if _, err := os.Stat(cfg.ZoneInfoDir); err != nil {
 		lg.Warn("no zoneinfo directory; iCalendar feeds will carry no VTIMEZONE: " + err.Error())
 	}
-	// The six daily-learning series with no Go schedule come from readings-svc.
+	// The daily-learning series with no Go schedule come from readings-svc.
 	// With no socket configured those requests are refused with 501 rather than
 	// rendered without the rows the user asked for.
 	if cfg.ReadingsSocket != "" {
 		app.PDF.Learning = download.NewLearningFetcher(app.Readings)
 		app.CSV.Learning = app.PDF.Learning
 		app.ICS.Learning = app.PDF.Learning
-		// The Torah readings in a feed's descriptions come from the same
-		// sidecar.
-		app.ICS.Readings = app.Readings
 	}
 
 	// The saved Yahrzeit calendars (/v3/) live in the site's MySQL database,

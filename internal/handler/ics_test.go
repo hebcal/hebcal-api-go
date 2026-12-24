@@ -18,15 +18,11 @@ import (
 // The transport half of the iCalendar feeds. What each event says is
 // internal/service/ical's business, and its golden files'.
 
-// icsServer is a server whose feeds can reach a location database and a
-// readings-svc that has no readings to add.
+// icsServer is a server whose feeds can reach a location database.
 func icsServer(t *testing.T) (*Server, *httptest.Server) {
 	t.Helper()
 	app, srv := testServer(t)
 	app.ICS.Geo = testGeoDB(t)
-	app.ICS.Readings = readingstest.Serve(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte(`[]`))
-	}))
 	app.ICS.Clock = func() time.Time { return time.Date(2026, time.November, 11, 12, 0, 0, 0, time.UTC) }
 	return app, srv
 }
@@ -92,7 +88,6 @@ func TestICSSubscriptionIsInline(t *testing.T) {
 func TestICSErrors(t *testing.T) {
 	app, srv := testServer(t)
 	app.ICS.Geo = testGeoDB(t)
-	// no readings-svc is configured: a feed with readings in it is refused
 	tests := []struct {
 		name string
 		msg  *pb.Download
@@ -102,7 +97,6 @@ func TestICSErrors(t *testing.T) {
 		{"year out of range", &pb.Download{Year: 9999, Major: true}, http.StatusGone},
 		// no readings-svc is configured
 		{"unsupported series", &pb.Download{Year: 2026, Major: true, DirshuAmudYomi: true}, http.StatusNotImplemented},
-		{"readings needed", &pb.Download{Year: 2026, Major: true}, http.StatusNotImplemented},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -122,25 +116,6 @@ func TestICSErrors(t *testing.T) {
 	resp, _ = get(t, srv, "/hebcal/index.cgi/hebcal.ics?year=2026&maj=on")
 	if resp.StatusCode != http.StatusNotFound {
 		t.Errorf("no v=: status = %d, want 404", resp.StatusCode)
-	}
-}
-
-// A readings-svc that does not answer is a 503 with Retry-After, so the proxy
-// goes on serving the copy it has; it is never a feed missing its readings.
-func TestICSReadingsDown(t *testing.T) {
-	app, srv := testServer(t)
-	app.ICS.Readings = readingstest.Serve(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.NotFound(w, r) // an older readings-svc has no /torahMemo
-	}))
-	resp, body := get(t, srv, "/hebcal/index.cgi/hebcal.ics?v=1&year=2026&month=3&maj=on")
-	if resp.StatusCode != http.StatusServiceUnavailable {
-		t.Fatalf("status = %d, want 503: %s", resp.StatusCode, body)
-	}
-	if resp.Header.Get("Retry-After") == "" {
-		t.Error("no Retry-After")
-	}
-	if resp.Header.Get("ETag") != "" {
-		t.Error("an error carries an ETag")
 	}
 }
 

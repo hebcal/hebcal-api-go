@@ -18,7 +18,6 @@ import (
 
 	"github.com/hebcal/hebcal-go/greg"
 	"github.com/hebcal/hebcal-go/hdate"
-	"github.com/hebcal/hebcal-go/hebcal"
 
 	"github.com/hebcal/hebcal-api-go/internal/model"
 	"github.com/hebcal/hebcal-api-go/internal/repository/readings"
@@ -28,11 +27,9 @@ import (
 	"github.com/hebcal/hebcal-api-go/pkg/icalendar"
 )
 
-// Readings is what the feeds need from readings-svc: the Torah readings for
-// holiday and Torah-portion feeds, and the daily learning series hebcal-go has
-// no schedule for. *readings.Client implements it.
+// Readings is what the feeds need from readings-svc: the daily learning series
+// hebcal-go has no schedule for. *readings.Client implements it.
 type Readings interface {
-	TorahMemos(ctx context.Context, start, end time.Time, il bool) ([]readings.TorahMemo, error)
 	Learning(ctx context.Context, codes []string, lg string, start, end time.Time) ([]readings.Item, error)
 }
 
@@ -94,13 +91,6 @@ func Render(ctx context.Context, f *Feed, today time.Time, rs Readings) (*Files,
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", f.File, err)
 	}
-	if hasReadings(&p.Opts) {
-		rows, err := rs.TorahMemos(ctx, model.GregorianOf(start), model.GregorianOf(end), f.IL)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", f.File, err)
-		}
-		opt.TorahMemos = ical.NewTorahMemos(rows)
-	}
 	vevents := make([]icalendar.Event, len(events))
 	for i, ev := range events {
 		vevents[i] = ical.Event(ev, opt)
@@ -111,12 +101,6 @@ func Render(ctx context.Context, f *Feed, today time.Time, rs Readings) (*Files,
 	}
 	csv := csvsvc.Render(&csvsvc.Calendar{Params: p, Events: events})
 	return &Files{ICS: ics, CSV: csv, Events: len(events)}, nil
-}
-
-// hasReadings reports whether a feed can carry events with a Torah reading:
-// weekly portions, or any of the holidays.
-func hasReadings(o *hebcal.Options) bool {
-	return o.Sedrot || !o.NoHolidays
 }
 
 // renderSeries builds the feed of a daily-learning series readings-svc

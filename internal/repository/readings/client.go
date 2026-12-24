@@ -1,18 +1,12 @@
 // Package readings is the client for readings-svc, the small Node.js sidecar
-// that supplies the two things hebcal-go cannot produce in-process:
+// that supplies the daily-learning series hebcal-go has no schedule for (Sefer
+// HaMitzvot, Kitzur Shulchan Arukh, Arukh HaShulchan, Amud HaYomi, Chofetz
+// Chaim, Shemirat HaLashon and the others download.UnsupportedSeries lists).
 //
-//   - /leyning — Torah readings for Shabbat and holidays, including the
-//     triennial cycle. These back the /shabbat API.
-//   - /learning — the daily-learning series with no Go schedule (Sefer
-//     HaMitzvot, Kitzur Shulchan Arukh, Arukh HaShulchan, Amud HaYomi,
-//     Chofetz Chaim and Shemirat HaLashon), which back the PDF calendars.
-//
-// The sidecar answers HTTP over a unix domain socket, so both endpoints are
-// local calls with no Varnish, DNS or TCP in the way.
-//
-// Both endpoints answer in the "classic API" shape — the same objects the
-// /shabbat and /hebcal responses are built from — so an item's "leyning" needs
-// no reformatting here: it is passed through verbatim, key order included.
+// The sidecar answers HTTP over a unix domain socket, so its /learning
+// endpoint is a local call with no Varnish, DNS or TCP in the way. The answer
+// is in the "classic API" shape, the same objects the /shabbat and /hebcal
+// responses are built from.
 package readings
 
 import (
@@ -40,10 +34,6 @@ const DefaultSocket = "/run/hebcal/readings-svc.sock"
 // PDF calendar can ask for several years of daily learning at once.
 const requestTimeout = 10 * time.Second
 
-// leyningTimeout is the tighter bound for /leyning, which serves one week of a
-// user-facing API request and must not hold it open.
-const leyningTimeout = 3 * time.Second
-
 // requestDuration times each request to the sidecar, body included. path is
 // one of the endpoints this package calls, never the query. A request that got
 // no complete 200 response, a timeout included, is an "error".
@@ -56,9 +46,8 @@ var requestDuration = promauto.NewHistogramVec(prometheus.HistogramOpts{
 // ErrNoSocket reports that no socket path was configured.
 var ErrNoSocket = errors.New("readings: no service socket configured")
 
-// Item is one entry of a classic-API response. Only the fields either caller
-// reads are decoded; Leyning is kept as raw JSON so its key order survives
-// into the /shabbat response unchanged.
+// Item is one entry of a classic-API response. Only the fields a caller reads
+// are decoded.
 type Item struct {
 	Title string `json:"title"`
 	// TitleOrig is present only when the rendered title differs from the
@@ -72,11 +61,9 @@ type Item struct {
 	// Memo is the event's longer description, present only for the events
 	// that carry one (several daily-learning series do).
 	Memo string `json:"memo"`
-	// Leyning is the formatted reading, or nil when the event has none.
-	Leyning json.RawMessage `json:"leyning"`
 }
 
-// Desc returns the event's untranslated description, which is what both
+// Desc returns the event's untranslated description, which is what
 // callers match events on: title_orig when the renderer changed the title,
 // and the title itself otherwise.
 func (it *Item) Desc() string {
@@ -86,7 +73,7 @@ func (it *Item) Desc() string {
 	return it.Title
 }
 
-// apiResponse is the classic-API envelope both endpoints return.
+// apiResponse is the classic-API envelope /learning returns.
 type apiResponse struct {
 	Items []Item `json:"items"`
 }
@@ -95,7 +82,6 @@ type apiResponse struct {
 type Client struct {
 	socketPath string
 	httpClient *http.Client
-	cache      *leyningCache
 }
 
 // New returns a Client for the sidecar listening on socketPath. Idle
@@ -113,7 +99,6 @@ func New(socketPath string) *Client {
 	return &Client{
 		socketPath: socketPath,
 		httpClient: &http.Client{Transport: transport, Timeout: requestTimeout},
-		cache:      newLeyningCache(),
 	}
 }
 

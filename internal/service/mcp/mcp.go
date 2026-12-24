@@ -2,13 +2,7 @@
 // It exposes eight calendar tools over a stateless streamable-HTTP transport.
 //
 // All eight tools compute in-process with the same libraries the JSON APIs
-// use. The one exception is torah-portion's reading name and summary, which
-// come from the readings-svc sidecar's /shabbatTorahReading route because the
-// merged verse-range summary and the chag reading label have no hebcal-go
-// counterpart. That one tool therefore soft-depends on the sidecar: with none
-// configured, or an error, the "Reading:" line is omitted and the chag portion
-// name falls back to hebcal-go's coarser label, rather than the whole tool
-// failing.
+// use.
 //
 // The package is named mcp; the SDK it wraps is aliased mcpsdk to keep the two
 // apart. The handler layer only calls Handler, so the SDK does not leak past
@@ -26,18 +20,14 @@ import (
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/hebcal/hebcal-api-go/internal/config"
-	"github.com/hebcal/hebcal-api-go/internal/repository/readings"
 )
 
 // serverVersion is the application's own build version, without the
 // leading "v" the module version carries.
 var serverVersion = strings.TrimPrefix(config.APIVersion, "v")
 
-// tools holds the dependencies the tool handlers share. Only torah-portion
-// uses rd, and it tolerates a nil client.
-type tools struct {
-	rd *readings.Client
-}
+// tools has the tool handlers as its methods. They share no state.
+type tools struct{}
 
 // guard wraps a tool handler so a panic becomes a returned error instead of
 // crashing the whole process. The MCP SDK runs each tool in its own goroutine
@@ -92,11 +82,9 @@ func readOnlyTool(name, title, description string) *mcpsdk.Tool {
 	}
 }
 
-// NewServer builds the MCP server with all eight hebcal tools registered. rd
-// may be nil, in which case torah-portion omits the readings-svc "Reading:"
-// line.
-func NewServer(rd *readings.Client) *mcpsdk.Server {
-	t := &tools{rd: rd}
+// NewServer builds the MCP server with all eight hebcal tools registered.
+func NewServer() *mcpsdk.Server {
+	t := &tools{}
 	srv := mcpsdk.NewServer(
 		&mcpsdk.Implementation{Name: "hebcal", Version: serverVersion},
 		&mcpsdk.ServerOptions{
@@ -164,8 +152,8 @@ func NewServer(rd *readings.Client) *mcpsdk.Server {
 // Handler returns the stateless streamable-HTTP handler for POST /mcp. In
 // stateless mode the SDK answers GET and DELETE with 405. One server instance
 // is shared across requests, as it holds no per-session state.
-func Handler(rd *readings.Client) http.Handler {
-	srv := NewServer(rd)
+func Handler() http.Handler {
+	srv := NewServer()
 	return mcpsdk.NewStreamableHTTPHandler(
 		func(*http.Request) *mcpsdk.Server { return srv },
 		&mcpsdk.StreamableHTTPOptions{Stateless: true},

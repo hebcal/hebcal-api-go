@@ -210,8 +210,7 @@ prefix/suffix, `appendHebrewToSubject`), `CATEGORY` table (`categories`),
 `locationName` for learning (`seriesNames`, the `@hebcal/learning` events'
 `category`), CHAG → OOF, `getAlarm()`, `getUid()` (`uidDesc` ← `getDesc()`).
 `Memo` ← `createMemo()`; `ownMemo` ← `ev.memo`; the Omer branch ←
-`getTodayIs()` / `sefira()`, via hebcal-go's `TodayIs` / `Sefira`. `torahMemo` / `noReading` ← `makeTorahMemoText()` /
-`HOLIDAY_IGNORE_MASK` (`src/torahMemo.js`, now run by readings-svc).
+`getTodayIs()` / `sefira()`, via hebcal-go's `TodayIs` / `Sefira`.
 `LearningLink` ←
 `appendTrackingToUrl()`. `download.ParshaSummary` ← `getParshaSummary()` +
 `makeSummaryHtml()` (`src/parshaCommon.js`); `download.HolidayDescription` ←
@@ -234,10 +233,8 @@ fallback, `localizedHolidayDescription()`. `download.EventLink` ←
 `IcalEvent` constructor and `addLocationOmerAlarms()`, its 7.083° fallback ←
 `makeOmerEvent()` (`@hebcal/core`); `kiddushLevanaMemo` ←
 `makeKiddushLevanaMemo()` (`src/kiddushLevanaMemo.js`, dates by
-`klDateFormats`); `Service.torahMemos` ← `makeTorahMemoText()`, run by
-readings-svc. `handler.icsDownload` ← the headers `hebcalDownload()` sets and
-the dispatcher's 14-day `Cache-Control`. `tools/readings-stub.mjs` runs the
-last of those for comparing without a sidecar.
+`klDateFormats`). `handler.icsDownload` ← the headers `hebcalDownload()` sets and
+the dispatcher's 14-day `Cache-Control`.
 
 ## `internal/service/staticcal/`, `cmd/hebcal-static-ical/` — `src/staticCalendars.js`, `src/makeStaticCalendars.js`, `src/kindness.js`
 
@@ -255,8 +252,7 @@ wrapper (`TODAY` to the minute, file mtimes, compression).
 `gen-static-ical.sh` ← hebcal-web's, minus the two `node` steps.
 `handler.staticICal` / `serveStatic` ← `sendStatic()` in `src/app-download.js`
 (koa-send's `.br`/`.gz` selection and `Last-Modified`, `CACHE_CONTROL_7DAYS`,
-`DOCUMENT_ROOT`) + `koa-conditional-get`. `readings.Client.TorahMemos` ← readings-svc's
-`/torahMemo`.
+`DOCUMENT_ROOT`) + `koa-conditional-get`.
 
 ## `internal/handler/download.go`
 
@@ -338,7 +334,6 @@ this is an addition rather than a parity target. `ceilMinute` /
 | `categoriesOf` | `@hebcal/rest-api` `getEventCategories` + `@hebcal/core` `getCategories` |
 | `baseCategory` | `@hebcal/core` `Event.getCategories`'s `flagToCategory` table |
 | `reformatTimeStr` | `@hebcal/core` `reformatTimeStr`, via hebcal-go `event.ReformatTimeStr` |
-| `itemLeyning` | the inverse of the `getLeyningForHoliday()` lookup |
 | `normMonth` | `hdate` `Tammuz` vs `@hebcal/core` `Tamuz`; keeps `Tzom Tammuz` |
 | `dates.go` `ExpiresAfterWeek` | `expiresSaturdayNight`, derived from the window rather than the clock |
 
@@ -354,7 +349,6 @@ this is an addition rather than a parity target. `ceilMinute` /
 | `Request.DownloadFilename` | `getDownloadFilename()` (`@hebcal/rest-api`) |
 | `Request.DownloadParams`, `download.Params.SetLocationNames` | the options `makeIcalendar()` / `eventToCsv()` read from `makeHebcalOptions()` |
 | `FullCalendar`, `fcEvent`, `fcDescription`, `fcLearning` | `renderFullCalendar()` + `eventToFullCalendar()` (`src/fullcalendar.js`), `makeEventMemo()` (`src/eventMemo.js`) |
-| `ical.Service.TorahMemos`, `TorahMemos.For` | `makeTorahMemoText()` (`src/torahMemo.js`), through readings-svc's `/torahMemo` |
 | `LegacyJS`, `fullTitle`, `shortenURL`, `LegacyJSYears` | `renderLegacyJavascript()`, `shortenUrl()` (`src/common.js`), `options.numYears = 2` |
 | `formDefaults`, `withDefaults` | `hebcalFormDefaults`, minus the cookie |
 | `newQuery` | `cleanQuery()` (`src/cleanQuery.js`) |
@@ -365,10 +359,9 @@ this is an addition rather than a parity target. `ceilMinute` /
 | `estimateEventsPerYear`, `maxRangeYears`, `clampRange` | `estimateEventsPerYear()`, `maxRangeYears()`, `clampDateRange()` |
 | `finishYear` | `makeHebcalOptions()`'s year/month → `@hebcal/core` options, `getNumYears()` |
 | `Response`, `title` | `myEventsToClassicApi()` + `eventsToClassicApi()` (`@hebcal/rest-api`), `getCalendarTitle()` |
-| `newItem`, `memo`, `memoIn`, `link`, `learningLink`, `itemLeyning` | `eventToClassicApiObject()` (`@hebcal/rest-api`), with the readings from readings-svc rather than `getLeyningForHoliday()` / `getLeyningForParshaHaShavua()` |
+| `newItem`, `memo`, `memoIn`, `link`, `learningLink` | `eventToClassicApiObject()` (`@hebcal/rest-api`) |
 | `omerObj` | the classic API's `omer` member; the words from hebcal-go's `OmerEvent.AnaBekoachWord` etc. (`@hebcal/core` `omer.ts`) |
 | `isoWithOffset` | `Zmanim.formatISOWithTimeZone()` / `timeZoneOffset()` |
-| `LeyningRange` | the events `getLeyningForHoliday()` would answer for |
 
 ## `pkg/rss/`, `internal/service/rssfeed/`, `internal/handler/rss.go` — `src/rss.js`, `src/rssCommon.js`, `src/parshaRss.js`, `src/dafYomiRss.js`, `src/hdate.js`
 
@@ -421,30 +414,34 @@ this is an addition rather than a parity target. `ceilMinute` /
 `package` / tools ← `@hebcal/mcp`'s seven tools over stateless streamable-HTTP.
 The eighth, `zmanim`, has no `@hebcal/mcp` counterpart: it is
 `zmanim.DayZmanim`, one day of the `/zmanim2` feed (`src/zmanimDownload.js`).
-`torah-portion`'s reading summary and chag reading ← readings-svc's
-`/shabbatTorahReading` (`getLeyningForParshaHaShavua().summary` /
-`getLeyningForHoliday()`; the merged summary is `makeSummaryFromParts`, which is
-not in the classic-API `leyning` object). **The chag branch deliberately emits
+`torah-portion`'s reading summary and chag reading ←
+`getLeyningForParshaHaShavua().summary` / `getLeyningForHoliday()`, via
+github.com/hebcal/leyning. **The chag branch deliberately emits
 more than the Node original** (`Name in Hebrew:` and `Reading:`). `reISODate` /
 `parseISODate` ← JS `isoDateStringToDate`. `doYahrzeit` ← Node `doYahrzeit`.
 `hebDayMonthEn` ← Node `hd.render('en', false)`. `renderEn` ← `@hebcal/core`
 `render` + smart apostrophe + one-m Tamuz. `daf-yomi`'s brief render ← hebcal-go's
 `dafYomiEvent.Render` (already the brief form, no `Daf Yomi:` prefix, ==
 Node `renderBrief`). `errorCard` ← Node `errorCard` (non-`IsError` text).
-`lines` ← Node `results.join('\n')`. The sidecar-less chag label ← hebcal-go
+`lines` ← Node `results.join('\n')`. The chag label for want of a reading ← hebcal-go
 `sedra`'s chag-week `Parsha.Name`, the counterpart of `@hebcal/core`'s.
 
 ## `internal/repository/readings/` — the readings-svc sidecar
 
-Replaces two hebcal-web dependencies: an HTTP call to `/leyning?cfg=json`
-(`@hebcal/leyning` + `@hebcal/triennial`) and one out through the www front door
-to `/hebcal?cfg=json` for daily learning. Both endpoints answer in
-`@hebcal/rest-api`'s classic-API shape (`formatLeyningResult()`), so `leyning`
-is passed through with no reformatting. `learning.go` `learningLocale` ←
-`@hebcal/locales` names (`ah`/`sh` → `a`/`s`). `/leyning` takes no `lg` (English
-by design). `summary.go` `ShabbatTorahReading` ←
-`getLeyningForParshaHaShavua().summary` / `getLeyningForHoliday()`
-(`makeSummaryFromParts`).
+Replaces a hebcal-web dependency: a call out through the www front door to
+`/hebcal?cfg=json` for daily learning. It answers in `@hebcal/rest-api`'s
+classic-API shape. `learning.go` `learningLocale` ← `@hebcal/locales` names
+(`ah`/`sh` → `a`/`s`).
+
+## `internal/service/torahreading/`
+
+| Go | JS source |
+|---|---|
+| `For` | `getLeyningForParshaHaShavua()` / `getLeyningForHoliday()` (`@hebcal/leyning`), via github.com/hebcal/leyning |
+| `noReading` | `HOLIDAY_IGNORE_MASK` (`src/torahMemo.js`, later readings-svc's `torahMemo.js`) |
+| `Classic`, `aliyot`, `withReason` | `formatLeyningResult()`, `formatAliyot()`, `formatReasons()` (`@hebcal/rest-api`), and the `triennial` member readings-svc's `leyning()` added from `getTriennialForParshaHaShavua()` (`@hebcal/triennial`), via github.com/hebcal/leyning/triennial |
+| `Memo` | `makeTorahMemoText()` |
+| `theme` | `formatHaftarahTheme()` |
 
 ## `internal/jsutil/` — JS-language-semantics compat shims
 

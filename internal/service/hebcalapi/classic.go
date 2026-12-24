@@ -1,7 +1,6 @@
 package hebcalapi
 
 import (
-	"encoding/json"
 	"fmt"
 	"net/url"
 	"time"
@@ -19,15 +18,16 @@ import (
 	"github.com/hebcal/hebcal-api-go/internal/service/download"
 	"github.com/hebcal/hebcal-api-go/internal/service/location"
 	"github.com/hebcal/hebcal-api-go/internal/service/shabbat"
+	"github.com/hebcal/hebcal-api-go/internal/service/torahreading"
 )
 
 // Response builds the classic-API object: the header (title, date, version,
 // location, range) and one item per event, the fetched learning rows merged
-// into their days. leyning is nil when readings were not asked for.
+// into their days.
 func Response(r *Request, events []event.CalEvent, learning []readings.Item,
-	leyning map[string][]readings.Item, now time.Time) jsutil.OrderedObj {
+	now time.Time) jsutil.OrderedObj {
 	items := download.MergeLearning(events, learning,
-		func(ev event.CalEvent) item { return newItem(r, ev, leyning) },
+		func(ev event.CalEvent) item { return newItem(r, ev) },
 		func(it *readings.Item, hd hdate.HDate) (item, bool) { return r.learningItem(it, hd), true })
 
 	body := jsutil.OrderedObj{
@@ -110,7 +110,7 @@ func (r *Request) titleFor(n int, first, last hdate.HDate) string {
 
 // newItem serializes one event as a classic-API item, keys in the classic
 // API's order.
-func newItem(r *Request, ev event.CalEvent, leyning map[string][]readings.Item) item {
+func newItem(r *Request, ev event.CalEvent) item {
 	flags := ev.Flags()
 	hd := ev.Date()
 	desc := download.UntranslatedDesc(ev)
@@ -158,9 +158,10 @@ func newItem(r *Request, ev event.CalEvent, leyning map[string][]readings.Item) 
 		}
 	}
 	if !candles {
-		// No timed event has a reading, not even Chanukah's candles.
-		if ley := itemLeyning(hd, flags, desc, leyning); len(ley) != 0 && !isTimed {
-			obj = append(obj, jsutil.KV{Key: "leyning", Val: ley})
+		if r.Leyning {
+			if ley := torahreading.Classic(ev, r.Opts.IL); ley != nil {
+				obj = append(obj, jsutil.KV{Key: "leyning", Val: ley})
+			}
 		}
 		if link := r.link(ev, "api"); link != "" {
 			obj = append(obj, jsutil.KV{Key: "link", Val: link})
@@ -239,23 +240,6 @@ func (r *Request) link(ev event.CalEvent, medium string) string {
 		source = "js"
 	}
 	return download.EventLinkFrom(raw, ev.Date().Year(), "", source, medium, r.Opts.IL)
-}
-
-// itemLeyning is the reading readings-svc reported for the event: the parsha
-// for a weekly portion, otherwise the holiday with the same description.
-func itemLeyning(hd hdate.HDate, flags event.Flags, desc string,
-	leyning map[string][]readings.Item) json.RawMessage {
-	if leyning == nil {
-		return nil
-	}
-	onDate := leyning[model.IsoGreg(hd)]
-	if len(onDate) == 0 {
-		return nil
-	}
-	if flags.Has(event.ParshaHashavua) {
-		return readings.FindParsha(onDate)
-	}
-	return readings.FindHoliday(onDate, desc)
 }
 
 // omerObj is an Omer day's count, sefira and the words said on it.

@@ -308,7 +308,7 @@ func TestHebcalIgnoresMonthMode(t *testing.T) {
 }
 
 func TestHebcalLeyning(t *testing.T) {
-	srv, _ := testServerWithLeyning(t)
+	srv := apiServer(t)
 	out, _ := hebcalJSON(t, srv, "/hebcal?v=1&cfg=json&maj=on&s=on&start=2025-10-07&end=2025-10-12", 200)
 	items := hebcalItems(t, out)
 	if out["title"] != "Hebcal Diaspora October 2025" || len(items) == 0 {

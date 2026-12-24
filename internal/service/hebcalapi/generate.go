@@ -3,12 +3,9 @@ package hebcalapi
 import (
 	"strconv"
 	"strings"
-
 	"time"
 
 	"github.com/hebcal/hebcal-go/event"
-	"github.com/hebcal/hebcal-go/hdate"
-	"github.com/hebcal/hebcal-go/hebcal"
 
 	"github.com/hebcal/hebcal-api-go/internal/jsutil"
 	"github.com/hebcal/hebcal-api-go/internal/model"
@@ -68,37 +65,6 @@ func (r *Request) DownloadParams() *download.Params { return r.params() }
 // LearningRange is the span of days to fetch readings-svc's learning rows for.
 func (r *Request) LearningRange() (time.Time, time.Time) {
 	return download.LearningRange(r.params())
-}
-
-// LeyningRange is the span of days whose events can have a Torah reading, and
-// false when none can. Timed candle-lighting and Havdalah, Hebrew dates, the
-// Omer, the molad and daily learning never do. Nor does a calendar that begins
-// before the Gregorian year 100: readings-svc rejects those dates, as hebcal-go
-// drops the weekly portion and daily learning there.
-func LeyningRange(events []event.CalEvent) (model.GregDate, model.GregDate, bool) {
-	const none = event.HebrewDate | event.OmerCount | event.Molad | event.DailyLearning
-	var first, last hdate.HDate
-	found := false
-	for _, ev := range events {
-		if ev.Flags().HasAny(none) {
-			continue
-		}
-		if kind, ok := hebcal.TimedKindOf(ev); ok && (kind == hebcal.CandleLighting || kind == hebcal.Havdalah) {
-			continue
-		}
-		if !found {
-			first = ev.Date()
-			found = true
-		}
-		last = ev.Date()
-	}
-	if !found {
-		return model.GregDate{}, model.GregDate{}, false
-	}
-	if gy, _, _ := first.ProlepticGreg(); gy < 100 {
-		return model.GregDate{}, model.GregDate{}, false
-	}
-	return model.GregDateOfHDate(first), model.GregDateOfHDate(last), true
 }
 
 // DownloadFilename names a saved calendar, without its extension:

@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"github.com/hebcal/hebcal-go/event"
-	"github.com/hebcal/hebcal-go/hdate"
 	"github.com/hebcal/hebcal-go/hebcal"
 	"github.com/hebcal/hebcal-go/omer"
 	"github.com/hebcal/hebcal-go/zmanim"
@@ -25,6 +24,7 @@ import (
 	"github.com/hebcal/hebcal-api-go/internal/repository/readings"
 	"github.com/hebcal/hebcal-api-go/internal/service/download"
 	"github.com/hebcal/hebcal-api-go/internal/service/shabbat"
+	"github.com/hebcal/hebcal-api-go/internal/service/torahreading"
 	"github.com/hebcal/hebcal-api-go/pkg/icalendar"
 )
 
@@ -73,31 +73,6 @@ type Options struct {
 	// CandleLighting is the calendar's candle-lighting option. With it, an
 	// Omer day whose evening has no time of its own is reminded at tzeit.
 	CandleLighting bool
-	// TorahMemos holds the Torah and Haftarah readings to append to the
-	// description of each event that has one.
-	TorahMemos TorahMemos
-}
-
-// TorahMemos holds readings-svc's Torah memos by date and untranslated
-// description.
-type TorahMemos map[torahMemoKey]string
-
-type torahMemoKey struct{ date, desc string }
-
-// NewTorahMemos indexes the rows readings-svc returned.
-func NewTorahMemos(rows []readings.TorahMemo) TorahMemos {
-	m := make(TorahMemos, len(rows))
-	for _, r := range rows {
-		m[torahMemoKey{r.Date, r.Desc}] = r.Memo
-	}
-	return m
-}
-
-func (m TorahMemos) lookup(hd hdate.HDate, desc string) string {
-	if m == nil {
-		return ""
-	}
-	return m[torahMemoKey{model.GregorianOf(hd).Format(time.DateOnly), desc}]
 }
 
 // categories maps an event's primary category to its CATEGORIES value. A
@@ -283,7 +258,7 @@ func Memo(ev event.CalEvent, o *Options) string {
 			memo = download.RenderSubject(linked, o.Locale, false)
 		}
 	}
-	if torah := o.TorahMemos.For(ev); torah != "" {
+	if torah := torahreading.Memo(ev, o.IL); torah != "" {
 		memo = appendParagraph(memo, torah)
 	}
 	if flags.Has(event.HebrewDate) {
@@ -318,29 +293,6 @@ func ownMemo(ev event.CalEvent, flags event.Flags, o *Options) string {
 		return shabbat.MevarchimMoladMemo(ev.Date(), strings.ToLower(o.Locale), cc, o.IL, o.Clock)
 	}
 	return model.FixMonthSpelling(event.Memo(ev, o.Locale))
-}
-
-// noReading are the events that never have a Torah reading of their own.
-const noReading = event.OmerCount | event.ShabbatMevarchim | event.Molad |
-	event.User | event.HebrewDate | event.DailyLearning
-
-// For is the Torah reading text of an event, "" for one without a reading.
-func (m TorahMemos) For(ev event.CalEvent) string {
-	if !hasReading(ev) {
-		return ""
-	}
-	return m.lookup(ev.Date(), uidDesc(ev))
-}
-
-// hasReading reports whether an event can have a Torah reading to append:
-// the weekly portion and the holidays, but not the other events, nor anything
-// with a time.
-func hasReading(ev event.CalEvent) bool {
-	if ev.Flags().HasAny(noReading) {
-		return false
-	}
-	_, timed := ev.(event.Timed)
-	return !timed
 }
 
 // uidDesc is the untranslated description an event's UID is a hash of. It

@@ -5,8 +5,6 @@ import (
 	"time"
 
 	"github.com/hebcal/hebcal-api-go/internal/model"
-	"github.com/hebcal/hebcal-api-go/internal/repository/readings"
-	"github.com/hebcal/hebcal-api-go/internal/service/ical"
 )
 
 // A portion's dated page identifies its item alone; a holiday page holds
@@ -19,12 +17,8 @@ func TestSedrotGUIDs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	memos := ical.NewTorahMemos([]readings.TorahMemo{
-		{Date: "2026-12-05", Desc: "Parashat Vayeshev", Memo: "Torah: Genesis 37:1-40:23; Numbers 7:1-17"},
-		{Date: "2026-12-05", Desc: "Chanukah: 2 Candles", Memo: "Haftarah: Zechariah 2:14-4:7"},
-	})
 	for _, lang := range []string{"en", "es", "he"} {
-		ch := Sedrot(events, memos, false, lang, Site+"/sedrot/index-"+lang+".xml", time.Now())
+		ch := Sedrot(events, false, lang, Site+"/sedrot/index-"+lang+".xml", time.Now())
 		got := map[string]bool{}
 		for _, it := range ch.Items {
 			got[it.GUID] = true

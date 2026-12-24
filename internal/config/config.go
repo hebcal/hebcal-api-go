@@ -67,9 +67,9 @@ type Config struct {
 	// GeoIPSocket is the unix domain socket of the geoip2 service.
 	GeoIPSocket string
 	// ReadingsSocket is the unix domain socket of the readings-svc sidecar,
-	// which supplies Torah readings for /shabbat and the daily-learning series
-	// no Go schedule generates. Empty disables both: /shabbat answers 503 and
-	// a PDF asking for one of those six series is refused with 501.
+	// which supplies the daily-learning series no Go schedule generates.
+	// Empty disables it: a calendar asking for one of those series is refused
+	// with 501.
 	ReadingsSocket string
 	// ZoneInfoDir holds the vzic-generated VTIMEZONE files
 	// (America/Los_Angeles.ics, ...) the iCalendar feeds embed. A missing
@@ -124,8 +124,8 @@ func Load() *Config {
 		"path to the GeoIP unix domain socket")
 	flag.StringVar(&cfg.ReadingsSocket, "readings",
 		envOr("READINGS_SOCKET", readings.DefaultSocket),
-		"path to the readings-svc unix domain socket (Torah readings for "+
-			"/shabbat and the daily-learning series with no Go schedule)")
+		"path to the readings-svc unix domain socket (the "+
+			"daily-learning series with no Go schedule)")
 	flag.StringVar(&cfg.ZoneInfoDir, "zoneinfo", envOr("ZONEINFO_DIR", DefaultZoneInfoDir),
 		"directory of vzic-generated VTIMEZONE files (for the iCalendar feeds)")
 	flag.StringVar(&cfg.DocumentRoot, "docroot", envOr("DOCUMENT_ROOT", DefaultDocumentRoot),

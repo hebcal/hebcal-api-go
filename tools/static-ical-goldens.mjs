@@ -71,11 +71,9 @@ const span = (years) => {
   return `start=${iso(start)}&end=${iso(end)}`;
 };
 
-// The widest window each schedule's feeds use; the stub serves a narrower
-// range out of it.
+// The widest window the learning feeds use; the stub serves a narrower range
+// out of it.
 const fixtures = {
-  'torahMemo-diaspora': `/torahMemo?${span(10)}`,
-  'torahMemo-israel': `/torahMemo?${span(10)}&i=on`,
   'learning': `/learning?${span(2)}&ddh=on&dcc=on&dshl=on`,
 };
 for (const [name, path] of Object.entries(fixtures)) {

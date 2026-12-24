@@ -14,9 +14,7 @@ A port is done when it matches what production served for the same URL, and
    :8081, `node src/app-www.js` on :8080) over the same `zips.sqlite3` /
    `geonames.sqlite3` this service uses, and this service on :8082. When the
    JS reads from a sidecar or database, put a stub in front of the reference
-   rather than loosening the comparison. `tools/readings-stub.mjs` runs
-   hebcal-web's own `makeTorahMemoText()` behind a unix socket, and the `/v3/`
-   goldens replaced `app.context.mysql` with a JSON file.
+   rather than loosening the comparison: the `/v3/` goldens replaced `app.context.mysql` with a JSON file.
 2. **Sweep many URLs, not a few.** Hand-picked URLs all set the same options.
    Take real URLs from a production access log (`tools/ics-urls.py`,
    `tools/hebcal-compare.py` over production `/hebcal` URLs) plus a cases file that
@@ -125,10 +123,11 @@ around it here, and note the gap in the area page until the release lands.
 
 ## What Go cannot do: readings-svc
 
-When something exists only in a mature `@hebcal` package (leyning, triennial,
-a few learning schedules), add a route to readings-svc instead of
-re-porting it. Answer in the classic-API shape, so the Go side can pass objects
-through as `json.RawMessage`. **Deploy readings-svc first**: it answers an
+Eight learning schedules still exist only in the `@hebcal` packages, and come
+from readings-svc in the classic-API shape. (Torah readings did too, until
+github.com/hebcal/leyning; a Go module that shares the JS package's data files
+and checks itself against its answers is the better way to port the rest.)
+**Deploy readings-svc first**: it answers an
 unknown route 404 and silently ignores an unknown learning code. See
 [readings-svc.md](readings-svc.md).
 

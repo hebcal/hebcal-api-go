@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"encoding/json"
 	"encoding/xml"
 	"net/http"
 	"net/http/httptest"
@@ -10,43 +9,19 @@ import (
 
 	"github.com/hebcal/hebcal-api-go/internal/httpx"
 	"github.com/hebcal/hebcal-api-go/internal/model"
-	"github.com/hebcal/hebcal-api-go/internal/repository/readings"
-	"github.com/hebcal/hebcal-api-go/internal/repository/readings/readingstest"
-	"github.com/hebcal/hebcal-api-go/pkg/geodb"
 )
 
-// miketzMemo is the one Torah reading the stub readings-svc knows.
-var miketzMemo = readings.TorahMemo{Date: "2026-12-12", Desc: "Parashat Miketz",
-	Memo: "Torah: Genesis 41:1-44:17; Numbers 7:54-8:4\nHaftarah: I Kings 7:40-50 | Chanukah Day 8 (on Shabbat)"}
+// miketzMemo is the Torah reading of Miketz on the last day of Chanukah 2026.
+const miketzMemo = "Torah: Genesis 41:1-44:17; Numbers 7:54-8:4\nHaftarah: I Kings 7:40-50 | Chanukah Day 8 (on Shabbat)"
 
-// rssServer serves the feeds with the test location database and a
-// readings-svc that has miketzMemo, or none at all when down is set.
-func rssServer(t *testing.T, down bool) *httptest.Server {
+// rssServer serves the feeds with the test location database.
+func rssServer(t *testing.T) *httptest.Server {
 	t.Helper()
 	// "today" and the feeds' Expires are New York's, as in production
 	if err := model.LoadNewYork(); err != nil {
 		t.Fatal(err)
 	}
-	app, _ := testServer(t)
-	db, err := geodb.New("testdata/zips.sqlite3", "testdata/geonames.sqlite3")
-	if err != nil {
-		t.Fatalf("geodb.New: %v", err)
-	}
-	t.Cleanup(func() { db.Close() })
-	app.DB = db
-	app.ICS.Readings = readingstest.Serve(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if down {
-			http.Error(w, "down", http.StatusInternalServerError)
-			return
-		}
-		rows := []readings.TorahMemo{}
-		q := r.URL.Query()
-		if q.Get("i") == "" && q.Get("start") <= miketzMemo.Date && miketzMemo.Date <= q.Get("end") {
-			rows = append(rows, miketzMemo)
-		}
-		json.NewEncoder(w).Encode(rows)
-	}))
-	return httptest.NewServer(app.Routes())
+	return apiServer(t)
 }
 
 type feedItem struct {
@@ -101,7 +76,7 @@ func (f rssDoc) item(t *testing.T, title string) feedItem {
 
 // Expected values below are hebcal-web's for the same URLs.
 func TestShabbatRSS(t *testing.T) {
-	srv := rssServer(t, false)
+	srv := rssServer(t)
 	resp, f := getRSS(t, srv, "/shabbat?cfg=r&geonameid=5128581&M=on&lg=s&dt=2026-12-11")
 	if cc := resp.Header.Get("Cache-Control"); cc != httpx.CacheControl7Days {
 		t.Errorf("Cache-Control = %q", cc)
@@ -132,7 +107,7 @@ func TestShabbatRSS(t *testing.T) {
 	}
 	parsha := f.item(t, "Parashat Miketz")
 	if !strings.HasPrefix(parsha.Description, "Mikketz (“After”) follows Joseph") ||
-		!strings.HasSuffix(parsha.Description, "\n\n"+miketzMemo.Memo) ||
+		!strings.HasSuffix(parsha.Description, "\n\n"+miketzMemo) ||
 		parsha.PubDate != "Sat, 12 Dec 2026 00:00:00 GMT" || parsha.Lat != "" {
 		t.Errorf("parsha = %+v", parsha)
 	}
@@ -153,11 +128,10 @@ func TestShabbatRSS(t *testing.T) {
 }
 
 func TestShabbatRSSErrors(t *testing.T) {
-	srv := rssServer(t, true)
+	srv := rssServer(t)
 	for path, status := range map[string]int{
-		"/shabbat?cfg=r&geonameid=5128581&dt=2026-12-11": http.StatusServiceUnavailable, // readings-svc down
-		"/shabbat?cfg=r&geonameid=99999999":              http.StatusNotFound,
-		"/shabbat?cfg=r&geonameid=5128581&lg=xx":         http.StatusBadRequest,
+		"/shabbat?cfg=r&geonameid=99999999":      http.StatusNotFound,
+		"/shabbat?cfg=r&geonameid=5128581&lg=xx": http.StatusBadRequest,
 	} {
 		resp, body := get(t, srv, path)
 		if resp.StatusCode != status {
@@ -175,7 +149,7 @@ func TestShabbatRSSErrors(t *testing.T) {
 }
 
 func TestHebcalRSS(t *testing.T) {
-	srv := rssServer(t, false)
+	srv := rssServer(t)
 	_, f := getRSS(t, srv, "/hebcal?v=1&cfg=rss&start=2026-11-27&end=2026-11-28&c=on&geonameid=281184")
 	const page = "https://www.hebcal.com/hebcal?v=1&start=2026-11-27&end=2026-11-28&c=on&geonameid=281184" +
 		"&geo=geoname&b=40&i=on&maj=off&min=off&nx=off&mod=off&mf=off&ss=off"
@@ -194,7 +168,7 @@ func TestHebcalRSS(t *testing.T) {
 }
 
 func TestSedrotRSS(t *testing.T) {
-	srv := rssServer(t, false)
+	srv := rssServer(t)
 	resp, f := getRSS(t, srv, "/sedrot/index-en.xml?dt=2026-12-08")
 	if e := resp.Header.Get("Expires"); e != "Sun, 13 Dec 2026 05:00:00 GMT" {
 		t.Errorf("Expires = %q", e)
@@ -203,11 +177,12 @@ func TestSedrotRSS(t *testing.T) {
 		f.Link != "https://hebcal.com/s/?us=sedrot-diaspora&um=rss" {
 		t.Errorf("channel = %+v", f)
 	}
-	// Only the events with a reading are listed: here, the portion.
-	if len(f.Items) != 1 {
-		t.Fatalf("items = %+v", f.Items)
+	// The week's events that have a reading: the days of Chanukah, two of Rosh
+	// Chodesh, and the portion.
+	if len(f.Items) != 8 {
+		t.Fatalf("%d items = %+v", len(f.Items), f.Items)
 	}
-	it := f.Items[0]
+	it := f.item(t, "Parashat Miketz")
 	if it.Title != "Parashat Miketz - 12 December 2026" ||
 		it.GUID != "https://www.hebcal.com/sedrot/miketz-20261212" || // the dated page needs no anchor
 		it.Link != "https://hebcal.com/s/5787/10?us=sedrot-diaspora&um=rss" ||
@@ -219,7 +194,7 @@ func TestSedrotRSS(t *testing.T) {
 	}
 	// A declined month after the day.
 	_, f = getRSS(t, srv, "/sedrot/index-ru.xml?dt=2026-12-08")
-	if len(f.Items) != 1 || !strings.HasSuffix(f.Items[0].Title, " - 12 декабря 2026") {
+	if n := len(f.Items); n == 0 || !strings.HasSuffix(f.Items[n-1].Title, " - 12 декабря 2026") {
 		t.Errorf("ru = %+v", f.Items)
 	}
 	for path, status := range map[string]int{
@@ -234,7 +209,7 @@ func TestSedrotRSS(t *testing.T) {
 }
 
 func TestEtcRSS(t *testing.T) {
-	srv := rssServer(t, false)
+	srv := rssServer(t)
 	resp, f := getRSS(t, srv, "/etc/hdate-en.xml?dt=2026-11-29")
 	if e := resp.Header.Get("Expires"); e != "Mon, 30 Nov 2026 05:00:00 GMT" {
 		t.Errorf("Expires = %q", e)
@@ -298,7 +273,7 @@ func TestPubDateOff(t *testing.T) {
 // The /etc/ feeds may be read by a page anywhere, as on hebcal-web; the
 // /sedrot/ ones carry no CORS and refuse OPTIONS.
 func TestRSSCrossOrigin(t *testing.T) {
-	srv := rssServer(t, false)
+	srv := rssServer(t)
 	for path, want := range map[string]int{
 		"/etc/hdate-en.xml":                    http.StatusNoContent,
 		"/etc/dafyomi-en.xml":                  http.StatusNoContent,
