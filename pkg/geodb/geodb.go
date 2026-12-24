@@ -45,9 +45,11 @@ FROM ZIPCodes_Primary WHERE ZipCode = ?`
 
 // Sizes of the location caches. An entry takes about half a KiB. Requests by
 // geonameid have a very long tail: in a day's log the 100 most popular places
-// were under a quarter of them, and the rest named thousands of others.
+// were under a quarter of them, and the rest named thousands of others. Doubling
+// geoname from 5000 gains only a few points of hit rate, on a lookup by primary
+// key that is cheap to repeat.
 const (
-	geonameCacheSize = 10000
+	geonameCacheSize = 5000
 	zipCacheSize     = 300
 )
 

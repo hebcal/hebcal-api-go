@@ -141,6 +141,14 @@ they went to 20,000 and 256. Of the `/hebcal?cfg=json` requests that name a
 year, about four in five asked for the current one and most of the rest for
 2017-2045.
 
+Overnight on 2026-12-24, across all hosts, `geoname` at 10,000 entries hit
+about 27 % of the time once full. While it filled, it had hit about 20 % at
+3,000-5,500 entries and 25 % just after it was full, so it went to 5,000: a
+crawler working through every place in the sitemap defeats any size worth
+having. `leyning` filled in four hours and then evicted steadily, but still hit
+80-98 % outside short sweeps of many years. `torah-memo` evicted almost
+nothing.
+
 ## Replaying production: `cmd/hebcal-replay`
 
 ```sh
