@@ -48,10 +48,8 @@ func RenderSubject(ev event.CalEvent, locale string, brief bool) string {
 // description and then by its basename. With firstSentence it stops at the
 // first full stop. A weekly Torah portion has none: its MEMO entry is the
 // portion's prose summary, which is a different thing (see ParshaSummary). A
-// Hebrew date and a molad have none either, and are not looked up: their
-// descriptions carry the year ("8 Av 5608"), and locales v1.2.1 remembers every
-// key it is asked for, so each new year requested with d=on would hold on to
-// 350-odd more.
+// Hebrew date and a molad have none either, and are not looked up: a year's
+// calendar with d=on has 350-odd of them.
 func HolidayDescription(ev event.CalEvent, flags event.Flags, locale string, firstSentence bool) string {
 	if flags.Has(event.ParshaHashavua) || flags.Has(event.HebrewDate) || flags.Has(event.Molad) {
 		return ""
