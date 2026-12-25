@@ -92,6 +92,15 @@ func TestClassic(t *testing.T) {
 	}
 }
 
+// Where other sources divide a regular aliyah is a remark the readings carry,
+// not a reason it was replaced, and is not in the answer.
+func TestClassicWithoutNotes(t *testing.T) {
+	got := string(jsutil.Marshal(Classic(find(t, day(2026, 10, 10), false, "Parashat Bereshit"), false)))
+	if !strings.Contains(got, `"5":"Genesis 4:19-4:22","6":"Genesis 4:23-5:24"`) {
+		t.Errorf("got %s", got)
+	}
+}
+
 // The triennial cycle begins in Hebrew year 5745.
 func TestClassicBeforeTriennial(t *testing.T) {
 	for y, want := range map[int]bool{5744: false, 5745: true} {

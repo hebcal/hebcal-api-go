@@ -55,13 +55,13 @@ func Classic(ev event.CalEvent, il bool) jsutil.OrderedObj {
 	}
 	// The keys' order is part of the API: the numbered aliyot, the
 	// summaries, the maftir, and the triennial cycle.
-	numbered, maftir := aliyot(r.FullKriyah, r.Reason)
+	numbered, maftir := aliyot(r.FullKriyah, true)
 	obj := append(jsutil.OrderedObj{}, numbered...)
 	for _, s := range []struct{ key, text, reason string }{
 		{"torah", r.Summary, ""},
-		{"haftarah", r.HaftarahSummary, r.Reason[leyning.ReasonHaftarah]},
-		{"haftarah_sephardic", r.SephardicSummary, r.Reason[leyning.ReasonSephardic]},
-		{"haftarah_chabad", leyning.Summarize(r.Chabad), r.Reason[leyning.ReasonChabad]},
+		{"haftarah", r.HaftarahSummary, reasonOf(r.Haftarah)},
+		{"haftarah_sephardic", r.SephardicSummary, reasonOf(r.Sephardic)},
+		{"haftarah_chabad", leyning.Summarize(r.Chabad), reasonOf(r.Chabad)},
 	} {
 		if s.text != "" {
 			obj = append(obj, jsutil.KV{Key: s.key, Val: withReason(s.text, s.reason)})
@@ -70,18 +70,21 @@ func Classic(ev event.CalEvent, il bool) jsutil.OrderedObj {
 	obj = append(obj, maftir...)
 	if pe, ok := ev.(event.ParshaEvent); ok {
 		if tri, err := triennial.ForParshaHaShavua(pe); err == nil {
-			numbered, maftir := aliyot(tri, nil)
+			numbered, maftir := aliyot(tri, false)
 			obj = append(obj, jsutil.KV{Key: "triennial", Val: append(numbered, maftir...)})
 		}
 	}
 	return obj
 }
 
-// aliyot renders a Torah reading's numbered aliyot, and its maftir, each with
-// its reason.
-func aliyot(a leyning.Aliyot, reason map[string]string) (numbered, maftir jsutil.OrderedObj) {
+// aliyot renders a Torah reading's numbered aliyot, and its maftir, with
+// the occasion of each that a special Shabbat replaces if reasons is set.
+func aliyot(a leyning.Aliyot, reasons bool) (numbered, maftir jsutil.OrderedObj) {
 	for _, num := range a.Keys() {
-		text := withReason(a[num].String(), reason[num])
+		text := a[num].String()
+		if reasons {
+			text = withReason(text, a[num].Reason)
+		}
 		if num == "M" {
 			maftir = jsutil.OrderedObj{{Key: "maftir", Val: text}}
 		} else {
@@ -89,6 +92,15 @@ func aliyot(a leyning.Aliyot, reason map[string]string) (numbered, maftir jsutil
 		}
 	}
 	return numbered, maftir
+}
+
+// reasonOf is the occasion a Haftarah is read for in place of the weekly
+// portion's own, or "". All of its passages have the same one.
+func reasonOf(haftarah []leyning.Aliyah) string {
+	if len(haftarah) == 0 {
+		return ""
+	}
+	return haftarah[0].Reason
 }
 
 func withReason(text, reason string) string {
@@ -117,7 +129,7 @@ func Memo(ev event.CalEvent, il bool) string {
 		lines = append(lines, "Torah: "+r.Summary)
 	}
 	if r.HaftarahSummary != "" {
-		s := withReason(r.HaftarahSummary, r.Reason[leyning.ReasonHaftarah])
+		s := withReason(r.HaftarahSummary, reasonOf(r.Haftarah))
 		lines = append(lines, "Haftarah: "+withReason(s, theme(r.HaftarahTheme)))
 	}
 	if r.SephardicSummary != "" {

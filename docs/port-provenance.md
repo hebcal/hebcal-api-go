@@ -439,7 +439,7 @@ classic-API shape. `learning.go` `learningLocale` ← `@hebcal/locales` names
 |---|---|
 | `For` | `getLeyningForParshaHaShavua()` / `getLeyningForHoliday()` (`@hebcal/leyning`), via github.com/hebcal/leyning |
 | `noReading` | `HOLIDAY_IGNORE_MASK` (`src/torahMemo.js`, later readings-svc's `torahMemo.js`) |
-| `Classic`, `aliyot`, `withReason` | `formatLeyningResult()`, `formatAliyot()`, `formatReasons()` (`@hebcal/rest-api`), and the `triennial` member readings-svc's `leyning()` added from `getTriennialForParshaHaShavua()` (`@hebcal/triennial`), via github.com/hebcal/leyning/triennial |
+| `Classic`, `aliyot`, `reasonOf`, `withReason` | `formatLeyningResult()`, `formatAliyot()`, `formatReasons()` (`@hebcal/rest-api`), and the `triennial` member readings-svc's `leyning()` added from `getTriennialForParshaHaShavua()` (`@hebcal/triennial`), via github.com/hebcal/leyning/triennial |
 | `Memo` | `makeTorahMemoText()` |
 | `theme` | `formatHaftarahTheme()` |
 

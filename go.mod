@@ -11,7 +11,7 @@ require (
 	github.com/hebcal/gematriya v1.1.0
 	github.com/hebcal/hebcal-go v0.82.0
 	github.com/hebcal/learning v0.8.0
-	github.com/hebcal/leyning v0.9.0
+	github.com/hebcal/leyning v0.9.1-0.20261225012334-eb478d67463d
 	github.com/hebcal/locales v1.2.2
 	github.com/klauspost/compress v1.21.0
 	github.com/mattn/go-sqlite3 v1.14.55

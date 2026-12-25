@@ -27,6 +27,9 @@ Things that are not obvious:
   because it has always been served.
 - **The triennial aliyot carry no reasons**, though a special Shabbat's maftir
   does replace theirs. They begin in Hebrew year 5745.
+- **A remark is not a reason.** An aliyah's `Reason` is the occasion that
+  replaced it, and goes after the `|`; its `Note` ("some sources use
+  4:19-26", on Bereshit and Terumah) is never served.
 - **No timed event has a reading**, Chanukah's candles included, nor do the
   Omer, Shabbat Mevarchim, the molad, Hebrew dates or daily learning, even on a
   day that has one.
