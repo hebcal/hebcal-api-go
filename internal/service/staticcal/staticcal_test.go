@@ -16,6 +16,8 @@ import (
 
 	"github.com/hebcal/hebcal-api-go/internal/model"
 	"github.com/hebcal/hebcal-api-go/internal/repository/readings"
+
+	"github.com/hebcal/hebcal-api-go/pkg/icalendar"
 )
 
 func readGzip(t *testing.T, name string) []byte {
@@ -213,13 +215,18 @@ func TestKindness(t *testing.T) {
 	if files.Events != 365 {
 		t.Errorf("%d events, want 365", files.Events)
 	}
+	jan1 := icalendar.Date{Year: 2026, Month: time.January, Day: 1}
+	// a UID hebcal-web made, from an earlier edition's first entry
+	if uid := icalendar.DefaultUID(jan1, "Create a WhatsApp group to share daily chesed Ideas", ""); uid != "hebcal-20260101-2d0a8e72" {
+		t.Errorf("UID = %q", uid)
+	}
 	ics := strings.ReplaceAll(string(files.ICS), "\r\n ", "")
 	for _, want := range []string{
 		"X-WR-CALNAME:Kindness a Day\r\n",
-		// the first entry, its UID as hebcal-web made it
-		"SUMMARY:Create a WhatsApp group to share daily chesed Ideas\r\n",
-		"UID:hebcal-20260101-2d0a8e72\r\n",
-		`DESCRIPTION:One mitzvah leads to another\n\nEthics of the Fathers 4:2` + "\r\n",
+		// the first entry
+		"SUMMARY:Befriend an elderly person at a local senior residence and visit regularly\r\n",
+		"UID:" + icalendar.DefaultUID(jan1, "Befriend an elderly person at a local senior residence and visit regularly", "") + "\r\n",
+		`DESCRIPTION:In the presence of the elderly you shall rise and you shall respect an elder\n\nLeviticus 19:32` + "\r\n",
 		"RRULE:FREQ=YEARLY;INTERVAL=1;BYMONTH=1\r\n",
 		"TRIGGER:P0DT9H0M0S\r\n",
 		"CATEGORIES:Kindness a Day\r\n",
