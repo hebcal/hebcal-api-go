@@ -1,8 +1,8 @@
 package torahreading
 
 import (
-	"strconv"
-	"strings"
+	"fmt"
+	"maps"
 	"time"
 
 	"github.com/hebcal/hebcal-go/event"
@@ -11,30 +11,63 @@ import (
 	"github.com/hebcal/leyning"
 	"github.com/hebcal/leyning/triennial"
 
-	"github.com/hebcal/hebcal-api-go/internal/jsutil"
 	"github.com/hebcal/hebcal-api-go/internal/model"
 )
 
-// Items is every Torah reading from start through end, in order, as the items
-// of the /leyning API: the weekly portion, the holidays and fasts with their
-// Mincha, and the Monday and Thursday readings. A day without a reading has no
-// item. The result is empty, not nil, when no day has one.
+// Item is one Torah reading as the /leyning API serves it. Its fields are a
+// leyning.Reading's and a triennial.Reading's, listed one by one so that a new
+// one in the library does not appear in the API by itself.
+type Item struct {
+	Date         string           `json:"date"`
+	HDate        string           `json:"hdate"`
+	Name         leyning.Names    `json:"name"`
+	Type         leyning.Type     `json:"type"`
+	ParshaNum    any              `json:"parshaNum,omitempty"` // a number, or a list of two
+	Summary      string           `json:"summary,omitempty"`
+	SummaryParts []leyning.Aliyah `json:"summaryParts,omitempty"`
+	FullKriyah   leyning.Aliyot   `json:"fullkriyah,omitempty"`
+	Alt          leyning.Aliyot   `json:"alt,omitempty"`
+	Weekday      leyning.Aliyot   `json:"weekday,omitempty"`
+	Megillah     leyning.Aliyot   `json:"megillah,omitempty"`
+
+	// Each Haftarah is as passages returns it.
+	Haft          any    `json:"haft,omitempty"`
+	Haftara       string `json:"haftara,omitempty"`
+	Seph          any    `json:"seph,omitempty"`
+	Sephardic     string `json:"sephardic,omitempty"`
+	SephardicNumV int    `json:"sephardicNumV,omitempty"`
+	Chabad        any    `json:"chabad,omitempty"`
+	Admonition    int    `json:"admonition,omitempty"`
+	Consolation   any    `json:"consolation,omitempty"` // a number, or "3,5"
+
+	// Reason is why parts of a weekly portion were replaced, by the part: an
+	// aliyah's number, "M", or "haftara" and the like.
+	Reason map[string]string `json:"reason,omitempty"`
+	Note   string            `json:"note,omitempty"`
+
+	Triennial  leyning.Aliyot `json:"triennial,omitempty"`
+	TriYear    int            `json:"triYear,omitempty"`
+	TriHaft    any            `json:"triHaft,omitempty"`
+	TriHaftara string         `json:"triHaftara,omitempty"`
+}
+
+// Items is every Torah reading from start through end, in order: the weekly
+// portion, the holidays and fasts with their Mincha, and the Monday and
+// Thursday readings. A day without a reading has no item. The result is empty,
+// not nil, when no day has one.
 //
 // With tri, a weekly portion on Shabbat also has its triennial reading. That
 // is left out of the whole range when start is before the triennial cycle's
 // first year, even if the range runs into it.
-func Items(start, end model.GregDate, il, tri bool) []jsutil.OrderedObj {
-	items := []jsutil.OrderedObj{}
+func Items(start, end model.GregDate, il, tri bool) []Item {
+	items := []Item{}
 	hd, last := start.HDate(), end.HDate().Abs()
 	tri = tri && hd.Year() >= triennial.FirstYear
 	for ; hd.Abs() <= last; hd = hd.Next() {
 		for _, r := range leyning.OnDate(hd, il) {
-			item := append(jsutil.OrderedObj{
-				{Key: "date", Val: model.IsoGreg(hd)},
-				{Key: "hdate", Val: model.HDateString(hd)},
-			}, readingObj(r)...)
+			item := newItem(hd, r)
 			if tri && r.Type == leyning.Shabbat {
-				item = append(item, triennialObj(r, hd, il)...)
+				item.addTriennial(r, hd, il)
 			}
 			items = append(items, item)
 		}
@@ -42,203 +75,87 @@ func Items(start, end model.GregDate, il, tri bool) []jsutil.OrderedObj {
 	return items
 }
 
-// readingObj is a reading's members in the order the API has always had them,
-// which is a different one for each type of reading.
-func readingObj(r *leyning.Reading) jsutil.OrderedObj {
-	obj := jsutil.OrderedObj{{Key: "name", Val: r.Name}, {Key: "type", Val: r.Type}}
-	add := func(key string, val any) { obj = append(obj, jsutil.KV{Key: key, Val: val}) }
-	addAliyot := func(key string, a leyning.Aliyot) {
-		if len(a) != 0 {
-			add(key, aliyotObj(a, r.Type != leyning.Holiday))
-		}
+func newItem(hd hdate.HDate, r *leyning.Reading) Item {
+	item := Item{
+		Date: model.IsoGreg(hd), HDate: model.HDateString(hd),
+		Name: r.Name, Type: r.Type, Note: r.Note,
+		Summary: r.Summary, SummaryParts: r.SummaryParts,
+		FullKriyah: r.FullKriyah, Alt: r.Alt, Weekday: r.Weekday, Megillah: r.Megillah,
+		Haft: passages(r.Haftarah), Haftara: r.HaftarahSummary,
+		Seph: passages(r.Sephardic), Sephardic: r.SephardicSummary,
+		SephardicNumV: leyning.NumVerses(r.Sephardic),
+		Chabad:        passages(r.Chabad),
+		Admonition:    r.Admonition,
 	}
-	addSummaryParts := func() {
-		if len(r.SummaryParts) != 0 {
-			parts := make([]jsutil.OrderedObj, len(r.SummaryParts))
-			for i, p := range r.SummaryParts {
-				parts[i] = passageObj(p)
-			}
-			add("summaryParts", parts) // a list even of one
-		}
-	}
-	addOtherHaftarot := func() {
-		if len(r.Sephardic) != 0 {
-			add("seph", passagesVal(r.Sephardic))
-			add("sephardic", r.SephardicSummary)
-			add("sephardicNumV", leyning.NumVerses(r.Sephardic))
-		}
-		if len(r.Chabad) != 0 {
-			add("chabad", passagesVal(r.Chabad))
-		}
-	}
-
-	switch r.Type {
-	case leyning.Weekday:
-		add("parshaNum", numsVal(r.ParshaNum))
-		addAliyot("weekday", r.Weekday)
-		add("summary", r.Summary)
-
-	case leyning.Shabbat:
-		add("parshaNum", numsVal(r.ParshaNum))
-		add("summary", r.Summary)
-		addAliyot("fullkriyah", r.FullKriyah)
-		add("haftara", r.HaftarahSummary)
-		add("haft", passagesVal(r.Haftarah))
-		// The other customs' Haftarot follow the theme when a special
-		// Shabbat replaced them.
-		special := reasonOf(r.Haftarah) != ""
-		if !special {
-			addOtherHaftarot()
-		}
-		if r.Admonition != 0 {
-			add("admonition", r.Admonition)
-		}
-		if len(r.Consolation) != 0 {
-			add("consolation", consolationVal(r.Consolation))
-		}
-		if special {
-			addOtherHaftarot()
-		}
-		addSummaryParts()
-		if reasons := reasonsObj(r); len(reasons) != 0 {
-			add("reason", reasons)
-		}
-
+	switch len(r.ParshaNum) {
+	case 0:
+	case 1:
+		item.ParshaNum = r.ParshaNum[0]
 	default:
-		addAliyot("fullkriyah", r.FullKriyah)
-		// A megillah read by itself has its summary after it.
-		_, hasReading := r.FullKriyah["1"]
-		if hasReading {
-			add("summary", r.Summary)
-			addSummaryParts()
-		}
-		addAliyot("alt", r.Alt)
-		if len(r.Haftarah) != 0 {
-			add("haft", passagesVal(r.Haftarah))
-			add("haftara", r.HaftarahSummary)
-		}
-		addOtherHaftarot()
-		addAliyot("megillah", r.Megillah)
-		if !hasReading && r.Summary != "" {
-			add("summary", r.Summary)
-		}
-		if r.Note != "" {
-			add("note", r.Note)
-		}
+		item.ParshaNum = r.ParshaNum
 	}
-	return obj
+	switch c := r.Consolation; len(c) {
+	case 0:
+	case 1:
+		item.Consolation = c[0]
+	default: // two read as one, when Rosh Chodesh displaced the first
+		item.Consolation = fmt.Sprintf("%d,%d", c[0], c[1])
+	}
+	if r.Type == leyning.Shabbat {
+		item.Reason = reasons(r)
+		remarksAsReasons(item.FullKriyah)
+	}
+	return item
 }
 
-// reasonsObj gathers the occasions for which parts of a weekly portion were
-// replaced, by the part: an aliyah's number, "haftara" and the like, or "M".
-func reasonsObj(r *leyning.Reading) jsutil.OrderedObj {
-	var obj jsutil.OrderedObj
-	add := func(key, reason string) {
-		if reason != "" {
-			obj = append(obj, jsutil.KV{Key: key, Val: reason})
-		}
-	}
-	for _, num := range r.FullKriyah.Keys() {
-		if num != "M" {
-			add(num, r.FullKriyah[num].Reason)
-		}
-	}
-	add("haftara", reasonOf(r.Haftarah))
-	add("sephardic", reasonOf(r.Sephardic))
-	add("chabad", reasonOf(r.Chabad))
-	add("M", r.FullKriyah["M"].Reason)
-	return obj
-}
-
-// aliyotObj is a Torah reading or megillah by aliyah. In a weekly portion's
-// own division a remark on an aliyah ("some sources use 4:19-26") is served as
-// its "reason", the member that otherwise says why it was replaced; remarks
-// says to do so.
-func aliyotObj(a leyning.Aliyot, remarks bool) jsutil.OrderedObj {
-	obj := make(jsutil.OrderedObj, 0, len(a))
-	for _, num := range a.Keys() {
-		aliyah := a[num]
-		if remarks && aliyah.Reason == "" && aliyah.Note != "" {
-			p := passageObj(leyning.Aliyah{Book: aliyah.Book, Begin: aliyah.Begin, End: aliyah.End})
-			p = append(p, jsutil.KV{Key: "reason", Val: aliyah.Note}, jsutil.KV{Key: "v", Val: aliyah.NumVerses})
-			obj = append(obj, jsutil.KV{Key: num, Val: p})
-			continue
-		}
-		obj = append(obj, jsutil.KV{Key: num, Val: passageObj(aliyah)})
-	}
-	return obj
-}
-
-func passageObj(a leyning.Aliyah) jsutil.OrderedObj {
-	obj := make(jsutil.OrderedObj, 0, 7)
-	if a.Parsha != 0 {
-		obj = append(obj, jsutil.KV{Key: "p", Val: a.Parsha})
-	}
-	obj = append(obj, jsutil.KV{Key: "k", Val: a.Book}, jsutil.KV{Key: "b", Val: a.Begin}, jsutil.KV{Key: "e", Val: a.End})
-	if a.Note != "" {
-		obj = append(obj, jsutil.KV{Key: "note", Val: a.Note})
-	}
-	if a.NumVerses != 0 {
-		obj = append(obj, jsutil.KV{Key: "v", Val: a.NumVerses})
-	}
-	if a.Reason != "" {
-		obj = append(obj, jsutil.KV{Key: "reason", Val: a.Reason})
-	}
-	return obj
-}
-
-// passagesVal is a Haftarah: an object when it is one passage, and a list of
-// them when it is several.
-func passagesVal(passages []leyning.Aliyah) any {
-	if len(passages) == 1 {
-		return passageObj(passages[0])
-	}
-	list := make([]jsutil.OrderedObj, len(passages))
-	for i, a := range passages {
-		list[i] = passageObj(a)
-	}
-	return list
-}
-
-// numsVal is a portion's number, or the two of a doubled one as a list.
-func numsVal(nums []int) any {
-	if len(nums) == 1 {
-		return nums[0]
-	}
-	return nums
-}
-
-// consolationVal is a number or, for the two Haftarot read as one when Rosh
-// Chodesh displaced the first of them, the string "3,5".
-func consolationVal(nums leyning.Ordinals) any {
-	if len(nums) == 1 {
-		return nums[0]
-	}
-	s := make([]string, len(nums))
-	for i, n := range nums {
-		s[i] = strconv.Itoa(n)
-	}
-	return strings.Join(s, ",")
-}
-
-// triennialObj is the members the triennial cycle adds to a weekly portion:
-// its aliyot, the year of the cycle from 1, and the Haftarah that goes with
-// them, if it is not the full reading's.
-func triennialObj(r *leyning.Reading, hd hdate.HDate, il bool) jsutil.OrderedObj {
+// addTriennial adds a weekly portion's reading in the triennial cycle, with
+// the Haftarah that goes with it if that is not the full reading's.
+func (item *Item) addTriennial(r *leyning.Reading, hd hdate.HDate, il bool) {
 	tri, err := triennial.ForParshaHaShavua(event.NewParshaEvent(hd, sedra.Parsha{Name: r.Parsha, Num: r.ParshaNum}, il))
 	if err != nil {
+		return
+	}
+	remarksAsReasons(tri.Aliyot)
+	item.Triennial, item.TriYear = tri.Aliyot, tri.Year
+	item.TriHaft, item.TriHaftara = passages(tri.Haftarah), leyning.Summarize(tri.Haftarah)
+}
+
+// reasons is an Item's Reason.
+func reasons(r *leyning.Reading) map[string]string {
+	m := map[string]string{
+		"haftara":   reasonOf(r.Haftarah),
+		"sephardic": reasonOf(r.Sephardic),
+		"chabad":    reasonOf(r.Chabad),
+	}
+	for num, a := range r.FullKriyah {
+		m[num] = a.Reason
+	}
+	maps.DeleteFunc(m, func(_, reason string) bool { return reason == "" })
+	return m
+}
+
+// remarksAsReasons moves each remark on a weekly portion's own aliyah ("some
+// sources use 4:19-26") to its Reason, which is where the API has it. Reason
+// otherwise says why an aliyah was replaced.
+func remarksAsReasons(aliyot leyning.Aliyot) {
+	for num, a := range aliyot {
+		if a.Reason == "" && a.Note != "" {
+			a.Reason, a.Note = a.Note, ""
+			aliyot[num] = a
+		}
+	}
+}
+
+// passages is a Haftarah as the API has it: an object when it is one passage,
+// a list of them when it is several, and nil when there is none.
+func passages(haftarah []leyning.Aliyah) any {
+	switch len(haftarah) {
+	case 0:
 		return nil
+	case 1:
+		return haftarah[0]
 	}
-	obj := jsutil.OrderedObj{
-		{Key: "triennial", Val: aliyotObj(tri.Aliyot, true)},
-		{Key: "triYear", Val: tri.Year},
-	}
-	if len(tri.Haftarah) != 0 {
-		obj = append(obj,
-			jsutil.KV{Key: "triHaftara", Val: leyning.Summarize(tri.Haftarah)},
-			jsutil.KV{Key: "triHaft", Val: passagesVal(tri.Haftarah)})
-	}
-	return obj
+	return haftarah
 }
 
 // MaxDays is the most days after the first that a /leyning range can cover.

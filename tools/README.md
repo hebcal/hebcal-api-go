@@ -151,8 +151,8 @@ list of production URLs works the same way, one path per line.
 
 ## leyning-compare.py, leyning-goldens.sh
 
-`leyning-compare.py` compares `/leyning?cfg=json` with hebcal-web's, byte for
-byte but for the time of rendering, over whole years and the parameter edge
+`leyning-compare.py` compares `/leyning?cfg=json` with hebcal-web's, as JSON
+in any key order and without the time of rendering, over whole years and the parameter edge
 cases it lists:
 
 ```sh

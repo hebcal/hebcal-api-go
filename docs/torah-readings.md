@@ -61,7 +61,10 @@ as is and which `leyning.Reading`'s own JSON is not:
 - **A remark is a `reason` here**: "some sources use 4:19-26" is served as the
   aliyah's `reason`, unlike in the `leyning` object above. It is not in the
   item's own `reason` map, which has only occasions.
-- **Member order differs by type of reading**, and is kept.
+- **Key order is not part of this API**, unlike the `leyning` object's. It is
+  `Item`'s, whatever the type of reading; hebcal-web's differed by type.
+- **`Item` lists its fields** rather than embedding `leyning.Reading`, so a field
+  added to the library is not served until it is added there.
 - **`i=on` only**: `i=1` is the Diaspora.
 - **The triennial cycle goes by the start of the range**: one that starts in 5744
   has none, even for its Shabbatot in 5745.
@@ -85,7 +88,7 @@ Known differences from hebcal-web:
 with @hebcal/leyning 10.1.1 and @hebcal/triennial 6.4.1: every day of 1700-2400
 and of every 23rd year of 1-9999, on both schedules, some 444,000 readings, and
 the parameter edge cases. Every body was
-byte-identical but for its `date` and that `note2`.
+the same JSON but for its `date` and that `note2`.
 
 ## When a reading changes upstream
 

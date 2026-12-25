@@ -6,17 +6,24 @@
 #
 # Asks for every day of each step-th Gregorian year (default 1980 2060 1), in
 # half years, on both schedules, and for the edge cases below. The two bodies
-# must be byte-identical but for the "date" each was rendered at and the "note2"
-# that docs/torah-readings.md lists; an error must have the same status and message.
+# must be the same JSON, in any key order, but for the "date" each was rendered
+# at and the "note2" that docs/torah-readings.md lists; an error must have the
+# same status and message.
 import collections, itertools, json, os, re, sys, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor
 
 GO = os.environ.get('GO', 'http://127.0.0.1:8082')
 NODE = os.environ.get('NODE', 'http://127.0.0.1:8080').split(',')
 J = int(os.environ.get('J', '8'))
-NOW = re.compile(r'^\{"date":"[^"]*"')
 # A second remark, on one triennial Haftarah, that this service leaves out.
 NOTE2 = re.compile(r'"note2":"[^"]*",')
+
+
+def normalize(body):
+    """The body as JSON with sorted keys, without "date" and "note2"."""
+    obj = json.loads(NOTE2.sub('', body))
+    del obj['date']
+    return json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(',', ':'))
 
 CASES = [
     '',
@@ -50,7 +57,7 @@ CASES = [
 def fetch(base, path):
     try:
         with urllib.request.urlopen(base + path, timeout=60) as r:
-            return r.status, NOTE2.sub('', NOW.sub('{', r.read().decode()))
+            return r.status, normalize(r.read().decode())
     except urllib.error.HTTPError as e:
         return e.code, json.loads(e.read()).get('error')
 

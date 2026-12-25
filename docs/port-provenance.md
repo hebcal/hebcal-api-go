@@ -445,8 +445,8 @@ classic-API shape. `learning.go` `learningLocale` ← `@hebcal/locales` names
 | `Memo` | `makeTorahMemoText()` |
 | `theme` | `formatHaftarahTheme()` |
 | `Items`, `Range` | `getLeyning()`, `makeReadingItem()` (`src/leyning.js`), over `getLeyningOnDate()` (`@hebcal/leyning`), via `leyning.OnDate` |
-| `readingObj`, `reasonsObj`, `passagesVal`, `consolationVal` | the `Leyning` object's own shape and member order (`getLeyningForParshaHaShavua()`, `getLeyningForHolidayKey()`, `getLeyningOnDate()`) |
-| `triennialObj` | the `triennial`, `triYear`, `triHaftara` and `triHaft` members `getLeyning()` adds (`src/leyning.js`) from `getTriennialForParshaHaShavua()` (`@hebcal/triennial`), via github.com/hebcal/leyning/triennial |
+| `Item`, `newItem`, `reasons`, `remarksAsReasons`, `passages` | the `Leyning` object's own shape (`getLeyningForParshaHaShavua()`, `getLeyningForHolidayKey()`, `getLeyningOnDate()`) |
+| `Item.addTriennial` | the `triennial`, `triYear`, `triHaftara` and `triHaft` members `getLeyning()` adds (`src/leyning.js`) from `getTriennialForParshaHaShavua()` (`@hebcal/triennial`), via github.com/hebcal/leyning/triennial |
 | `handler.leyning` | `getLeyning()`'s parameter checks and headers (`src/leyning.js`) |
 
 ## `internal/jsutil/` — JS-language-semantics compat shims

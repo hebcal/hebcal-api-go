@@ -4,26 +4,27 @@ import (
 	"encoding/json"
 	"net/http"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/hebcal/hebcal-api-go/internal/httpx"
 )
 
-// dropRenderedAt removes a /leyning body's leading "date", which is the time
-// it was rendered.
-func dropRenderedAt(t *testing.T, body string) string {
+// leyningBody parses a /leyning body, without its "date": the time it was
+// rendered.
+func leyningBody(t *testing.T, body []byte) map[string]any {
 	t.Helper()
-	rest, ok := strings.CutPrefix(body, `{"date":"`)
-	_, rest, ok2 := strings.Cut(rest, `",`)
-	if !ok || !ok2 {
-		t.Fatalf("no date: %.80s", body)
+	var m map[string]any
+	if err := json.Unmarshal(body, &m); err != nil {
+		t.Fatalf("%v: %.80s", err, body)
 	}
-	return "{" + rest
+	delete(m, "date")
+	return m
 }
 
-// TestLeyningGolden requires the bytes www.hebcal.com has always served, key
-// order included. tools/leyning-goldens.sh captures them.
+// TestLeyningGolden requires the JSON www.hebcal.com has always served, in any
+// key order. tools/leyning-goldens.sh captures them.
 func TestLeyningGolden(t *testing.T) {
 	_, srv := testServer(t) // no databases and no readings-svc
 	cases, err := os.ReadFile("testdata/leyning-api/cases.tsv")
@@ -41,8 +42,8 @@ func TestLeyningGolden(t *testing.T) {
 			if resp.StatusCode != http.StatusOK {
 				t.Fatalf("status = %d %s", resp.StatusCode, body)
 			}
-			if got := dropRenderedAt(t, body); got != string(want) {
-				t.Errorf("got  %s\nwant %s", got, want)
+			if !reflect.DeepEqual(leyningBody(t, []byte(body)), leyningBody(t, want)) {
+				t.Errorf("got  %s\nwant %s", body, want)
 			}
 		})
 	}
