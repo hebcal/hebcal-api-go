@@ -16,7 +16,6 @@ import (
 
 	"github.com/hebcal/hebcal-api-go/internal/model"
 	"github.com/hebcal/hebcal-api-go/internal/repository/readings"
-
 	"github.com/hebcal/hebcal-api-go/pkg/icalendar"
 )
 
