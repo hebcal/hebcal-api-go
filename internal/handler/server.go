@@ -139,6 +139,8 @@ func (s *Server) Routes() http.Handler {
 	// rather than part of the JSON API.
 	mux.HandleFunc("/shabbat/fridge.cgi", mw.Serve(s.fridgeShabbat))
 	mux.HandleFunc("/geo", mw.Serve(s.geo))
+	mux.HandleFunc("/leyning", mw.Serve(s.leyning))
+	mux.HandleFunc("/leyning/", mw.Serve(s.leyning))
 	mux.HandleFunc("/hebcal", mw.Serve(s.hebcal))
 	mux.HandleFunc("/complete", mw.Serve(s.complete))
 	mux.HandleFunc("/complete.php", mw.Serve(s.complete))

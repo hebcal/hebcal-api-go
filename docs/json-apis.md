@@ -1,6 +1,6 @@
 # The JSON APIs
 
-`/converter` (`cfg=json`, `cfg=xml`; the HTML page is in [converter.md](converter.md)), `/zmanim` (`cfg=json`), `/shabbat`, `/geo` and `/complete`. The calendar API (`/hebcal?cfg=json`) has [its own page](calendar-api.md), and `/shabbat?cfg=r`, the RSS form of `/shabbat`, is in [rss.md](rss.md).
+`/converter` (`cfg=json`, `cfg=xml`; the HTML page is in [converter.md](converter.md)), `/zmanim` (`cfg=json`), `/shabbat`, `/geo` and `/complete`. The calendar API (`/hebcal?cfg=json`) has [its own page](calendar-api.md), and `/shabbat?cfg=r`, the RSS form of `/shabbat`, is in [rss.md](rss.md). `/leyning` is in [torah-readings.md](torah-readings.md#the-leyning-api).
 
 `/shabbat` includes the week's **Latest Kiddush Levana** (Maharil's
 opinion, category `zmanim`, subcat `kiddushLevana`) whenever Havdalah is

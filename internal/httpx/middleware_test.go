@@ -342,6 +342,7 @@ func TestAccessLogRecordsUnsupportedSeries(t *testing.T) {
 func TestRouteLabel(t *testing.T) {
 	for path, want := range map[string]string{
 		"/complete": "complete", "/complete.php": "complete", "/geo": "complete",
+		"/leyning": "leyning", "/leyning/": "leyning",
 		"/h/passover": "redir", "/o": "redir", "/s/5786/12": "redir",
 		"/v2/h/abc/x.pdf": "cal-pdf", "/export/x.csv": "cal-csv", "/hebcal/index.cgi/x.ics": "cal-ics",
 		"/v4/abc/x.pdf": "cal-pdf", "/v4/abc/x.csv": "cal-csv", "/v4/abc/x.ics": "cal-ics",

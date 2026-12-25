@@ -71,7 +71,7 @@ not, and several record a comparison harness to re-run first.
 | Shabbat widgets (`/shabbat?cfg=i\|i2\|j\|j2`) | `internal/service/shabbat/widget.go`, `handler.shabbatWidget` | [docs/shabbat-widgets.md](docs/shabbat-widgets.md) |
 | RSS feeds (`/shabbat?cfg=r`, `/hebcal?cfg=rss`, `/sedrot/*.xml`, `/etc/{hdate,dafyomi,myomi}-*.xml`) | `pkg/rss`, `internal/service/rssfeed`, `internal/handler/rss.go` | [docs/rss.md](docs/rss.md) |
 | Fridge page | `internal/service/fridge` | [docs/fridge.md](docs/fridge.md) |
-| Torah readings: the `leyning` object, the Torah text in feeds | `internal/service/torahreading` | [docs/torah-readings.md](docs/torah-readings.md) |
+| Torah readings: the `leyning` object, the Torah text in feeds, the `/leyning` API | `internal/service/torahreading`, `internal/handler/leyning.go` | [docs/torah-readings.md](docs/torah-readings.md) |
 | readings-svc client | `internal/repository/readings` | [docs/readings-svc.md](docs/readings-svc.md) |
 | MCP server | `internal/service/mcp` | [docs/mcp.md](docs/mcp.md) |
 | Load testing, profiling, `-pprof-addr`, replaying the access log, CPU per render | `cmd/hebcal-replay`, `cmd/hebcal-api/pprof.go`, `internal/handler/csv_bench_test.go` | [docs/load-testing.md](docs/load-testing.md) |

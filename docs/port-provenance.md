@@ -9,6 +9,8 @@ more code is ported.
 - the Hebcal.com **REST APIs** — `/converter`, `/zmanim`, `/shabbat`, `/geo`,
   `/complete` — ported from [hebcal-web](https://github.com/hebcal/hebcal-web)'s
   `src/converter.js`, `src/zmanim.js` and `src/shabbat.js`;
+- the **leyning API** — `www.hebcal.com/leyning?cfg=json` — ported from
+  `src/leyning.js`;
 - the **calendar API** — `www.hebcal.com/hebcal?cfg=json|fc|ics|csv|e|e2`
   (and any other path beginning `/hebcal`), ported from `src/hebcal.js` and
   `src/calendar.js`; the HTML page stays on hebcal-web;
@@ -442,6 +444,10 @@ classic-API shape. `learning.go` `learningLocale` ← `@hebcal/locales` names
 | `Classic`, `aliyot`, `reasonOf`, `withReason` | `formatLeyningResult()`, `formatAliyot()`, `formatReasons()` (`@hebcal/rest-api`), and the `triennial` member readings-svc's `leyning()` added from `getTriennialForParshaHaShavua()` (`@hebcal/triennial`), via github.com/hebcal/leyning/triennial |
 | `Memo` | `makeTorahMemoText()` |
 | `theme` | `formatHaftarahTheme()` |
+| `Items`, `Range` | `getLeyning()`, `makeReadingItem()` (`src/leyning.js`), over `getLeyningOnDate()` (`@hebcal/leyning`), via `leyning.OnDate` |
+| `readingObj`, `reasonsObj`, `passagesVal`, `consolationVal` | the `Leyning` object's own shape and member order (`getLeyningForParshaHaShavua()`, `getLeyningForHolidayKey()`, `getLeyningOnDate()`) |
+| `triennialObj` | the `triennial`, `triYear`, `triHaftara` and `triHaft` members `getLeyning()` adds (`src/leyning.js`) from `getTriennialForParshaHaShavua()` (`@hebcal/triennial`), via github.com/hebcal/leyning/triennial |
+| `handler.leyning` | `getLeyning()`'s parameter checks and headers (`src/leyning.js`) |
 
 ## `internal/jsutil/` — JS-language-semantics compat shims
 

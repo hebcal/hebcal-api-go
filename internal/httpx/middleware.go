@@ -51,6 +51,7 @@ var routeGroups = []struct{ label, prefix string }{
 	{"complete", "/complete"},
 	{"complete", "/complete.php"},
 	{"complete", "/geo"},
+	{"leyning", "/leyning"},
 	{"redir", "/h"},
 	{"redir", "/o"},
 	{"redir", "/s"},

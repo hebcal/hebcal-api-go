@@ -149,6 +149,22 @@ header lists them; `STRICT=1` shows them). `hebcal-cases.txt` varies the
 location, locale, schedule, year and learning series across every `cfg`; a
 list of production URLs works the same way, one path per line.
 
+## leyning-compare.py, leyning-goldens.sh
+
+`leyning-compare.py` compares `/leyning?cfg=json` with hebcal-web's, byte for
+byte but for the time of rendering, over whole years and the parameter edge
+cases it lists:
+
+```sh
+python3 tools/leyning-compare.py             # 1980-2060
+python3 tools/leyning-compare.py 1 9999 23   # every 23rd year
+```
+
+It needs no databases. `NODE` takes a comma-separated list of hebcal-web
+servers, and `J` sets how many requests run at once. `leyning-goldens.sh`
+captures the `TestLeyningGolden` responses. Both leave out `note2`. See
+[docs/torah-readings.md](../docs/torah-readings.md#the-leyning-api).
+
 ## ics-goldens.sh, dump-kl-dates.mjs
 
 `ics-goldens.sh` regenerates `internal/service/ical/testdata` -- the golden feeds

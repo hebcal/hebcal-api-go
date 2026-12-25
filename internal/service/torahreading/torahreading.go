@@ -70,7 +70,7 @@ func Classic(ev event.CalEvent, il bool) jsutil.OrderedObj {
 	obj = append(obj, maftir...)
 	if pe, ok := ev.(event.ParshaEvent); ok {
 		if tri, err := triennial.ForParshaHaShavua(pe); err == nil {
-			numbered, maftir := aliyot(tri, false)
+			numbered, maftir := aliyot(tri.Aliyot, false)
 			obj = append(obj, jsutil.KV{Key: "triennial", Val: append(numbered, maftir...)})
 		}
 	}

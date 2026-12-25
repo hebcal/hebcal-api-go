@@ -1,0 +1,12 @@
+tishrei-diaspora	cfg=json&start=2026-09-12&end=2026-10-10
+tishrei-israel	cfg=json&start=2026-09-12&end=2026-10-10&i=on
+ki-teitzei-3-5	cfg=json&date=2029-08-25
+reeh-year-1	cfg=json&date=2005-09-03
+devarim	cfg=json&date=2026-07-18
+matot-masei	cfg=json&date=2026-07-11
+chanukah-rosh-chodesh	cfg=json&start=2023-12-14&end=2023-12-16
+shekalim	cfg=json&date=2026-02-14&triennial=off
+purim	cfg=json&start=2025-03-13&end=2025-03-16&i=on
+vayeilech-tishrei	cfg=json&start=2024-10-05&end=2024-10-05
+tish-a-bav	cfg=json&date=2026-07-23
+no-reading	cfg=json&date=2026-07-19

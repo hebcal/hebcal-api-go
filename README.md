@@ -20,6 +20,8 @@ are in [docs/](docs/); [CLAUDE.md](CLAUDE.md) indexes them.
   `im=1` mode is the **Assur Melacha** check ("is work prohibited right now")
 - [**Shabbat**](#shabbat) — candle-lighting times and Torah portion.
   See also [Torah readings](#torah-readings)
+- [**Leyning**](#leyning) (`/leyning`) — every Torah reading of a day or
+  range of days, aliyah by aliyah, with the triennial cycle
 - [**Jewish calendar**](#jewish-calendar) (`/hebcal?cfg=json|fc|ics|csv|e|e2`) — holidays,
   Torah portions, candle-lighting, daily learning and more for a year, month
   or date range, as classic-API items with their Torah readings
@@ -298,6 +300,25 @@ RSS 2.0, the guids matching what hebcal-web served (see
 The dated feeds take `dt=YYYY-MM-DD` (400 if unreadable); an unknown
 language in a file name is a 404, and anything else under `/sedrot/` and
 `/etc/` is the website's (404 here).
+
+### Leyning
+
+- `GET|HEAD /leyning?cfg=json&…` — the Torah readings of a day or a range of
+  days, as JSON. `OPTIONS` returns a CORS preflight; other methods return `405`.
+  - `date=YYYY-MM-DD`, or both `start=` and `end=`. A range is cut to 180 days
+    after its start. `date` is ignored when `start` or `end` is given.
+  - `i=on` — the schedule of Israel rather than the Diaspora (`i=1` is not
+    recognized).
+  - `triennial=off` — leaves out the triennial cycle's readings, which are
+    otherwise on every weekly portion of a range that starts in Hebrew year 5745
+    or later.
+
+`items` has one entry for each reading, so a fast day has two and an ordinary
+Sunday none. Its `type` is `shabbat`, `holiday` or `weekday`; the aliyot are in
+`fullkriyah`, or `weekday` on an ordinary Monday or Thursday. A passage is
+`{"k":book,"b":begin,"e":end,"v":verses}`. `haft`, `seph`, `chabad` and `triHaft`
+are one passage or a list of them. A missing or unreadable parameter is `400`.
+See [docs/torah-readings.md](docs/torah-readings.md#the-leyning-api).
 
 ### Geolocation
 
@@ -732,7 +753,7 @@ internal/
                            category, description, UID; and the /v4/ holiday
                            feeds: titles and limits
     torahreading/          an event's Torah reading: the APIs' leyning object
-                           and the feeds' text
+                           and the feeds' text; and the /leyning items
     staticcal/             the static /ical/ calendars and their feed list
   repository/
     readings/              client for the readings-svc sidecar (/learning)
