@@ -1,27 +1,21 @@
 // Command hebcal-static-ical writes the static calendars served from
 // download.hebcal.com/ical/ -- the holiday, Hebrew-date, Omer, Torah-reading,
 // Yizkor and Shabbat Mevarchim feeds, one feed per daily-learning series, and
-// Kindness a Day -- as an .ics and a .csv each, with brotli and gzip copies
-// next to them for the server to send precompressed.
+// Kindness a Day -- as an .ics and a .csv each.
 //
-// It runs weekly from gen-static-ical.sh, and needs readings-svc for the
+// It runs weekly from gen-static-ical.sh, which also makes the brotli and gzip
+// copies the server sends precompressed, and needs readings-svc for the
 // learning series hebcal-go has no schedule for.
 package main
 
 import (
-	"bytes"
-	"compress/gzip"
 	"context"
 	"flag"
-	"fmt"
-	"io"
 	"log"
 	"os"
 	"path/filepath"
 	"time"
 	_ "time/tzdata"
-
-	"github.com/andybalholm/brotli"
 
 	"github.com/hebcal/hebcal-api-go/internal/repository/readings"
 	"github.com/hebcal/hebcal-api-go/internal/service/staticcal"
@@ -30,7 +24,6 @@ import (
 func main() {
 	dir := flag.String("dir", "ical", "directory to write the files into")
 	socket := flag.String("readings", readings.DefaultSocket, "readings-svc unix domain socket")
-	noCompress := flag.Bool("nocompress", false, "skip writing the .br and .gz copies")
 	quiet := flag.Bool("quiet", false, "only report errors")
 	verbose := flag.Bool("verbose", false, "report each file written")
 	todayFlag := flag.String("today", "", "generate as of this date (YYYY-MM-DD) rather than now")
@@ -54,7 +47,7 @@ func main() {
 	if err := os.MkdirAll(*dir, 0o755); err != nil {
 		log.Fatal(err)
 	}
-	w := &writer{dir: *dir, mtime: today, compress: !*noCompress, verbose: *verbose}
+	w := &writer{dir: *dir, mtime: today, verbose: *verbose}
 	rs := readings.New(*socket)
 	ctx := context.Background()
 	failed := 0
@@ -97,12 +90,14 @@ func main() {
 
 // writer puts each feed's files in place.
 type writer struct {
-	dir      string
-	mtime    time.Time
-	compress bool
-	verbose  bool
+	dir     string
+	mtime   time.Time
+	verbose bool
 }
 
+// write puts a feed's .ics and .csv in place and deletes their .br and .gz
+// copies: the server prefers those, so one left from an earlier run would hide
+// the new file.
 func (w *writer) write(name string, files *staticcal.Files) {
 	for _, f := range []struct {
 		ext  string
@@ -110,16 +105,9 @@ func (w *writer) write(name string, files *staticcal.Files) {
 	}{{".ics", files.ICS}, {".csv", files.CSV}} {
 		path := filepath.Join(w.dir, name+f.ext)
 		w.put(path, f.data)
-		if w.compress {
-			w.put(path+".br", compressBrotli(f.data))
-			w.put(path+".gz", compressGzip(f.data, name+f.ext, w.mtime))
-		} else {
-			// A precompressed copy left from an earlier run would be served
-			// in place of the new file.
-			for _, ext := range []string{".br", ".gz"} {
-				if err := os.Remove(path + ext); err != nil && !os.IsNotExist(err) {
-					log.Fatal(err)
-				}
+		for _, ext := range []string{".br", ".gz"} {
+			if err := os.Remove(path + ext); err != nil && !os.IsNotExist(err) {
+				log.Fatal(err)
 			}
 		}
 	}
@@ -152,33 +140,5 @@ func (w *writer) put(path string, data []byte) {
 	}
 	if w.verbose {
 		log.Printf("wrote %s (%d bytes)", path, len(data))
-	}
-}
-
-// compressBrotli compresses at the highest quality, as `brotli --best` does.
-func compressBrotli(data []byte) []byte {
-	var buf bytes.Buffer
-	zw := brotli.NewWriterOptions(&buf, brotli.WriterOptions{Quality: brotli.BestCompression, LGWin: 24})
-	mustCopy(zw, data)
-	return buf.Bytes()
-}
-
-// compressGzip compresses at the highest level, as `gzip --best` does,
-// recording the file's name and modification time in the header.
-func compressGzip(data []byte, name string, mtime time.Time) []byte {
-	var buf bytes.Buffer
-	zw, _ := gzip.NewWriterLevel(&buf, gzip.BestCompression)
-	zw.Name = name
-	zw.ModTime = mtime
-	mustCopy(zw, data)
-	return buf.Bytes()
-}
-
-func mustCopy(zw io.WriteCloser, data []byte) {
-	if _, err := zw.Write(data); err != nil {
-		log.Fatal(fmt.Errorf("compressing: %w", err))
-	}
-	if err := zw.Close(); err != nil {
-		log.Fatal(fmt.Errorf("compressing: %w", err))
 	}
 }

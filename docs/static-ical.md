@@ -104,13 +104,23 @@ Deliberate divergences:
   logged, that feed keeps its last files, the rest are written, and the exit
   status is 1. A readings-svc series with no rows is an error for the same
   reason: an older sidecar ignores a series it does not know.
-- **Files are written through a temporary name and renamed**, and compressed
-  in-process (brotli quality 11, gzip -9) rather than by spawning the CLIs, so
-  the server never reads half a file. `-nocompress` also deletes stale `.br`
-  and `.gz` copies, which hebcal-web left to be served in place of the new
-  file. gen-static-ical.sh still uses the `brotli`/`gzip` CLIs for the Chabad
-  calendar (hence `brotli` in web-api.yaml), and its `curl` has `--fail`, so
-  an error page is never published as a calendar.
+- **Files are written through a temporary name and renamed**, so the server
+  never reads half a file. After writing each `.ics` and `.csv` the command
+  deletes its `.br` and `.gz` copies, which the server would otherwise send in
+  place of the new file (hebcal-web left them there).
+- **gen-static-ical.sh does the compression**, with the `brotli` and `gzip`
+  CLIs, both `--best`; each copy takes its source's mtime. `brotli` is therefore
+  required for every feed, not only the Chabad calendar (web-api.yaml installs
+  it). It is not done in-process because brotli quality 11 with LGWin 24
+  allocates 128 MiB per file and a full run peaked at 474 MiB RSS (not a leak);
+  without compression the command peaks at 29 MiB, and the `brotli` CLI at
+  25 MiB on the same files.
+- **The script empties `ical/` first** of `.ics`, `.csv`, `.br` and `.gz`
+  files. So the command's keep-the-last-files rule does not carry over: after a
+  run of the script, a failed feed has no files in `ical/`. The script still
+  compresses the feeds that were written, then exits with the command's status
+  without fetching the Chabad calendar. Its `curl` has `--fail`, so an error
+  page is never published as a calendar.
 - **Kindness a Day** is the same events and UIDs, but written by
   `pkg/icalendar`: its preamble gains `REFRESH-INTERVAL`, and `CLASS:PUBLIC` precedes `DESCRIPTION` rather than
   following it.

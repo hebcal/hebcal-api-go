@@ -600,14 +600,20 @@ hebcal-static-ical -dir ical -readings /run/hebcal/readings-svc.sock
 ```
 
 It writes every feed in `staticcal.Feeds` plus Kindness a Day, each as `.ics`
-and `.csv` with `.br` and `.gz` copies, every file stamped with the minute the
-run started (its `DTSTAMP` and its mtime). Flags: `-nocompress` (and remove
-stale copies), `-only <name>`, `-today YYYY-MM-DD`, `-quiet`, `-verbose`.
-readings-svc supplies the daily-learning
-series hebcal-go has no schedule for (`/learning`); a feed that fails is
-reported and keeps its previous files, and the command exits non-zero. The
-`.ics` files are byte-identical to hebcal-web's for the same day, UIDs
-included; the `.csv` files use this service's CSV format.
+and `.csv`, every file stamped with the minute the run started (its `DTSTAMP`
+and its mtime), and deletes any old `.br` and `.gz` copies of each file it
+writes. Flags: `-dir`, `-readings`, `-only <name>`, `-today YYYY-MM-DD`,
+`-quiet`, `-verbose`. readings-svc supplies the daily-learning series hebcal-go
+has no schedule for (`/learning`); a feed that fails is reported and keeps its
+previous files, and the command exits non-zero. The `.ics` files are
+byte-identical to hebcal-web's for the same day, UIDs included; the `.csv` files
+use this service's CSV format.
+
+The `.br` and `.gz` copies are made by `gen-static-ical.sh`, which needs the
+`brotli` and `gzip` commands. Compressing inside the command cost hundreds of
+MiB of memory (see [docs/static-ical.md](docs/static-ical.md)). The script
+empties `ical/` before generating, so a feed that fails has no files there
+afterwards.
 
 ### Short URL redirects
 

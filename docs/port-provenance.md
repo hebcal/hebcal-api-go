@@ -250,8 +250,9 @@ included). `Window` ← `getStartAndEnd()`. `Render` ←
 `ChofetzChaimShemiratHaLashonEvent` + `buildChofetzChaimCalendar()`.
 `Kindness` ← `src/kindness.js` (+ `areyvut-kindness-a-day.json` as
 `kindness.json`). `cmd/hebcal-static-ical` ← `makeStaticCalendars.js`'s
-wrapper (`TODAY` to the minute, file mtimes, compression).
-`gen-static-ical.sh` ← hebcal-web's, minus the two `node` steps.
+wrapper (`TODAY` to the minute, file mtimes).
+`gen-static-ical.sh` ← hebcal-web's, minus the two `node` steps, plus that
+wrapper's compression.
 `handler.staticICal` / `serveStatic` ← `sendStatic()` in `src/app-download.js`
 (koa-send's `.br`/`.gz` selection and `Last-Modified`, `CACHE_CONTROL_7DAYS`,
 `DOCUMENT_ROOT`) + `koa-conditional-get`.
