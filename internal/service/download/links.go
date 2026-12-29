@@ -59,7 +59,7 @@ var doubledSlugs = func() map[string]bool {
 // calendar documents carry, e.g.
 //
 //	https://www.hebcal.com/sedrot/eikev-20260808  ->  https://hebcal.com/s/5786/46?uc=pdf-palo-alto-2026-2027
-//	https://www.hebcal.com/holidays/sukkot-2026   ->  https://hebcal.com/h/sukkot-2026?uc=pdf-palo-alto-2026-2027
+//	https://www.hebcal.com/holidays/sukkot-2026   ->  https://hebcal.com/h/5787/05?uc=pdf-palo-alto-2026-2027
 //
 // medium is the utm_medium an external link gets ("document" in a PDF,
 // "icalendar" in a feed). Returns "" when the event has no page, so callers
@@ -132,7 +132,7 @@ func EventLinkFrom(rawURL string, hyear int, campaign, source, medium string, il
 			q.Del("i")
 		}
 	case strings.HasPrefix(u.Path, "/holidays/"):
-		u.Path = "/h/" + strings.TrimPrefix(u.Path, "/holidays/")
+		u.Path = shortHolidayPath(strings.TrimPrefix(u.Path, "/holidays/"), hyear)
 	case strings.HasPrefix(u.Path, "/omer/"):
 		u.Path = "/o/" + strings.TrimPrefix(u.Path, "/omer/")
 	}

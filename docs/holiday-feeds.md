@@ -22,6 +22,12 @@ is byte-identical except the cases below. `internal/service/ical`'s `TestGolden`
 pins twelve of them (`tools/ics-goldens.sh` regenerates the goldens); run the
 sweep again before changing anything in the package.
 
+**Holiday links differ since then**, on purpose: they are `/h/<hyear>/<id>`
+(see [download.md](download.md#links-and-campaigns)), where hebcal-web writes
+`/h/<slug>-<year>`. The goldens' links were rewritten to match, so regenerating
+them from hebcal-web brings the old links back, and a comparison against it
+shows one difference per linked holiday.
+
 Things that are not obvious:
 
 - **A /v4/ URL's own query string is laid over what its payload says**, and a

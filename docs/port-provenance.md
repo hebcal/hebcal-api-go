@@ -220,6 +220,8 @@ prefix/suffix, `appendHebrewToSubject`), `CATEGORY` table (`categories`),
 `normalize()` included) and, with `firstSentence` false and the English
 fallback, `localizedHolidayDescription()`. `download.EventLink` ←
 `appendIsraelAndTracking()` + `shortenSedrotUrl()` (moved from `pdf/links.go`).
+`download/holidayid.go` and the handler's `shortHolidayURL` are new here: the
+`/h/<hyear>/<id>` links have no JS counterpart.
 
 ## `internal/service/ical/feed.go`, `kiddushlevana.go`, `torahmemo.go` -- `src/hebcal-download.js`, `src/icalCommon.js`
 

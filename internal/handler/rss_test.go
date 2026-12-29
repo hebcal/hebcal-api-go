@@ -102,7 +102,7 @@ func TestShabbatRSS(t *testing.T) {
 	// Chanukah's candles have no time in their title, and their own page.
 	if it := f.item(t, "Chanukah: 8 Candles"); it.Title != "Chanukah: 8 Candles" ||
 		it.GUID != "https://www.hebcal.com/holidays/chanukah-2026#20261211-chanukah-8-candles" ||
-		it.Link != "https://hebcal.com/h/chanukah-2026?us=shabbat1c&um=rss" {
+		it.Link != "https://hebcal.com/h/5787/0f?us=shabbat1c&um=rss" {
 		t.Errorf("chanukah = %+v", it)
 	}
 	parsha := f.item(t, "Parashat Miketz")

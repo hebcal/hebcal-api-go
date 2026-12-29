@@ -132,9 +132,9 @@ func TestHebcalLocationCandles(t *testing.T) {
 		geonameid, title, candles, date, link string
 	}{
 		{"281184", "Hebcal Jerusalem September 2026", "Candle lighting: 18:10",
-			"2026-09-11T18:10:00+03:00", "https://hebcal.com/h/rosh-hashana-2026?i=on&us=js&um=api"},
+			"2026-09-11T18:10:00+03:00", "https://hebcal.com/h/5787/01?i=on&us=js&um=api"},
 		{"2643743", "Hebcal London September 2026", "Candle lighting: 19:06",
-			"2026-09-11T19:06:00+01:00", "https://hebcal.com/h/rosh-hashana-2026?us=js&um=api"},
+			"2026-09-11T19:06:00+01:00", "https://hebcal.com/h/5787/01?us=js&um=api"},
 	} {
 		out, hdr := hebcalJSON(t, srv, "/hebcal?v=1&cfg=json&maj=on&c=on&geonameid="+c.geonameid+
 			"&start=2026-09-11&end=2026-09-12&leyning=off", 200)

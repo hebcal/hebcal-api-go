@@ -540,8 +540,9 @@ may be added to any form's query string. The calendar's time zone and its
 with nothing in it is a `200` holding one placeholder event, good for a day.
 
 Output is byte-identical to hebcal-web's for the same URL, UIDs and
-descriptions included, apart from a minute in the odd time computed from the
-sun and Rosh Hashana's year, which is gematriya in Hebrew; see
+descriptions included, apart from the `/h/<year>/<id>` holiday links, a minute
+in the odd time computed from the sun and Rosh Hashana's year, which is
+gematriya in Hebrew; see
 [docs/holiday-feeds.md](docs/holiday-feeds.md) for the full list. To check a change, `tools/ics-sweep.sh` renders a list of URLs
 in all three forms against a local hebcal-web and diffs them (see
 `tools/README.md`).
@@ -606,8 +607,8 @@ writes. Flags: `-dir`, `-readings`, `-only <name>`, `-today YYYY-MM-DD`,
 `-quiet`, `-verbose`. readings-svc supplies the daily-learning series hebcal-go
 has no schedule for (`/learning`); a feed that fails is reported and keeps its
 previous files, and the command exits non-zero. The `.ics` files are
-byte-identical to hebcal-web's for the same day, UIDs included; the `.csv` files
-use this service's CSV format.
+byte-identical to hebcal-web's for the same day, UIDs included, except for the
+`/h/<year>/<id>` holiday links; the `.csv` files use this service's CSV format.
 
 The `.br` and `.gz` copies are made by `gen-static-ical.sh`, which needs the
 `brotli` and `gzip` commands. Compressing inside the command cost hundreds of
@@ -617,6 +618,12 @@ afterwards.
 
 ### Short URL redirects
 
+- `GET /h/<year>/<id>` — `302` to a holiday's page for Hebrew year `<year>`,
+  e.g. `/h/5787/0f` → `/holidays/chanukah-2026`. `<id>` is two hex digits, from
+  the table in `internal/service/download/holidayid.go`. `i=on` selects the
+  Israel schedule, and is added for a holiday observed only in Israel. An `<id>`
+  that is not two hex digits is `400`, a holiday that does not occur that year
+  `404`, a year outside 5513–6260 `410`. Every feed links to holidays this way.
 - `GET /h/<slug>`, `/o/<path>` — `302` to `https://www.hebcal.com/holidays/<slug>`
   or `/omer/<path>`, with the query string carried over.
 - `GET /s/<year>/<num>` — `302` to the Torah portion page for the Shabbat that

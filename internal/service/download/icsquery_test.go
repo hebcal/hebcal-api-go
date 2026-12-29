@@ -81,12 +81,12 @@ func TestEventLinkFrom(t *testing.T) {
 	const u = "https://www.hebcal.com/holidays/purim-2026"
 	// The generated campaigns say where the link was found.
 	if got, want := EventLinkFrom(u, 5786, "ical-x", "ical", "icalendar", false),
-		"https://hebcal.com/h/purim-2026?uc=ical-x"; got != want {
+		"https://hebcal.com/h/5786/20?uc=ical-x"; got != want {
 		t.Errorf("got %s, want %s", got, want)
 	}
 	// Any other campaign needs the source and medium recorded.
 	if got, want := EventLinkFrom(u, 5786, "newsletter", "ical", "icalendar", false),
-		"https://hebcal.com/h/purim-2026?us=ical&um=icalendar&uc=newsletter"; got != want {
+		"https://hebcal.com/h/5786/20?us=ical&um=icalendar&uc=newsletter"; got != want {
 		t.Errorf("got %s, want %s", got, want)
 	}
 	// An external page takes the subscription's own source.

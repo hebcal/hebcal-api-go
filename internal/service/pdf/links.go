@@ -9,7 +9,7 @@ const utmMedium = "document"
 // form that appears in production PDFs, e.g.
 //
 //	https://www.hebcal.com/sedrot/eikev-20260808  ->  https://hebcal.com/s/5786/46?uc=pdf-palo-alto-2026-2027
-//	https://www.hebcal.com/holidays/sukkot-2026   ->  https://hebcal.com/h/sukkot-2026?uc=pdf-palo-alto-2026-2027
+//	https://www.hebcal.com/holidays/sukkot-2026   ->  https://hebcal.com/h/5787/05?uc=pdf-palo-alto-2026-2027
 //
 // Returns "" when the event has no page, so callers can skip the annotation.
 func eventLink(rawURL string, hyear int, campaign string, il bool) string {

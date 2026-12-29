@@ -211,14 +211,24 @@ check rejects the whole request first.
 
 ## Links and campaigns
 
-Every event's tracked link follows three rules that are invisible on a plain
+Every event's tracked link follows a few rules that are invisible on a plain
 Diaspora calendar, so check an Israel calendar and a location whose name has
 punctuation in it:
 
 - **`i=on` is set, not appended.** A holiday whose canonical URL already asks
   for the Israel schedule -- ben-gurion-day, family-day, herzl-day and the
   other Israel-only modern holidays -- comes out with one parameter:
-  `/h/ben-gurion-day-2026?i=on`, never `?i=on&i=on`.
+  `/h/5787/0e?i=on`, never `?i=on&i=on`.
+- **A holiday links to `/h/<hyear>/<id>`**, `<id>` being two hex digits from
+  `holidaySlugs` (`holidayid.go`). The IDs are in PDFs people have printed:
+  append a new holiday, never renumber. `00` is reserved and answers 404. The
+  Hebrew year is the *holiday's*, which for Erev Rosh Hashana is the year
+  after the event's own. A page without an ID falls back to
+  `/h/<slug>-<gregorian year>`, which still redirects;
+  `TestHolidayShortLinksRoundTrip` fails when a hebcal-go upgrade adds a
+  holiday that needs one. A Rosh Chodesh Tevet that spans December 31 and
+  January 1 has one link for both days, to the December page. This is a
+  deliberate divergence from `@hebcal/rest-api`, which writes the older form.
 - **The parsha links set `i=on` before shortening.** The shortener spends it
   on the path and deletes the parameter, giving `/s/5786i/12?uc=…`, not
   `/s/5786i/12?i=on&uc=…`.

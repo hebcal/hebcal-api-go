@@ -31,7 +31,7 @@ func TestEventLink(t *testing.T) {
 			name:  "holiday shortens to /h/",
 			raw:   "https://www.hebcal.com/holidays/rosh-chodesh-elul-2026",
 			hyear: 5786,
-			want:  "https://hebcal.com/h/rosh-chodesh-elul-2026?uc=" + campaign,
+			want:  "https://hebcal.com/h/5786/3d?uc=" + campaign,
 		},
 		{
 			name:  "omer shortens to /o/",
@@ -172,8 +172,8 @@ func TestIsraelParameterIsSetNotAppended(t *testing.T) {
 	// hands over, so appending a second one produced ...?i=on&i=on.
 	t.Run("a page that already asks for Israel", func(t *testing.T) {
 		got := eventLink("https://www.hebcal.com/holidays/ben-gurion-day-2026?i=on",
-			5786, campaign, true)
-		want := "https://hebcal.com/h/ben-gurion-day-2026?i=on&uc=" + campaign
+			5787, campaign, true)
+		want := "https://hebcal.com/h/5787/0e?i=on&uc=" + campaign
 		if got != want {
 			t.Errorf("eventLink() = %q, want %q", got, want)
 		}
@@ -181,7 +181,7 @@ func TestIsraelParameterIsSetNotAppended(t *testing.T) {
 
 	t.Run("a page that does not", func(t *testing.T) {
 		got := eventLink("https://www.hebcal.com/holidays/sukkot-2026", 5787, campaign, true)
-		want := "https://hebcal.com/h/sukkot-2026?i=on&uc=" + campaign
+		want := "https://hebcal.com/h/5787/05?i=on&uc=" + campaign
 		if got != want {
 			t.Errorf("eventLink() = %q, want %q", got, want)
 		}
@@ -244,7 +244,7 @@ func linkPath(link string) string {
 // records its source and medium.
 func TestEventLinkWithoutCampaign(t *testing.T) {
 	got := EventLinkFrom("https://www.hebcal.com/holidays/pesach-2027", 5787, "", "js", "api", true)
-	if want := "https://hebcal.com/h/pesach-2027?i=on&us=js&um=api"; got != want {
+	if want := "https://hebcal.com/h/5787/2a?i=on&us=js&um=api"; got != want {
 		t.Errorf("EventLinkFrom() = %q, want %q", got, want)
 	}
 }

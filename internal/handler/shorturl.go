@@ -1,9 +1,9 @@
 package handler
 
 // The short URLs www.hebcal.com prints into PDF calendars, iCalendar feeds and
-// emails: /h/<holiday> for /holidays/, /o/<page> for /omer/, and
-// /s/<year>/<num> for a Torah portion read in that Hebrew year. Each answers
-// with a 302 to the long URL, with the short tracking parameters (us, um, uc)
+// emails: /h/<year>/<id> for a holiday in that Hebrew year, /s/<year>/<num> for
+// a Torah portion read in it, /o/<page> for /omer/, and the older
+// /h/<holiday>-<gregorian year> for /holidays/. Each answers with a 302 to the long URL, with the short tracking parameters (us, um, uc)
 // expanded into their utm_* spellings.
 
 import (
@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"strconv"
 	"strings"
 
 	"github.com/hebcal/hebcal-go/hdate"
@@ -19,6 +20,7 @@ import (
 	"github.com/hebcal/hebcal-api-go/internal/httpx"
 	"github.com/hebcal/hebcal-api-go/internal/jsutil"
 	"github.com/hebcal/hebcal-api-go/internal/model"
+	"github.com/hebcal/hebcal-api-go/internal/service/download"
 )
 
 const sedrotBaseURL = "https://www.hebcal.com/sedrot/"
@@ -49,8 +51,12 @@ func (s *Server) shortURL(w http.ResponseWriter, r *http.Request) {
 	base := rpath[3:]
 	qs := shortURLQuery(r)
 	destURL := ""
-	if dest == "sedrot" {
-		u, err := shortParshaURL(base, qs)
+	if dest != "omer" {
+		resolve := shortParshaURL
+		if dest == "holidays" {
+			resolve = shortHolidayURL
+		}
+		u, err := resolve(base, qs)
 		if err != nil {
 			httpx.WritePlainError(w, err)
 			return
@@ -121,6 +127,35 @@ func utmSourceFromRef(ref string) string {
 		return ""
 	}
 	return strings.TrimPrefix(hostname, "www.")
+}
+
+// shortHolidayURL resolves /h/<year>/<id>, a Hebrew year and a holiday's two
+// hex digits, to the holiday's page for that year. i=on in qs looks it up in
+// the Israel schedule, and is added for a holiday observed only there. Any
+// other base, such as chanukah-2026 or the year index 5788, yields "" so the
+// caller redirects it to the same path under /holidays/.
+func shortHolidayURL(base string, qs url.Values) (string, error) {
+	yearStr, idStr, ok := strings.Cut(strings.TrimRight(base, "/"), "/")
+	if !ok || yearStr == "" || strings.Trim(yearStr, "0123456789") != "" {
+		return "", nil
+	}
+	id, err := strconv.ParseUint(idStr, 16, 8)
+	if err != nil || len(idStr) != 2 {
+		return "", model.BadRequest("invalid short redirect holiday: %s", idStr)
+	}
+	year, err := strconv.Atoi(yearStr)
+	if err != nil || !model.YearIsSupported(year, true) {
+		return "", &model.HTTPError{Status: http.StatusGone,
+			Message: "short redirect year out of range: " + yearStr}
+	}
+	page, query, _ := strings.Cut(download.HolidayPageURL(year, int(id), qs.Get("i") == "on"), "?")
+	if page == "" {
+		return "", model.NotFound("short redirect not found: %s", base)
+	}
+	if query == "i=on" {
+		qs.Set("i", "on")
+	}
+	return page + "?" + qs.Encode(), nil
 }
 
 // shortParshaURL resolves /s/<year>/<num> to the portion's page for the date

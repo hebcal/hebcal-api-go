@@ -282,11 +282,11 @@ func TestShabbatRoshChodeshLink(t *testing.T) {
 	srv := testServerWithDB(t)
 	tests := map[string]string{
 		// 5784 is a leap year: two Adars, two distinct slugs
-		"2024-02-09": "https://hebcal.com/h/rosh-chodesh-adar-i-2024?us=js&um=api",
-		"2024-03-10": "https://hebcal.com/h/rosh-chodesh-adar-ii-2024?us=js&um=api",
+		"2024-02-09": "https://hebcal.com/h/5784/18?us=js&um=api",
+		"2024-03-10": "https://hebcal.com/h/5784/1d?us=js&um=api",
 		// 5785 is not, so the same month is just "Adar"
-		"2025-02-26": "https://hebcal.com/h/rosh-chodesh-adar-2025?us=js&um=api",
-		"2024-12-26": "https://hebcal.com/h/rosh-chodesh-tevet-2024?us=js&um=api",
+		"2025-02-26": "https://hebcal.com/h/5785/17?us=js&um=api",
+		"2024-12-26": "https://hebcal.com/h/5785/11?us=js&um=api",
 	}
 	for dt, want := range tests {
 		resp, body := get(t, srv, "/shabbat?cfg=json&geonameid=5128581&leyning=off&dt="+dt)
@@ -346,7 +346,7 @@ func TestShabbatChanukahCandles(t *testing.T) {
 		switch {
 		case strings.HasPrefix(item.Title, "Chanukah: "):
 			seen++
-			if item.Link != "https://hebcal.com/h/chanukah-2024?us=js&um=api" {
+			if item.Link != "https://hebcal.com/h/5785/0f?us=js&um=api" {
 				t.Errorf("%s: link = %q", item.Title, item.Link)
 			}
 			if !strings.HasPrefix(item.Memo, "Hanukkah, the Jewish festival of rededication") {

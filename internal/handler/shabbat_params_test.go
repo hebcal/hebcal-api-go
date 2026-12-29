@@ -199,7 +199,7 @@ func TestShabbatIsraelFlag(t *testing.T) {
 	}
 	for _, want := range []string{
 		"https://hebcal.com/s/5787i/5?us=js&um=api",
-		"https://hebcal.com/h/sigd-2026?i=on&us=js&um=api",
+		"https://hebcal.com/h/5787/0c?i=on&us=js&um=api",
 	} {
 		var found bool
 		for _, link := range links {
