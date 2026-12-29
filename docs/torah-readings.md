@@ -71,8 +71,8 @@ as is and which `leyning.Reading`'s own JSON is not:
 - **`triHaftara` and `triHaft`** are the triennial Haftarah in words and by
   passage. There is none on a Shabbat with a special Haftarah. A few passages
   divide a verse ("9:5a").
-- The body's `date` is when it was rendered, so a revalidated copy keeps an old
-  one. The `ETag` is the URL's, as everywhere.
+- The body's `date` is when it was rendered, and its `version` the build that
+  rendered it, so a revalidated copy keeps old ones. The `ETag` is the URL's, as everywhere.
 
 Known differences from hebcal-web:
 
@@ -88,7 +88,8 @@ Known differences from hebcal-web:
 with @hebcal/leyning 10.1.1 and @hebcal/triennial 6.4.1: every day of 1700-2400
 and of every 23rd year of 1-9999, on both schedules, some 444,000 readings, and
 the parameter edge cases. Every body was
-the same JSON but for its `date` and that `note2`.
+the same JSON but for its `date` and that `note2`. The body has since gained a
+`version` (after `date`), which the harness and the goldens' test ignore.
 
 ## When a reading changes upstream
 

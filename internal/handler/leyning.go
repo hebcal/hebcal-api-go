@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/hebcal/hebcal-api-go/internal/config"
 	"github.com/hebcal/hebcal-api-go/internal/httpx"
 	"github.com/hebcal/hebcal-api-go/internal/jsutil"
 	"github.com/hebcal/hebcal-api-go/internal/model"
@@ -72,6 +73,7 @@ func (s *Server) leyning(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", httpx.ContentTypeJSON)
 	w.Write(jsutil.Marshal(jsutil.OrderedObj{
 		{Key: "date", Val: jsutil.ISOString(time.Now())},
+		{Key: "version", Val: config.APIVersion},
 		{Key: "location", Val: location},
 		{Key: "range", Val: jsutil.OrderedObj{
 			{Key: "start", Val: start.String()},

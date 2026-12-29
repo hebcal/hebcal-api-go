@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hebcal/hebcal-api-go/internal/config"
 	"github.com/hebcal/hebcal-api-go/internal/httpx"
 )
 
@@ -20,6 +21,7 @@ func leyningBody(t *testing.T, body []byte) map[string]any {
 		t.Fatalf("%v: %.80s", err, body)
 	}
 	delete(m, "date")
+	delete(m, "version")
 	return m
 }
 
@@ -52,7 +54,10 @@ func TestLeyningGolden(t *testing.T) {
 func TestLeyningHeaders(t *testing.T) {
 	_, srv := testServer(t)
 	const path = "/leyning?cfg=json&date=2026-07-18"
-	resp, _ := get(t, srv, path)
+	resp, body := get(t, srv, path)
+	if at := strings.Index(body, `,"version":"`+config.APIVersion+`","location":`); at < 0 || at > strings.Index(body, `"range"`) {
+		t.Errorf("no version before location and range: %.120s", body)
+	}
 	for k, want := range map[string]string{
 		"Content-Type":                httpx.ContentTypeJSON,
 		"Cache-Control":               httpx.CacheControl7Days,
@@ -62,7 +67,7 @@ func TestLeyningHeaders(t *testing.T) {
 			t.Errorf("%s = %q, want %q", k, got, want)
 		}
 	}
-	resp, body := get(t, srv, path, "If-None-Match", resp.Header.Get("ETag"))
+	resp, body = get(t, srv, path, "If-None-Match", resp.Header.Get("ETag"))
 	if resp.StatusCode != http.StatusNotModified || body != "" {
 		t.Errorf("conditional request: status = %d body = %q", resp.StatusCode, body)
 	}

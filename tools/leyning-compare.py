@@ -20,9 +20,10 @@ NOTE2 = re.compile(r'"note2":"[^"]*",')
 
 
 def normalize(body):
-    """The body as JSON with sorted keys, without "date" and "note2"."""
+    """The body as JSON with sorted keys, without "date", "version" and "note2"."""
     obj = json.loads(NOTE2.sub('', body))
     del obj['date']
+    obj.pop('version', None)  # only one side has it
     return json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(',', ':'))
 
 CASES = [
