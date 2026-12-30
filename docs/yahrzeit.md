@@ -81,6 +81,13 @@ regenerates them; `testdata/TODAY` pins the day they depend on), and
   zmanim, static) carries it. The goldens were edited to drop the line; a
   golden regenerated from hebcal-web (`tools/*-goldens.*`) still has it and
   needs it removed.
+- **A saved calendar carries `LAST-MODIFIED`**, once on the VCALENDAR (RFC
+  7986, section 5.4) and never on an event: the row's `updated` column, in
+  UTC. It is there for debugging, to tell which save a client's copy came
+  from. Only `/v3/` has such a date; every other feed is a function of its
+  URL. The first download bumps `updated` too (see below), so on a calendar
+  never edited since it is the time of that download. The `/v3/` goldens
+  were edited to add the line.
 - **Line breaks in a value are escaped.** hebcal-web writes a name or `title=`
   containing `%0A` raw, which lets a URL inject properties or whole components
   into the feed. `icalendar.line` writes any CR/LF in content as `\n`.

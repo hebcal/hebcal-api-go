@@ -43,8 +43,8 @@ func SavedID(path string) (id string, ok bool) {
 // stored in its row (contents, a JSON object), overridden by the URL's own
 // query string -- so ?yrem=0 or ?dl=1 applies to a saved calendar as to any
 // other. path is the request path and rawQuery its query string, undecoded.
-// updated is when the row was last saved; together with the contents it
-// versions the calendar for the cache validator.
+// updated is when the row was last saved: the feed's LAST-MODIFIED and,
+// together with the contents, the calendar's version for the cache validator.
 func NewSavedRequest(path, rawQuery, id string, contents []byte, updated time.Time) (*Request, error) {
 	q, err := queryFromJSON(contents)
 	if err != nil {
@@ -63,6 +63,7 @@ func NewSavedRequest(path, rawQuery, id string, contents []byte, updated time.Ti
 		RawQuery: rawQuery,
 		Query:    q,
 		ID:       id,
+		Updated:  updated,
 		Version:  updated.UTC().Format(time.RFC3339Nano) + "/" + icalendar.Murmur32Hex(string(contents)),
 	}, nil
 }

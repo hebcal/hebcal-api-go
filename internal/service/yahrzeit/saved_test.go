@@ -121,3 +121,29 @@ func TestSavedID(t *testing.T) {
 		}
 	}
 }
+
+// A saved calendar's feed says once, on the calendar, when its row was last
+// saved. A calendar carried in its URL has no such date and says nothing.
+func TestLastModified(t *testing.T) {
+	calendarProps := func(url string) (props, events string) {
+		out := body(t, url, "")
+		i := strings.Index(out, "BEGIN:VEVENT")
+		if i < 0 {
+			t.Fatalf("%s: no events", url)
+		}
+		return out[:i], out[i:]
+	}
+	for _, q := range []string{"", "?dl=1"} {
+		props, events := calendarProps("/v3/" + herzlID + "/x.ics" + q)
+		if strings.Count(props, "\r\nLAST-MODIFIED:20250101T000000Z\r\n") != 1 {
+			t.Errorf("%q: want one LAST-MODIFIED on the calendar:\n%s", q, props)
+		}
+		if strings.Contains(events, "LAST-MODIFIED") {
+			t.Errorf("%q: LAST-MODIFIED on an event", q)
+		}
+	}
+	props, events := calendarProps("/export/x.ics?v=yahrzeit&hebdate=on&n1=A&y1=2001&m1=5&d1=5")
+	if strings.Contains(props+events, "LAST-MODIFIED") {
+		t.Error("LAST-MODIFIED on a calendar carried in its URL")
+	}
+}

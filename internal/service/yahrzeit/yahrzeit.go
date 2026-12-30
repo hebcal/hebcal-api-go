@@ -126,6 +126,7 @@ func (c *Calendar) ICS(userAgent string, zones *icalendar.ZoneInfo, now time.Tim
 		PublishedTTL: "P1D",
 		Zones:        zones,
 		Stamp:        now,
+		LastModified: c.req.Updated,
 	}
 	if c.RelCalID != "" {
 		cal.RelCalID = "hebcal-" + c.RelCalID

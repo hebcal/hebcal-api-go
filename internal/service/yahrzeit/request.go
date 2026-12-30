@@ -5,6 +5,7 @@ import (
 	"path"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/hebcal/hebcal-api-go/internal/jsutil"
 )
@@ -28,6 +29,9 @@ type Request struct {
 	// Version changes whenever a saved calendar is edited, for the cache
 	// validator. Empty for a calendar carried in its URL.
 	Version string
+	// Updated is when a saved calendar was last saved; zero for a calendar
+	// carried in its URL, which has no such date.
+	Updated time.Time
 }
 
 // The URL prefixes a personal calendar is served under.

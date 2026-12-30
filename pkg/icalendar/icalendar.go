@@ -160,6 +160,10 @@ type Calendar struct {
 	Zones *ZoneInfo
 	// Stamp is every event's DTSTAMP; the zero value means now.
 	Stamp time.Time
+	// LastModified is when the calendar's contents were last changed, written
+	// once as the VCALENDAR's own LAST-MODIFIED (RFC 7986, section 5.4) and
+	// not on its events; the zero value omits it.
+	LastModified time.Time
 }
 
 // ErrNoEvents is returned for an empty event list: a VCALENDAR with nothing
@@ -232,6 +236,9 @@ func (c *Calendar) writePreamble(buf *bytes.Buffer) {
 	line(buf, "PRODID:", prodid)
 	line(buf, "CALSCALE:GREGORIAN")
 	line(buf, "METHOD:PUBLISH")
+	if !c.LastModified.IsZero() {
+		line(buf, "LAST-MODIFIED:", FormatUTC(c.LastModified))
+	}
 	if !c.NoPublishedTTL {
 		ttl := c.PublishedTTL
 		if ttl == "" {

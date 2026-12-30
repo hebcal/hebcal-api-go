@@ -209,9 +209,11 @@ func TestCalendarOptions(t *testing.T) {
 	equal(t, preamble(&Calendar{
 		Title: "Family, friends; others", Description: "Hebcal Yahrzeit: A, B", Lang: "he",
 		PublishedTTL: "P1D", RelCalID: "hebcal-01ABC", Color: "#FF0000",
+		LastModified: time.Date(2026, 12, 28, 10, 5, 9, 0, time.FixedZone("PST", -8*3600)),
 	}), []string{
 		"PRODID:-//hebcal.com/NONSGML Hebcal Calendar v2//HE",
 		"CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+		"LAST-MODIFIED:20261228T180509Z",
 		"REFRESH-INTERVAL;VALUE=DURATION:P1D", "X-PUBLISHED-TTL:P1D",
 		`X-WR-CALNAME:Family\, friends\; others`,
 		`X-WR-CALDESC:Hebcal Yahrzeit: A\, B`,
