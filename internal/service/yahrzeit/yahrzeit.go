@@ -28,6 +28,12 @@ const GoogleImporter = "Google-Calendar-Importer"
 // maxSubscriptionEvents caps a subscribed feed; a one-time download is whole.
 const maxSubscriptionEvents = 1200
 
+// maxDescription caps the calendar's description, which otherwise lists every
+// name, in UTF-16 code units. Google Calendar accepts a subscription whose
+// description is too long but shows none of its events, and not even its name:
+// one of 1,900 characters fails that way.
+const maxDescription = 255
+
 // lookBackDays is how far behind this week a subscribed feed still reaches.
 const lookBackDays = 12 * 7
 
@@ -117,8 +123,9 @@ func (c *Calendar) ICS(userAgent string, zones *icalendar.ZoneInfo, now time.Tim
 
 	title := calendarTitle(q, 64)
 	desc := "Personal anniversaries from Hebcal.com"
-	if full := calendarTitle(q, math.MaxInt); full != title {
-		desc = "Hebcal " + full
+	const prefix = "Hebcal "
+	if full := calendarTitle(q, maxDescription-len(prefix)); full != title {
+		desc = prefix + full
 	}
 	cal := &icalendar.Calendar{
 		Title:        title,

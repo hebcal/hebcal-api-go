@@ -1,9 +1,14 @@
 package yahrzeit
 
 import (
+	"fmt"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf16"
+
+	"github.com/hebcal/hebcal-api-go/pkg/icalendar"
 )
 
 // A row as MySQL returns it: the JSON type sorts an object's keys by length,
@@ -145,5 +150,46 @@ func TestLastModified(t *testing.T) {
 	props, events := calendarProps("/export/x.ics?v=yahrzeit&hebdate=on&n1=A&y1=2001&m1=5&d1=5")
 	if strings.Contains(props+events, "LAST-MODIFIED") {
 		t.Error("LAST-MODIFIED on a calendar carried in its URL")
+	}
+}
+
+// Google Calendar shows nothing at all for a feed whose description is too
+// long, so a calendar of many names does not list them all.
+func TestDescriptionIsCapped(t *testing.T) {
+	describe := func(entries int) string {
+		var row strings.Builder
+		row.WriteString(`{"hebdate": "on"`)
+		for i := 1; i <= entries; i++ {
+			fmt.Fprintf(&row, `, "n%d": "Ploni 🕯 Almoni %d", "x%d": "2000-01-01", "t%d": "y"`, i, i, i, i)
+		}
+		row.WriteString("}")
+		req, err := NewSavedRequest("/v3/x", "", herzlID, []byte(row.String()), time.Time{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		cal, err := New(req, today2026)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := cal.ICS("", icalendar.NewZoneInfo(""), goldenStamp)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m := regexp.MustCompile(`X-WR-CALDESC:(.*)\r\n`).FindStringSubmatch(unfold(string(res.Body)))
+		if m == nil {
+			t.Fatal("no description")
+		}
+		return strings.ReplaceAll(m[1], `\,`, ",")
+	}
+	long := describe(80)
+	if n := len(utf16.Encode([]rune(long))); n != maxDescription {
+		t.Errorf("%d code units, want %d: %q", n, maxDescription, long)
+	}
+	if !strings.HasPrefix(long, "Hebcal Yahrzeit: Ploni 🕯 Almoni 1, ") || !strings.HasSuffix(long, "...") {
+		t.Errorf("description %q", long)
+	}
+	// One that fits still lists everyone.
+	if short := describe(5); !strings.HasSuffix(short, "Almoni 5") {
+		t.Errorf("description %q", short)
 	}
 }

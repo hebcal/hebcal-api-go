@@ -88,6 +88,13 @@ regenerates them; `testdata/TODAY` pins the day they depend on), and
   URL. The first download bumps `updated` too (see below), so on a calendar
   never edited since it is the time of that download. The `/v3/` goldens
   were edited to add the line.
+- **`X-WR-CALDESC` is capped at 255 UTF-16 code units.** hebcal-web lists
+  every name in it. Google Calendar fetches such a feed with a 200 and then
+  shows neither its events nor its name: a family calendar of 80 entries
+  (1,900 characters) failed at any `years=`, and worked with nothing changed
+  but `caldesc=Test` (December 2026). Google documents no limit; 255 is what
+  Exchange truncates the property to (MS-OXCICAL). A `caldesc=` in the URL is
+  not cut. The three `v3-chabad` goldens were edited to match.
 - **Line breaks in a value are escaped.** hebcal-web writes a name or `title=`
   containing `%0A` raw, which lets a URL inject properties or whole components
   into the feed. `icalendar.line` writes any CR/LF in content as `\n`.
