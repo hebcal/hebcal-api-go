@@ -33,7 +33,7 @@ func (s *Server) staticICal(w http.ResponseWriter, r *http.Request) {
 	}
 	name := strings.TrimPrefix(r.URL.Path, "/ical/")
 	if !plainFileName(name) {
-		httpx.WriteNotFoundText(w, fmt.Errorf("Not a plain file name: %q", name))
+		httpx.WriteNotFound(w, r, fmt.Errorf("Not a plain file name: %q", name))
 		return
 	}
 	s.serveStatic(w, r, "ical/"+name, httpx.CacheControl7Days)
@@ -85,12 +85,12 @@ func plainFileName(name string) bool {
 // a 404 is never cached.
 func (s *Server) serveStatic(w http.ResponseWriter, r *http.Request, rel, cacheControl string) {
 	if s.DocumentRoot == "" {
-		httpx.WriteNotFoundText(w, errors.New("No document root configured"))
+		httpx.WriteNotFound(w, r, errors.New("No document root configured"))
 		return
 	}
 	root, err := os.OpenRoot(s.DocumentRoot)
 	if err != nil {
-		httpx.WriteNotFoundText(w, err)
+		httpx.WriteNotFound(w, r, err)
 		return
 	}
 	defer root.Close()
@@ -105,11 +105,11 @@ func (s *Server) serveStatic(w http.ResponseWriter, r *http.Request, rel, cacheC
 	}
 	info, err := root.Stat(file)
 	if err != nil {
-		httpx.WriteNotFoundText(w, httpx.PosixError(err))
+		httpx.WriteNotFound(w, r, httpx.PosixError(err))
 		return
 	}
 	if !info.Mode().IsRegular() {
-		httpx.WriteNotFoundText(w, errors.New("Not a regular file"))
+		httpx.WriteNotFound(w, r, errors.New("Not a regular file"))
 		return
 	}
 	h := w.Header()

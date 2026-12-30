@@ -7,6 +7,7 @@ package httpx
 import (
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"strings"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/hebcal/hebcal-api-go/internal/jsutil"
 	"github.com/hebcal/hebcal-api-go/internal/model"
+	"github.com/munnerz/goautoneg"
 )
 
 // Cache-Control values used across the routes.
@@ -33,11 +35,12 @@ const (
 
 // Content types used across the routes.
 const (
-	ContentTypeJSON  = "application/json; charset=utf-8"
-	ContentTypeXML   = "text/xml; charset=utf-8"
-	ContentTypeCSV   = "text/x-csv; charset=utf-8"
-	ContentTypeText  = "text/plain; charset=utf-8"
-	ContentTypeJSONP = "text/javascript; charset=utf-8"
+	ContentTypeJSON     = "application/json; charset=utf-8"
+	ContentTypeXML      = "text/xml; charset=utf-8"
+	ContentTypeCSV      = "text/x-csv; charset=utf-8"
+	ContentTypeText     = "text/plain; charset=utf-8"
+	ContentTypeMarkdown = "text/markdown; charset=utf-8"
+	ContentTypeJSONP    = "text/javascript; charset=utf-8"
 	// ContentTypeJS is ContentTypeJSONP's value, for a script that is not
 	// JSONP.
 	ContentTypeJS = ContentTypeJSONP
@@ -145,13 +148,45 @@ func WriteJSONError(w http.ResponseWriter, err error) {
 	w.Write(JSONErrorBody(err.Error()))
 }
 
-// WriteNotFoundText emits the plain-text 404 used by /ping and the catch-all
-// route. The body says only "Not Found"; why, err, goes to the access log.
-func WriteNotFoundText(w http.ResponseWriter, why error) {
+// notFoundLinks ends the Markdown 404 with somewhere to go next.
+const notFoundLinks = `
+These may help:
+
+- [Hebcal home page](https://www.hebcal.com/)
+- [Overview for AI agents (llms.txt)](https://www.hebcal.com/llms.txt)
+- [REST API documentation](https://www.hebcal.com/api-docs/)
+- [Sitemap](https://www.hebcal.com/sitemap.xml)
+`
+
+// prefersMarkdown reports whether the client asks for Markdown ahead of HTML,
+// JSON and plain text. A browser's Accept, a bare */* and a missing header all
+// say no.
+func prefersMarkdown(r *http.Request) bool {
+	accept := strings.Join(r.Header.Values("Accept"), ",")
+	return goautoneg.Negotiate(accept,
+		[]string{"text/plain", "text/html", "application/json", "text/markdown"}) == "text/markdown"
+}
+
+// WriteNotFound emits the 404 for a path that names nothing here: plain text
+// saying only "Not Found", or, for a client that prefers Markdown (an AI
+// agent, usually), a short page with links to the documentation. why goes to
+// the access log, not the body. Varnish keeps a 404 briefly even with no
+// Cache-Control, so both forms carry Vary: Accept.
+func WriteNotFound(w http.ResponseWriter, r *http.Request, why error) {
 	RecordError(w, why)
-	w.Header().Set("Content-Type", ContentTypeText)
+	w.Header().Add("Vary", "Accept")
+	if !prefersMarkdown(r) {
+		w.Header().Set("Content-Type", ContentTypeText)
+		w.WriteHeader(http.StatusNotFound)
+		io.WriteString(w, "Not Found\n")
+		return
+	}
+	// EscapedPath has no line breaks; a backtick would end the code span.
+	reqPath := strings.ReplaceAll(r.URL.EscapedPath(), "`", "%60")
+	w.Header().Set("Content-Type", ContentTypeMarkdown)
 	w.WriteHeader(http.StatusNotFound)
-	w.Write([]byte("Not Found\n"))
+	fmt.Fprintf(w, "# 404 Not Found\n\nThe requested URL `%s` was not found on this server.\n%s",
+		reqPath, notFoundLinks)
 }
 
 // WriteForbiddenText emits the plain-text 403 for a path that tries to

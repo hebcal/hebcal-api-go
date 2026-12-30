@@ -147,7 +147,7 @@ func (s *Server) yahrzeitSaved(w http.ResponseWriter, r *http.Request) {
 	}
 	if !req.IsYahrzeit() {
 		// The URL overrode v= with something that is not a personal calendar.
-		httpx.WriteNotFoundText(w, errors.New("Query overrides v= with a non-Yahrzeit calendar"))
+		httpx.WriteNotFound(w, r, errors.New("Query overrides v= with a non-Yahrzeit calendar"))
 		return
 	}
 	// The download slot is taken only now, for generating and writing the

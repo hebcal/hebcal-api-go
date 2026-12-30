@@ -474,7 +474,10 @@ Node's `querystring.unescape()`. `pkg/geodb/parseint.go` is a copy of
 encoding-class vary and library versions (FNV-1a here; weak ETags need not
 match). `httpx.go` Cache-Control consts ←
 `cacheControl(days)`: 14 (`app-download.js`) and 60 (`holidayPdf.js`). `SetCORS`
-← hebcal-web's cfg-param-present rule. `middleware.go` `brotliQuality` 6 ←
+← hebcal-web's cfg-param-present rule. `WriteNotFound`'s Markdown body and
+`prefersMarkdown` ← `markdownErrors()` / `prefersMarkdown()`
+(`src/agentDiscovery.js`), for the bare 404 only: an error with a message of
+its own (an unknown location, say) stays plain text or JSON. `middleware.go` `brotliQuality` 6 ←
 `app-www.js`. The Vary rule (only on a compressible body over `CompressThreshold`, the only
 size that ever varies by encoding) is a **deliberate divergence** from
 hebcal-web, which also sent it on small non-JSON responses such as redirects. `logAccess` ← `makeLogInfo()`; the `host`

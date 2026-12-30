@@ -101,6 +101,10 @@ Things that are not obvious:
   `br` nor `gzip` gets the file through the middleware like any other body.
   The 304 is `If-Modified-Since` only (no ETag, so any `If-None-Match` or
   request `no-cache` gets a 200), and a 404 carries no Cache-Control.
+- **A 404 is Markdown for a client that prefers it** (`Accept: text/markdown`,
+  which AI agents send), with links to llms.txt and the API docs, and plain
+  `Not Found` for everyone else; hence its `Vary: Accept`
+  (`httpx.WriteNotFound`, shared by every route's bare 404).
 
 Deliberate divergences:
 

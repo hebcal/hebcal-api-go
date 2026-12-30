@@ -251,7 +251,7 @@ func (s *Server) forbidden(w http.ResponseWriter, r *http.Request) {
 func (s *Server) ping(w http.ResponseWriter, r *http.Request) {
 	body, err := os.ReadFile(s.PingFile)
 	if err != nil {
-		httpx.WriteNotFoundText(w, fmt.Errorf("Ping file: %w", httpx.PosixError(err)))
+		httpx.WriteNotFound(w, r, fmt.Errorf("Ping file: %w", httpx.PosixError(err)))
 		return
 	}
 	w.Header().Set("Content-Type", httpx.ContentTypeText)
@@ -285,7 +285,7 @@ func (s *Server) fallback(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) notFound(w http.ResponseWriter, r *http.Request) {
-	httpx.WriteNotFoundText(w, errors.New("No route for path"))
+	httpx.WriteNotFound(w, r, errors.New("No route for path"))
 }
 
 // dbUnavailable is the error the location-dependent routes report when the

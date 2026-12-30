@@ -1025,8 +1025,49 @@ func TestBackendHeader(t *testing.T) {
 
 func TestNotFound(t *testing.T) {
 	_, srv := testServer(t)
-	resp, _ := get(t, srv, "/nosuchpage")
-	if resp.StatusCode != 404 {
-		t.Errorf("status = %d", resp.StatusCode)
+	const markdown = "text/markdown; charset=utf-8"
+	for _, tt := range []struct{ path, accept, wantType string }{
+		{"/nosuchpage", "", httpx.ContentTypeText},
+		{"/nosuchpage", "*/*", httpx.ContentTypeText},
+		{"/nosuchpage", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", httpx.ContentTypeText},
+		{"/nosuchpage", "text/html, text/markdown;q=0.5", httpx.ContentTypeText},
+		{"/nosuchpage", "text/markdown", markdown},
+		{"/nosuchpage", "text/markdown, text/html;q=0.9, */*;q=0.1", markdown},
+		{"/ical/nosuchfile.ics", "text/markdown", markdown},
+		{"/no`such`page", "text/markdown", markdown},
+	} {
+		req, err := http.NewRequest("GET", srv.URL+tt.path, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tt.accept != "" {
+			req.Header.Set("Accept", tt.accept)
+		}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		body, name := string(b), tt.path+" ["+tt.accept+"]"
+		if resp.StatusCode != 404 {
+			t.Errorf("%s: status = %d", name, resp.StatusCode)
+		}
+		if got := resp.Header.Get("Content-Type"); got != tt.wantType {
+			t.Errorf("%s: Content-Type = %q, want %q", name, got, tt.wantType)
+		}
+		if got := resp.Header.Get("Vary"); got != "Accept" {
+			t.Errorf("%s: Vary = %q, want Accept", name, got)
+		}
+		if tt.wantType != markdown {
+			if body != "Not Found\n" {
+				t.Errorf("%s: body = %q", name, body)
+			}
+			continue
+		}
+		wantPath := "`" + strings.ReplaceAll(tt.path, "`", "%60") + "`"
+		if !strings.Contains(body, wantPath) || !strings.Contains(body, "https://www.hebcal.com/llms.txt") {
+			t.Errorf("%s: body = %q", name, body)
+		}
 	}
 }
