@@ -211,6 +211,6 @@ Things that are not obvious:
   database drops idle connections), and dials lazily, so the service starts
   whether or not the database is up. TLS is `preferred` (used when the
   server offers it, unverified, since the connection stays on the VPC);
-  `hebcal.mysql.tls` overrides it. hebcal-web's mysql2 pool uses no TLS at
-  all. The password never appears in a flag, the unit file or the log
+  `hebcal.mysql.tls` overrides it. hebcal-web's mysql2 pool reads the same
+  key but uses no TLS unless it is set. The password never appears in a flag, the unit file or the log
   (`yahrzeitdb.Config.String()` omits it).
