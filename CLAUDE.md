@@ -273,13 +273,11 @@ download.hebcal.com any more.
   api host (installed by hebcal-devops' `cloud-config/web-api.yaml`, mode 0640
   root:www-data). Without it, `/v3/` answers 503 and Varnish serves stale
   copies; nothing else is affected.
-- **Planned move from `mradwin_hebcal` to `hebcal_app`** (proposed December 2026):
-  a second, `caching_sha2_password` database user runs in parallel, and each host
-  opts in through `hebcal.mysql.{user,password,tls}` in its own
-  `/etc/hebcal-dot-com.ini`. No code change is needed here: `hebcal.mysql.tls`
-  defaults to `preferred`, and `skip-verify`, which the Node.js apps need, works
-  too. Don't set `false` or `true` in that shared file. The steps and
-  their status are in hebcal-devops' `CLAUDE.md`, under "MySQL accounts".
+- **MySQL login:** the database user is `hebcal_app`, set with
+  `hebcal.mysql.{user,password,tls}` in that file. The Node.js apps share it and
+  need `hebcal.mysql.tls=skip-verify`, which works here too (unset means
+  `preferred`). Don't set `false` or `true`. See "MySQL accounts" in
+  hebcal-devops' `CLAUDE.md`.
 - **Varnish** sends all of download.hebcal.com, and the API, RSS, MCP,
   `/shabbat?cfg=i|i2|j` widget and `/holidays/hebcal-*.pdf` URLs of
   www.hebcal.com, to **port 8082**. Nothing
