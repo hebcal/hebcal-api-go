@@ -181,7 +181,7 @@ columns (`Personal`, show-time-as 3) written by `csv.Document`.
 + `getYahrzeitDetailsFromDb()` (`yahrzeitCommon.js`) + the `{...details,
 ...ctx.request.query}` merge; `expandRow` ← its x/t/s loop; `SavedID` ←
 `path.substring(4, 30)`. `internal/repository/yahrzeitdb` ← the SELECT, the
-`downloaded` UPDATE and the `yahrzeit_atime` REPLACE there, and the pool in
+`downloaded` UPDATE and the `yahrzeit_atime` upsert there, and the pool in
 `src/db.js`. `config.ReadINI` ← hebcal-web's `hebcal-dot-com.ini` reading
 (`createBaseApp`).
 

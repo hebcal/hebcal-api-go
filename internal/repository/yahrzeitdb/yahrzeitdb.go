@@ -4,8 +4,9 @@
 // The repository does two things: a primary-key read of the calendar, and
 // two bookkeeping writes after it -- marking the calendar downloaded (the
 // email retention job prunes calendars that never were) and stamping its last
-// access. The writes are fire-and-forget on a single background worker, so a
-// slow database costs the feed nothing and cannot pile up goroutines.
+// access, to within a day. The writes are fire-and-forget on a single
+// background worker, so a slow database costs the feed nothing and cannot pile
+// up goroutines.
 package yahrzeitdb
 
 import (
@@ -39,6 +40,13 @@ const (
 // queue drops the write rather than block a response; the next poll of the
 // same calendar writes it again.
 const touchQueue = 256
+
+// touchSQL stamps a calendar's last access, at most once every 20 hours: a
+// subscriber's client polls many times a day, and an update that leaves ts as
+// it was writes nothing to disk. The interval is under a day so that a
+// calendar polled every few hours is still stamped at least daily.
+const touchSQL = "INSERT INTO yahrzeit_atime (id, ts) VALUES (?, NOW())" +
+	" ON DUPLICATE KEY UPDATE ts = IF(ts < NOW() - INTERVAL 20 HOUR, NOW(), ts)"
 
 // ErrNotFound is returned by Get for an id with no saved calendar.
 var ErrNotFound = errors.New("yahrzeit calendar not found")
@@ -191,7 +199,7 @@ func (d *DB) worker() {
 		if !job.downloaded {
 			d.exec("UPDATE yahrzeit SET downloaded = 1, updated = NOW() WHERE id = ?", job.id)
 		}
-		d.exec("REPLACE INTO yahrzeit_atime (id, ts) VALUES (?, NOW())", job.id)
+		d.exec(touchSQL, job.id)
 	}
 }
 

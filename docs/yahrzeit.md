@@ -186,8 +186,9 @@ Things that are not obvious:
   `contents`), so an edit changes it. The 304 check still needs the SELECT;
   that is one primary-key read.
 - **Two writes follow every successful lookup, 304s included**: `UPDATE
-  yahrzeit SET downloaded = 1, updated = NOW()` the first time, and `REPLACE
-  INTO yahrzeit_atime` always. The first is load-bearing --
+  yahrzeit SET downloaded = 1, updated = NOW()` the first time, and an upsert
+  into `yahrzeit_atime` always. The upsert moves `ts` only when it is more
+  than 20 hours old, so most polls change no row. The first is load-bearing --
   hebcal-shabbat-email's retention job prunes calendars never downloaded --
   and both are kept for compatibility (the database handles the load). They
   run on one background worker behind a 256-deep queue, 3 s each; a full queue drops the write with a warning rather than
